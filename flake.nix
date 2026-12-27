@@ -46,7 +46,7 @@
           # Blood asks clang for `-fuse-ld=lld-18` on Linux, the name on Debian.
           linker = pkgs.runCommand "ld.lld-18" { } ''
             mkdir -p "$out/bin"
-            ln -s ${pkgs.lld_18}/bin/ld.lld "$out/bin/ld.lld-18"
+            ln -s ${pkgs.lld}/bin/ld.lld "$out/bin/ld.lld-18"
           '';
           lock = builtins.fromJSON (builtins.readFile ./flake.lock);
           rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
