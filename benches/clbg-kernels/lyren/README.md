@@ -25,6 +25,16 @@ To put a local compiler next to the pinned one, name its driver and a label for 
 nix run .#bench -- --compare-lyr /path/to/lyr --compare-revision my-patch nbody
 ```
 
+The workflow [lyren.yml](../../../.github/workflows/lyren.yml) does the same on a Linux and a
+Mac runner after a change here. Start it by hand to measure another commit of Lyren beside the
+pinned one:
+
+```sh
+gh workflow run lyren.yml -f candidate=COMMIT
+```
+
+The tables are in the summary of the run and the samples in its artifacts.
+
 ## Pins
 
 | Part | Version |
