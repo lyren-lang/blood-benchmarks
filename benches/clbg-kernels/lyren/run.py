@@ -179,8 +179,12 @@ def verify(row, programs):
 
 
 def describe(exe, label, flags):
-    stripped = exe.with_suffix(exe.suffix + ".stripped")
-    command(["strip", "-o", stripped, exe])
+    if label.startswith("lyren") and not DARWIN:
+        # The program for Linux has no sections, so strip refuses it.
+        stripped = exe
+    else:
+        stripped = exe.with_suffix(exe.suffix + ".stripped")
+        command(["strip", "-o", stripped, exe])
     info = dict(bytes=exe.stat().st_size, stripped_bytes=stripped.stat().st_size,
                 sha256=digest(exe.read_bytes()))
     if label in ("c", "c-off"):
