@@ -1,0 +1,70 @@
+{
+  description = "Lyren, Blood and C on the single-threaded CLBG kernels";
+
+  inputs.lyren.url =
+    "tarball+https://github.com/ubugeeei-prod/lyren/archive/8cf5b1bdcbeca71bbc23d31ee80248392cb929f835e6785ca358167f5a2da3ef.tar.gz";
+
+  outputs =
+    { lyren, ... }:
+    let
+      inherit (lyren.inputs.nixpkgs) lib;
+      systems = [ "aarch64-darwin" "x86_64-linux" ];
+    in
+    {
+      packages = lib.genAttrs systems (
+        system:
+        let
+          pkgs = lyren.inputs.nixpkgs.legacyPackages.${system};
+          darwin = pkgs.stdenv.hostPlatform.isDarwin;
+          platform = if darwin then "macos-arm64" else "linux-x86_64";
+          compiler = lyren.packages.${system}.lyren;
+          blood =
+            version: hashes:
+            let
+              archive = pkgs.fetchurl {
+                url = "https://github.com/anomalyco/blood/releases/download/v${version}/blood-${version}-${platform}.tar.gz";
+                hash = hashes.${system};
+              };
+            in
+            pkgs.runCommand "blood-${version}" {
+              nativeBuildInputs = lib.optionals (!darwin) [ pkgs.autoPatchelfHook ];
+              buildInputs = lib.optionals (!darwin) [ pkgs.stdenv.cc.cc.lib ];
+              dontStrip = true;
+            } ''
+              mkdir -p "$out"
+              tar -xzf ${archive} -C "$out"
+              test -x "$out/blood"
+            '';
+          pinned = blood (lib.removeSuffix "\n" (builtins.readFile ./.blood-version)) {
+            aarch64-darwin = "sha256-fLtV2uWdciTi0fscaiBKTTYBBcJY96ig5GNjfO2SISg=";
+            x86_64-linux = "sha256-HtnBoi8mpd4EkBoM0qxOXchvx03BFRIx0wzAH4ihucg=";
+          };
+          current = blood "0.0.25" {
+            aarch64-darwin = "sha256-1IDxPIBaEagpKX/V3MnLDO9x+8u6yuh3Jd0+2qvb5WY=";
+            x86_64-linux = "sha256-DF6Qh37aKhdFANvgLzezWwxedxp+YJGbPrQstRf9foQ=";
+          };
+          lock = builtins.fromJSON (builtins.readFile ./flake.lock);
+          rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
+          suite = ./benches/clbg-kernels;
+          command = mode: pkgs.writeShellScriptBin "lyren-${mode}" ''
+            set -eu
+            export LYREN_REVISION=${rev}
+            export PATH=${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
+              pkgs.clang
+              pkgs.coreutils
+              pkgs.binutils
+            ]}
+            exec ${pkgs.python3}/bin/python3 -I ${suite}/lyren/run.py ${mode} \
+              --lyr ${compiler}/bin/lyr \
+              --blood ${current}/blood --pinned ${pinned}/blood "$@"
+          '';
+        in
+        rec {
+          inherit compiler current pinned;
+          verify = command "verify";
+          bench = command "bench";
+          default = verify;
+        }
+      );
+    };
+}

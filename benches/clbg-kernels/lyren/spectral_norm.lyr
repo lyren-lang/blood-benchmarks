@@ -1,0 +1,75 @@
+let env.cli.(size, emit)
+let env.std.host.(failure)
+let env.decimal.(nine)
+let env.std.math.(sqrt)
+let env.std.num.f64
+let env.std.vector
+
+let entry : u64 -> u64 -> f64 / fail out_of_range :=
+  | i j -> (
+    let s := i + j;
+    let d := ((s * (s + 1)) >> 1) + i + 1;
+    // Adding the exponent of 2^52 represents every smaller integer exactly.
+    let denominator := match d with
+      | _ when d < 0x10000000000000 -> bits.f64 (d + 0x4330000000000000) - 0x1p52
+      | _                           -> f64.of_i64 (i64 d);
+    1.0 / denominator
+  )
+
+let row : ref (vector f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
+  | x i j sum when j < vector.len x -> row x i (j + 1) (sum + entry i (u64 j) * x[j])
+  | _ _ _ sum -> sum
+
+let column :
+  ref (vector f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
+  | x i j sum when j < vector.len x -> column x i (j + 1) (sum + entry (u64 j) i * x[j])
+  | _ _ _ sum -> sum
+
+let multiply :
+  ref (vector f64) -> mut (vector f64) -> bool -> u32 ->
+    () / state, diverge, fail out_of_range :=
+  | x y transpose i when i < vector.len y -> (
+    y[i] := match transpose with
+      | false -> row x (u64 i) 0 0.0
+      | true  -> column x (u64 i) 0 0.0;
+    multiply x y transpose (i + 1)
+  )
+  | _ _ _ _ -> ()
+
+let power :
+  mut (vector f64) -> mut (vector f64) -> mut (vector f64) -> u32 ->
+    () / state, diverge, fail out_of_range :=
+  | _ _ _ 0 -> ()
+  | u v tmp rounds -> (
+    multiply u   tmp false 0;
+    multiply tmp v   true  0;
+    multiply v   tmp false 0;
+    multiply tmp u   true  0;
+    power u v tmp (rounds - 1)
+  )
+
+let norm :
+  ref (vector f64) -> ref (vector f64) -> u32 -> f64 -> f64 ->
+    f64 / diverge, fail bounds :=
+  | u v i vbv vv when i < vector.len v -> (
+    let vi := v[i];
+    norm u v (i + 1) (vbv + u[i] * vi) (vv + vi * vi)
+  )
+  | _ _ _ vbv vv -> sqrt (vbv / vv)
+
+let main :=
+  | () -> match size 2500 1000000000 with
+    | none   -> failure 2
+    | some n -> (
+      let a := arena 2147483647;
+      let b := arena 2147483647;
+      let c := arena 2147483647;
+      let u   : vector f64 := mut (vector.empty_in a ());
+      let v   : vector f64 := mut (vector.empty_in b ());
+      let tmp : vector f64 := mut (vector.empty_in c ());
+      vector.grow n (| _ -> 1.0) u;
+      vector.grow n (| _ -> 0.0) v;
+      vector.grow n (| _ -> 0.0) tmp;
+      power u v tmp 10;
+      emit "${nine (norm u v 0 0.0 0.0)}\n"
+    )

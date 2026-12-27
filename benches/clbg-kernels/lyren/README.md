@@ -1,0 +1,77 @@
+# Lyren on the CLBG kernels
+
+The five kernels of [`clbg-kernels`](../BUILD.md) in [Lyren](https://github.com/ubugeeei-prod/lyren),
+with the same algorithm, problem size, output and command line as the Blood and C programs next
+to them. Each program is single-threaded and computes everything at run time.
+
+## Run
+
+Nix is the only tool to install. From the root of this repository:
+
+```sh
+nix run .#verify                       # all five kernels, no timing
+nix run .#verify -- nbody              # one of them
+nix run .#bench                        # verify, then measure
+nix run .#bench -- --runs 5 --warmup 1 mandelbrot
+```
+
+The first run builds the pinned Lyren compiler from source. That takes a
+while, and later runs start at once. Results go to a new folder in `.work/`, or to the one
+that `--output` names: one JSON file for each kernel, and every sample as a line of JSON.
+
+To put a local compiler next to the pinned one, name its driver and a label for it:
+
+```sh
+nix run .#bench -- --compare-lyr /path/to/lyr --compare-revision my-patch nbody
+```
+
+## Pins
+
+| Part | Version |
+| --- | --- |
+| Reference sources | `anomalyco/blood-benchmarks` at `0e90979` |
+| Lyren | The revision in [flake.nix](../../../flake.nix) |
+| Blood | The version in `.blood-version` (0.0.19), and 0.0.25 as rows of their own |
+| C | `clang -O3`. Apple's from the Xcode tools on a Mac, and that of nixpkgs on Linux |
+| Processor | `apple-m1` on a Mac and `x86-64-v3` on Linux, for Blood and C |
+
+Lyren has no option for a processor. A run records the versions, the hashes of the compilers,
+sources and programs, the flags and the load.
+
+## What is checked
+
+For each kernel [run.py](run.py) builds in a fresh folder and then requires:
+
+- the SHA-256 of `bench.toml` for the C program at the default size, and the same bytes from
+  every other program, with and without an argument
+- the same bytes as C at six to ten smaller sizes and with `BLOOD_RT_SCRUB=1` for Blood
+- status 2, no output and a message for nine malformed arguments, and for Lyren also for a size
+  above its limit
+
+`spectral-norm 0` is the one difference: C prints `nan`, and Blood and Lyren print `NaN`.
+
+## What is measured
+
+Whole processes from start to exit, in alternating order, with the output compared each time.
+On a Mac a separate launch gives the instructions, cycles and peak memory. Compilation is not
+in any number.
+
+These runs are **directional**. They hold no lock and are not a result under
+[METHODOLOGY.md](../../../METHODOLOGY.md), which asks for Linux on x86-64, the pinned
+`clang-23` and paired intervals. Do not compare them with the tables of this repository, which
+come from another machine.
+
+## Differences from the reference programs
+
+- `binary-trees` takes its nodes from the default allocator. An arena would belong into
+  `binary-trees-arena`.
+- `nbody` keeps the seven arrays of the reference. Lyren never contracts `x * y + z`, so
+  `c-off`, which is C with `-ffp-contract=off`, is the closer row there and in `spectral-norm`.
+- `fannkuch-redux` and `spectral-norm` use growable vectors, whose indexes are checked.
+- The largest sizes are 20 for `fannkuch-redux`, 16,000 for `mandelbrot`, 30 for
+  `binary-trees`, 1,000,000,000 for `spectral-norm` and 4,294,967,295 for `nbody`.
+
+## Platforms
+
+`aarch64-darwin` runs and has been checked on an Apple M5 Max. `x86_64-linux` is in the flake
+and has not run yet. There are no other platforms.

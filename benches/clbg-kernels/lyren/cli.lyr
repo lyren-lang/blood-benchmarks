@@ -1,0 +1,31 @@
+let env.std.host.(argument, exit, failure, success, print, print_error)
+let env.std.parse
+let env.std.parse.(outside)
+
+let {pub} size : u32 -> u32 -> option u32 / io, diverge :=
+  | default_n max_n -> match argument 0 with
+    | none -> some default_n
+    | some text -> match parse.natural (u64 max_n) (unsigned (string.view text)) with
+      | ok n when n ≤ 4294967295 -> some (u32 n)
+      | err (outside _)          -> invalid "N out of range" text
+      | _                        -> invalid "invalid N" text
+
+let invalid : str -> ref string -> option u32 / io :=
+  | reason text -> (
+    let _ := print_error "error: ${reason}: ${text}\n";
+    none
+  )
+
+let unsigned : str -> str :=
+  | text -> match str.get 0 text with
+    | some 43 -> (
+      match str.slice 1 (str.len text) text with
+        | ok digits -> digits
+        | err _     -> text
+    )
+    | _       -> text
+
+let {pub} emit : ref string -> exit / io :=
+  | text -> match print text with
+    | ok () -> success
+    | err _ -> failure 1

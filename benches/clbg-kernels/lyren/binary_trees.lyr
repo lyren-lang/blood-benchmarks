@@ -1,0 +1,63 @@
+let env.cli.(size, emit)
+let env.std.host.(exit, failure, success)
+
+let tree := (
+  | empty
+  | node (tree, tree)
+)
+
+let bottom_up_tree : u32 -> tree / alloc, fail oom, diverge :=
+  | 0 -> node (empty, empty)
+  | d -> node (bottom_up_tree (d - 1), bottom_up_tree (d - 1))
+
+let item_check : ref tree -> u64 :=
+  | empty           -> 0
+  | node (empty, _) -> 1
+  | node (l,     r) -> 1 + item_check l + item_check r
+
+let delete_tree : tree -> () :=
+  | empty               -> ()
+  | node (empty, empty) -> ()
+  | node (l,     r) -> (
+    delete_tree l;
+    delete_tree r
+  )
+
+let check_tree : u32 -> u64 / alloc, fail oom, diverge :=
+  | depth -> (
+    let t     := bottom_up_tree depth;
+    let total := item_check t;
+    delete_tree t;
+    total
+  )
+
+let checks : u32 -> u32 -> u64 -> u64 / alloc, fail oom, diverge :=
+  | _ 0 total -> total
+  | d n total -> checks d (n - 1) (total + check_tree d)
+
+let rounds : u32 -> u32 -> string -> string / alloc, fail oom, diverge :=
+  | d limit out when limit < d -> out
+  | d limit out -> (
+    let power := limit - d + 4;
+    let count := u32 1 << (power & 31);
+    let total := checks d count 0;
+    rounds (d + 2) limit "${out}${count}\t trees of depth ${d}\t check: ${total}\n"
+  )
+
+let run : u32 -> exit / alloc, fail oom, io, diverge :=
+  | n when n < 6 -> run 6
+  | n -> (
+    let stretch    := n + 1;
+    let first      := check_tree stretch;
+    let out        := "stretch tree of depth ${stretch}\t check: ${first}\n";
+    let long_lived := bottom_up_tree n;
+    let rows       := rounds 4 n out;
+    let last       := item_check long_lived;
+    delete_tree long_lived;
+    emit "${rows}long lived tree of depth ${n}\t check: ${last}\n"
+  )
+
+let main :=
+  | () -> match size 16 30 with
+    | none   -> failure 2
+    | some n -> run n
