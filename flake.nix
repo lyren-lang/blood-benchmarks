@@ -43,6 +43,11 @@
             aarch64-darwin = "sha256-1IDxPIBaEagpKX/V3MnLDO9x+8u6yuh3Jd0+2qvb5WY=";
             x86_64-linux = "sha256-DF6Qh37aKhdFANvgLzezWwxedxp+YJGbPrQstRf9foQ=";
           };
+          # Blood asks clang for `-fuse-ld=lld-18` on Linux, the name on Debian.
+          linker = pkgs.runCommand "ld.lld-18" { } ''
+            mkdir -p "$out/bin"
+            ln -s ${pkgs.lld_18}/bin/ld.lld "$out/bin/ld.lld-18"
+          '';
           lock = builtins.fromJSON (builtins.readFile ./flake.lock);
           rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
           suite = ./benches/clbg-kernels;
@@ -53,6 +58,7 @@
               pkgs.clang
               pkgs.coreutils
               pkgs.binutils
+              linker
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${suite}/lyren/run.py ${mode} \
               --lyr ${compiler}/bin/lyr \
