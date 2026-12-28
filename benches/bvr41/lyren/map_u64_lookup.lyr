@@ -1,0 +1,35 @@
+let env.mix.(mix)
+let env.std.hash
+let env.std.hash_map
+let env.std.hash_map.(hash_map)
+
+let {pub} run : u32 -> u64 / alloc, fail oom, state, diverge :=
+  | n -> (
+    let memory := arena 33554432;
+    let m : hash_map u64 u64 := mut (hash_map.empty_in memory);
+    hash_map.reserve n m;
+    fill 0 (u64 n) m;
+    sum 0 (u64 n) 0 m
+  )
+
+let fill :
+  u64 -> u64 -> mut (hash_map u64 u64) -> () / alloc, fail oom, state, diverge :=
+  | i n m when i < n -> (
+    let _ := hash_map.insert hash_of same i (mix i) m;
+    fill (i + 1) n m
+  )
+  | _ _ _ -> ()
+
+let sum : u64 -> u64 -> u64 -> ref (hash_map u64 u64) -> u64 / diverge :=
+  | i n total m when i < n -> (
+    match hash_map.get hash_of same i m with
+      | some v -> sum (i + 1) n (total + v) m
+      | none   -> sum (i + 1) n total m
+  )
+  | _ _ total _ -> total
+
+let hash_of : ref u64 -> u64 :=
+  | key -> hash.mix (u64 key)
+
+let same : ref u64 -> ref u64 -> bool :=
+  | x y -> decide_bool (u64 x = u64 y)
