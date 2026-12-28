@@ -1,0 +1,112 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "release": "24.6.0",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+    "lyren": "3b62cebfbe70e0d75c01005aa99bb0da598e81ea0a850a68964b694424d976cc",
+    "lyren_sha256": {
+      "lyr": "9a2dc714c548f2facf7a0cd5cb5a938f0cfc40278ca860e7d71ddd66ffb43923",
+      "next_coda": "ac8fd70444fc08ebee8cc2566aa6524fa11e1b78f9711cadab48dfd30fd040b1",
+      "aarch64_macos": "c6bd32a184c3e60a4080d441c956eaca71f5ee710aeea695f317f3d33185bbc6",
+      "x64_linux": "a7dd826874b31b437a6f97da297ba6c5f3460b3a6fc924cba3e85c91fdd043f7"
+    },
+    "macos": "15.8.3",
+    "cpu": "Apple M1 (Virtual)",
+    "sdk": "15.5",
+    "blood-0.0.25": "blood 0.0.25 (store vintage #e480e909)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "blood_cpu": "apple-m1",
+  "driver_sha256": "f5beceb042d49480bae33cbd250c7e0e441873f4eb7fae56cb858f8a774b0099",
+  "clbg_driver_sha256": "95ae9573f90947c73b46601976de573a7fee3a02216efbfd2e9eaead5e7c987d",
+  "suite": "float-url",
+  "program": "float-parse",
+  "scope": "idiomatic-safe-vs-cpp-library",
+  "args": [
+    "floats.txt"
+  ],
+  "controls": [
+    0,
+    1,
+    7,
+    1000
+  ],
+  "source_sha256": {
+    "benches/float-url/lyren/bits.lyr": "1768b148f776ef23d7941e4103989b95babed3530e7dac8d17adef012b20b93f",
+    "benches/float-url/lyren/float.lyr": "8a0fb175ecfe611ef596fcbc3118000daae9845ff5cd60bbb3c4c9d4d731f051",
+    "benches/float-url/float/blood/main.blood": "4e5f17e72d9a5a8c79134645bd1407f9a31e8e5b9a04fa4b4c37c4624b1d5f14",
+    "benches/float-url/float/blood/package.blood": "d9eb79f4d50cbfa595377934c4830aeb6df57a75aa43bb098d640058a2d7586d",
+    "benches/float-url/float/cpp/main.cpp": "a62ab09e30af59eb4627874362dac0b469f87678a580549f34a90128b8c93505",
+    "fast_float.h": "2ddd7c80bd601c65a55d4dff9a82791f030df877311af2c56d12fe21603ba97e"
+  },
+  "manifest_sha256": "354808b07ca6164158aef063832a36f3e3a157e7d716955b2c66174310b87ba1",
+  "stdout_sha256": "13e086a4ec6f26dabba3e3344cc17c9dcd419a68f48d3104de172509c9c6ea0c",
+  "stdout_bytes": 56,
+  "programs": {
+    "lyren": {
+      "bytes": 83528,
+      "stripped_bytes": 83560,
+      "sha256": "62d6068bab447a2b3407b2190fc03d4fd43252881303b82803751a68990711b3",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
+    "blood-0.0.25": {
+      "bytes": 269208,
+      "stripped_bytes": 269240,
+      "sha256": "3d3045cac5cd9768b2ccbf2bdb921df4109c3a0f5c4dc22c03e61739cb418d95",
+      "flags": [
+        "build",
+        "--release"
+      ]
+    },
+    "cpp": {
+      "bytes": 69336,
+      "stripped_bytes": 68016,
+      "sha256": "898d1eacfa851de75a3471bf14ce998b22e27605286360489aa98399d52bf77e",
+      "flags": [
+        "-O3",
+        "-mcpu=apple-m1",
+        "-std=c++17",
+        "-DUSE_FAST_FLOAT"
+      ]
+    }
+  },
+  "started": "2026-12-28T01:50:43.329957+00:00",
+  "max_runs": 10,
+  "budget_s": 15,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 901.862042,
+      "mad_ms": 9.157437500000015,
+      "minimum_ms": 879.674542,
+      "maximum_ms": 919.896792,
+      "peak_rss_bytes": 34160640
+    },
+    "blood-0.0.25": {
+      "median_ms": 33.966333500000005,
+      "mad_ms": 0.6628130000000034,
+      "minimum_ms": 32.930833,
+      "maximum_ms": 40.207167,
+      "peak_rss_bytes": 34177024
+    },
+    "cpp": {
+      "median_ms": 49.278687000000005,
+      "mad_ms": 1.117437000000006,
+      "minimum_ms": 48.123875,
+      "maximum_ms": 53.500667,
+      "peak_rss_bytes": 33964032
+    }
+  },
+  "runs": 10
+}

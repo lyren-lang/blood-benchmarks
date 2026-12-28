@@ -1,0 +1,137 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "release": "7.0.0-1020-azure",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "clang version 23.1.7",
+    "lyren": "3b62cebfbe70e0d75c01005aa99bb0da598e81ea0a850a68964b694424d976cc",
+    "lyren_sha256": {
+      "lyr": "a8af295bbe6f72039673789505cbc168f038e606ed7c20ce2bb1cbe5d82e3c24",
+      "next_coda": "71aee0b4283ff2323da249005a70befdb751f8eb0ff15020e9c1dd74cda35c1c",
+      "x64_linux": "384009a1e6ac8c9e2324f68ca6c40b55d2d532f7fa3b028d54c8c78a11f414c9"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "blood-0.0.25": "blood 0.0.25 (store vintage #e480e909)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
+    "go": "go1.27.5"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "blood_cpu": "x86-64-v3",
+  "driver_sha256": "f5beceb042d49480bae33cbd250c7e0e441873f4eb7fae56cb858f8a774b0099",
+  "clbg_driver_sha256": "95ae9573f90947c73b46601976de573a7fee3a02216efbfd2e9eaead5e7c987d",
+  "suite": "compile-time",
+  "program": "mandelbrot",
+  "scope": "idiomatic-safe",
+  "args": [],
+  "controls": [],
+  "source_sha256": {
+    "benches/compile-time/lyren/heapsort.lyr": "17157b4976e327126ad00a71e0e5592318927a05f9c473b22fcfb7e315312334",
+    "benches/compile-time/lyren/mandelbrot.lyr": "6ac04a624956fe80c265c6a86411e9ef07115e26475423d9696f2908f6bfdbe8",
+    "benches/compile-time/lyren/nbody.lyr": "d5157ae8b07091db5d1e03a01c4aafe9b1468c5dd53b0f6cd866d0554f561bf9",
+    "benches/compile-time/lyren/sieve.lyr": "2fc61f5145b5c892bea5227c311d96071c7dea85a8116326ed4e385737d87e36",
+    "benches/compile-time/langs/c/mandelbrot.c": "d9cdbdbeb218cf9fdb0beb1ae1385ab10f0ea1601da4652ed6d50e04ea5c85b6",
+    "benches/compile-time/langs/rust/mandelbrot/src/main.rs": "3a442748455377be78e04ab46def5e4cca2ccdd14da0950590e33865254fbb1f",
+    "benches/compile-time/langs/go/mandelbrot/main.go": "9895e80b67472bfeb7cdfc1dcf886d2d864e0fa3cebd5b080a0d137cc5d0ea20",
+    "benches/compile-time/langs/go/mandelbrot/go.mod": "c2d5a10927bc37e942cb42c693cb09ce54e26a3f85fb8b896f94e81326b73c7c",
+    "benches/compile-time/langs/blood/mandelbrot/main.blood": "13c8f8b3b47f5d13e2ad993d667690bbd22e013b0acdde9ebaccb5c7a203129a",
+    "benches/compile-time/langs/blood/mandelbrot/package.blood": "1f42dd7b4b7e09ac740d67cb3ef0030e14497fd55341aa4c698b2140f5edd98b"
+  },
+  "manifest_sha256": "9a2cbd6d0bf0f0f43f5df7c029b6f3a0e4a07f2d025bce29d41862e9121a3e88",
+  "stdout_sha256": "5fcd4980cd7affa5963e4e8f6ec30601b0e3c4bbf4f208ec5d00f17aeea81b54",
+  "stdout_bytes": 29,
+  "programs": {
+    "lyren": {
+      "bytes": 12656,
+      "stripped_bytes": 12656,
+      "sha256": "8a433a1287ac61a8771b2318a1c8ea33b7bc73de1bafdbec015579816e3b59ba",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
+    "c": {
+      "bytes": 15896,
+      "stripped_bytes": 14392,
+      "sha256": "8b76e5e1ac5a1733f0725a9cb2d7809ab2de28cc301cf2ecf02831f47721f34d",
+      "flags": [
+        "-O3",
+        "-march=x86-64-v3",
+        "-lm",
+        "-ffp-contract=off"
+      ]
+    },
+    "rust": {
+      "bytes": 519856,
+      "stripped_bytes": 381824,
+      "sha256": "f2d76812a956f94f188d36dd3ce92dc17bd64109499438dc050d2003c702d93d",
+      "flags": [
+        "--edition=2024",
+        "-O",
+        "-C",
+        "target-cpu=x86-64-v3"
+      ]
+    },
+    "go": {
+      "bytes": 2348568,
+      "stripped_bytes": 1519800,
+      "sha256": "b6fa5bb0c7fa948a7ed5b28958c92e8330a9b19d6fbecb32cca520c21523bd8d",
+      "flags": [
+        "GOAMD64=v3",
+        "build",
+        "-gcflags=-d=fmahash=n"
+      ]
+    },
+    "blood-0.0.25": {
+      "bytes": 125360,
+      "stripped_bytes": 125352,
+      "sha256": "fff8202479182eb49bd10ff88c9f4735a0bcb74795496a5891fe1c23de4d4887",
+      "flags": [
+        "build",
+        "--release"
+      ]
+    }
+  },
+  "started": "2026-12-28T01:46:16.516887+00:00",
+  "max_runs": 10,
+  "budget_s": 15,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 995.478672,
+      "mad_ms": 0.49139900000000125,
+      "minimum_ms": 994.476386,
+      "maximum_ms": 999.444755
+    },
+    "c": {
+      "median_ms": 283.348385,
+      "mad_ms": 0.41569700000002285,
+      "minimum_ms": 282.509356,
+      "maximum_ms": 283.889773
+    },
+    "rust": {
+      "median_ms": 282.848353,
+      "mad_ms": 0.17980099999999766,
+      "minimum_ms": 281.977716,
+      "maximum_ms": 283.276482
+    },
+    "go": {
+      "median_ms": 298.369955,
+      "mad_ms": 0.537793000000022,
+      "minimum_ms": 296.659663,
+      "maximum_ms": 299.471576
+    },
+    "blood-0.0.25": {
+      "median_ms": 284.60893,
+      "mad_ms": 0.7869739999999865,
+      "minimum_ms": 283.74557,
+      "maximum_ms": 285.772357
+    }
+  },
+  "runs": 7
+}
