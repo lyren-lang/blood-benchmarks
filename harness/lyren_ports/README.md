@@ -85,6 +85,17 @@ nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
 - A kernel that the port gets is measured without a change here. To compare it below the
   reference size as well, list it in `BVR_SIZED`.
 
+## The baseline
+
+Every job also measures a fixed state before, in the same rounds as now: the compiler of
+the input `lyren-baseline` of `flake.nix` with the ports of the input `baseline-ports`, a
+commit of this repository. The language has changed since, so the old compiler cannot
+build the ports of today. Before against now is therefore the gain of the compiler and of
+the ports together. The runners have more than one kind of processor, and a ratio of one
+run cannot be compared with that of another, so only these two numbers of one job say
+whether Lyren got faster. A program that was not ported then has no baseline. On Linux the instructions of each program are those that `perf stat`
+counts in user space, where the runner gives it the counter; the log says if it does not.
+
 ## Designs that differ
 
 The programs of a row give the same output, and not all of them get there in the same way.
