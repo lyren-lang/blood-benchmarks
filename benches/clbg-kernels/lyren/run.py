@@ -58,16 +58,8 @@ def lyren_tools(driver):
     return {path.name: digest(path.read_bytes()) for path in paths if path.is_file()}
 
 
-def tools(opts):
+def host_tools(opts):
     versions = {"python": platform.python_version()}
-    for name, path, pin in (
-        ("current", opts.blood, "0.0.25"),
-        ("pinned", opts.pinned, "0.0.19"),
-    ):
-        version = command([path, "--version"]).decode().strip()
-        if version.split()[:2] != ["blood", pin]:
-            raise ValueError(f"expected Blood {pin}, found {version}")
-        versions[name] = version
     versions["clang"] = command(["clang", "--version"]).decode().splitlines()[0]
     versions["lyren"] = os.environ["LYREN_REVISION"]
     versions["lyren_sha256"] = lyren_tools(opts.lyr)
@@ -82,6 +74,19 @@ def tools(opts):
         cpu = Path("/proc/cpuinfo").read_text()
         model = re.search(r"^model name\s*:\s*(.+)$", cpu, re.MULTILINE)
         versions["cpu"] = model[1] if model else platform.machine()
+    return versions
+
+
+def tools(opts):
+    versions = host_tools(opts)
+    for name, path, pin in (
+        ("current", opts.blood, "0.0.25"),
+        ("pinned", opts.pinned, "0.0.19"),
+    ):
+        version = command([path, "--version"]).decode().strip()
+        if version.split()[:2] != ["blood", pin]:
+            raise ValueError(f"expected Blood {pin}, found {version}")
+        versions[name] = version
     return versions
 
 
@@ -125,7 +130,8 @@ def build(row, opts, work):
     return executables, flags
 
 
-def checked(exe, args, expected=None, *, scrub=False):
+def checked(exe, args, expected=None, *, scrub=False, canon=None):
+    """Run once. canon drops what may differ between runs before the output is compared."""
     env = dict(os.environ)
     if scrub:
         env["BLOOD_RT_SCRUB"] = "1"
@@ -136,9 +142,10 @@ def checked(exe, args, expected=None, *, scrub=False):
     ns = time.perf_counter_ns() - start
     if run.returncode or run.stderr:
         raise ValueError(f"{exe.name} {args} exited {run.returncode}: {run.stderr[:400]!r}")
-    if expected is not None and run.stdout != expected:
-        raise ValueError(f"{exe.name} {args}: {digest(run.stdout)} != {digest(expected)}")
-    return ns, run.stdout
+    data = canon(run.stdout) if canon else run.stdout
+    if expected is not None and data != expected:
+        raise ValueError(f"{exe.name} {args}: {digest(data)} != {digest(expected)}")
+    return ns, data
 
 
 def verify(row, programs):
@@ -178,6 +185,15 @@ def verify(row, programs):
     return expected
 
 
+def program_flags(label, flags):
+    if label in ("c", "c-off"):
+        extra = ["-ffp-contract=off"] if label == "c-off" else []
+        return flags + extra + ["-lm"]
+    if label.startswith(("blood-", "thin-")):
+        return ["--release"] + (["--lto=thin"] if label.startswith("thin-") else [])
+    return ["build", "--dialect", "full"]
+
+
 def describe(exe, label, flags):
     if label.startswith("lyren") and not DARWIN:
         # The program for Linux has no sections, so strip refuses it.
@@ -185,26 +201,18 @@ def describe(exe, label, flags):
     else:
         stripped = exe.with_suffix(exe.suffix + ".stripped")
         command(["strip", "-o", stripped, exe])
-    info = dict(bytes=exe.stat().st_size, stripped_bytes=stripped.stat().st_size,
-                sha256=digest(exe.read_bytes()))
-    if label in ("c", "c-off"):
-        extra = ["-ffp-contract=off"] if label == "c-off" else []
-        info["flags"] = flags + extra + ["-lm"]
-    elif label.startswith(("blood-", "thin-")):
-        info["flags"] = ["--release"] + (["--lto=thin"] if label.startswith("thin-") else [])
-    else:
-        info["flags"] = ["build", "--dialect", "full"]
-    return info
+    return dict(bytes=exe.stat().st_size, stripped_bytes=stripped.stat().st_size,
+                sha256=digest(exe.read_bytes()), flags=flags)
 
 
-def counters(exe, n, expected):
+def counters(exe, args, expected, canon=None):
     # A separate launch avoids charging the wrapper to the wall time.
     if not DARWIN:
         return {}
-    run = subprocess.run(["/usr/bin/time", "-lp", exe, str(n)],
+    run = subprocess.run(["/usr/bin/time", "-lp", exe, *map(str, args)],
                          stdin=subprocess.DEVNULL, capture_output=True,
                          check=True, timeout=180)
-    if run.stdout != expected:
+    if (canon(run.stdout) if canon else run.stdout) != expected:
         raise ValueError(f"{exe.name}: output changed during counter collection")
     fields = {
         "maximum resident set size": "peak_rss_bytes",
@@ -219,13 +227,13 @@ def counters(exe, n, expected):
     return result
 
 
-def measure(row, programs, expected, opts, log):
+def measure(programs, args, expected, opts, log, canon=None):
     samples = {label: [] for label in programs}
     order = list(programs)
     for index in range(-opts.warmup, opts.runs):
         for label in order if index % 2 == 0 else reversed(order):
             before = os.getloadavg()[0]
-            ns, data = checked(programs[label], [row["n"]], expected)
+            ns, data = checked(programs[label], args, expected, canon=canon)
             record = {
                 "round": index, "warmup": index < 0, "implementation": label,
                 "wall_ns": ns, "stdout_sha256": digest(data),
@@ -240,7 +248,7 @@ def measure(row, programs, expected, opts, log):
         mad = statistics.median(abs(x - median) for x in values)
         summary[label] = dict(median_ms=median, mad_ms=mad,
                               minimum_ms=min(values), maximum_ms=max(values),
-                              **counters(programs[label], row["n"], expected))
+                              **counters(programs[label], args, expected, canon))
         print(f"  {label:18} {median:10.3f} ms   MAD {mad:.3f} ms", flush=True)
     return summary
 
@@ -250,6 +258,15 @@ def positive(arg):
     if n <= 0:
         raise argparse.ArgumentTypeError("must be positive")
     return n
+
+
+def evidence_folder(output, prefix):
+    if output:
+        folder = output.resolve()
+        folder.mkdir(parents=True, exist_ok=False)
+        return folder
+    Path(".work").mkdir(exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=prefix, dir=".work")).resolve()
 
 
 def main():
@@ -276,12 +293,7 @@ def main():
         parser.error("choose distinct kernels from " + ", ".join(CASES))
     path = os.environ["PATH"]
     rows = manifest()
-    if opts.output:
-        folder = opts.output.resolve()
-        folder.mkdir(parents=True, exist_ok=False)
-    else:
-        Path(".work").mkdir(exist_ok=True)
-        folder = Path(tempfile.mkdtemp(prefix="clbg-", dir=".work")).resolve()
+    folder = evidence_folder(opts.output, "clbg-")
     print(f"Local evidence: {folder}", flush=True)
     revision = os.environ["LYREN_REVISION"]
     with tempfile.TemporaryDirectory(prefix="clbg-") as root:
@@ -312,7 +324,8 @@ def main():
                 controls=CASES[name] + ["+01"], scrub_n=row["scrub_n"],
                 reference_sha256={key: digest((SUITE / row[key]).read_bytes())
                                   for key in ("source_blood", "source_c")},
-                programs={label: describe(exe, label, flags) for label, exe in programs.items()},
+                programs={label: describe(exe, label, program_flags(label, flags))
+                          for label, exe in programs.items()},
             )
             if opts.keep_binaries:
                 dest = folder / "bin"
@@ -324,7 +337,7 @@ def main():
                                runs=opts.runs, warmup=opts.warmup,
                                timer="perf_counter_ns", order="alternating forward/reverse")
                 with (folder / f"{name}.jsonl").open("x") as log:
-                    details["summary"] = measure(row, programs, expected, opts, log)
+                    details["summary"] = measure(programs, [row["n"]], expected, opts, log)
             (folder / f"{name}.json").write_text(json.dumps(details, indent=2) + "\n")
 
 
