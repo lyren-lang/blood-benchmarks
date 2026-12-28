@@ -11,16 +11,16 @@
       "next_coda": "71aee0b4283ff2323da249005a70befdb751f8eb0ff15020e9c1dd74cda35c1c",
       "x64_linux": "384009a1e6ac8c9e2324f68ca6c40b55d2d532f7fa3b028d54c8c78a11f414c9"
     },
-    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
-    "blood-0.0.25": "blood 0.0.25 (store vintage #e480e909)",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
   "mode": "bench",
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "f5beceb042d49480bae33cbd250c7e0e441873f4eb7fae56cb858f8a774b0099",
-  "clbg_driver_sha256": "95ae9573f90947c73b46601976de573a7fee3a02216efbfd2e9eaead5e7c987d",
+  "driver_sha256": "126f90180b52c8668e051acf48a137a1bb3a35039533bf7576ff2ab44add0841",
+  "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
   "suite": "float-url",
   "program": "float-parse",
   "scope": "idiomatic-safe-vs-cpp-library",
@@ -67,7 +67,7 @@
     "cpp": {
       "bytes": 42864,
       "stripped_bytes": 39120,
-      "sha256": "6d257474671d1938c0b5cec5641d3e9f70b643695ccc97742b5b7c8b4cc28d1d",
+      "sha256": "880f281651381786995168215af46b6274143eb5dfa6ebdf1a7aae40f226c6fe",
       "flags": [
         "-O3",
         "-march=x86-64-v3",
@@ -76,7 +76,7 @@
       ]
     }
   },
-  "started": "2026-12-28T01:49:16.012999+00:00",
+  "started": "2026-12-28T02:13:59.954145+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -84,22 +84,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 1198.6585065,
-      "mad_ms": 0.5144350000000486,
-      "minimum_ms": 1197.444789,
-      "maximum_ms": 1200.890303
+      "median_ms": 937.480757,
+      "mad_ms": 1.1651650000000018,
+      "minimum_ms": 934.98572,
+      "maximum_ms": 941.906643
     },
     "blood-0.0.25": {
-      "median_ms": 48.8901025,
-      "mad_ms": 0.10812299999999553,
-      "minimum_ms": 48.667284,
-      "maximum_ms": 49.490152
+      "median_ms": 40.819845,
+      "mad_ms": 0.4631989999999995,
+      "minimum_ms": 39.913847,
+      "maximum_ms": 43.510574
     },
     "cpp": {
-      "median_ms": 60.1643415,
-      "mad_ms": 0.27647250000000057,
-      "minimum_ms": 59.787602,
-      "maximum_ms": 61.046104
+      "median_ms": 53.154537000000005,
+      "mad_ms": 0.5674104999999976,
+      "minimum_ms": 52.301875,
+      "maximum_ms": 54.246553
     }
   },
   "runs": 10
