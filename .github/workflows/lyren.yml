@@ -76,3 +76,39 @@ jobs:
         with:
           name: clbg-${{ matrix.os }}
           path: results-ci
+
+  # Put the numbers of the pinned compiler into the README and its chart. A push with this
+  # token starts no other workflow, so the checks of ci.yml run here.
+  publish:
+    needs: bench
+    if: github.ref == 'refs/heads/main' && !inputs.candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - name: Take the receipts of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf results/lyren
+          gh run download "$GITHUB_RUN_ID" -n clbg-ubuntu-24.04 -D results/lyren/linux-x86_64
+          gh run download "$GITHUB_RUN_ID" -n clbg-macos-15 -D results/lyren/macos-arm64
+      - name: Draw the chart and write the README
+        run: |
+          python3 -B harness/gen_lyren.py
+          python3 -B harness/gen_site.py
+          python3 -B harness/gen_charts.py --check
+          python3 -B harness/validate_receipts.py
+      - name: Commit
+        run: |
+          revision=$(jq -r '.tools.lyren[:9]' results/lyren/linux-x86_64/nbody.json)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add results/lyren site README.md
+          git commit -m "docs(results): show Lyren $revision on the CLBG kernels"
+          git pull --rebase origin main
+          git push origin HEAD:main
