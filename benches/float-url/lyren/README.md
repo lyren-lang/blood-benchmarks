@@ -37,9 +37,8 @@ python3 check.py ./float_lyren ./bits_lyren ../data/generated/floats.txt
   errors. The inputs of this benchmark have neither.
 - The file is read as a text. A file that is no UTF-8 fails as a whole, where Blood counts
   the bad lines.
-- A number with more than 15 or so digits takes a 128-bit division bit by bit, and one far from
-  1 takes long arithmetic. The parser has no Eisel-Lemire step, so it retires many more
-  instructions than the parser of Blood.
+- The file is checked for UTF-8 before the first line is read. That is outside of the time that
+  `--parse-only` gives.
 
 ## Checked
 
