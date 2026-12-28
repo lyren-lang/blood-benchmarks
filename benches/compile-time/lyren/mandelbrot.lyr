@@ -1,0 +1,41 @@
+let env.std.host.(exit, failure, success, print)
+let env.std.num.f64
+
+let side : u32 := 2000
+
+let real : u32 -> f64 :=
+  | n -> f64.of_i64 (i64 n)
+
+let orbit : f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 -> u64 / diverge :=
+  | cr ci zr zi tr ti i when i < 50 ∧ tr + ti ≤ 4.0 -> (
+    let next_i := 2.0 * zr * zi + ci;
+    let next_r := tr - ti + cr;
+    orbit cr ci next_r next_i (next_r * next_r) (next_i * next_i) (i + 1)
+  )
+  | _ _ _ _ tr ti _ when tr + ti ≤ 4.0 -> 1
+  | _ _ _ _ _ _ _ -> 0
+
+let row : f64 -> f64 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
+  | inv ci x inside hash when x < side -> (
+    let ok := orbit (real x * inv - 1.5) ci 0.0 0.0 0.0 0.0 0;
+    row inv ci (x + 1) (inside + ok) ((hash ^ ok) * 1099511628211)
+  )
+  | _ _ _ inside hash -> (inside, hash)
+
+let rows : f64 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
+  | inv y inside hash when y < side -> (
+    let (found, next) := row inv (real y * inv - 1.0) 0 inside hash;
+    rows inv (y + 1) found next
+  )
+  | _ _ inside hash -> (inside, hash)
+
+let main :=
+  | () -> (
+    let (inside, hash) := rows (2.0 / real side) 0 0 14695981039346656037;
+    emit "${inside} ${hash}\n"
+  )
+
+let emit : ref string -> exit / io :=
+  | text -> match print text with
+    | ok () -> success
+    | err _ -> failure 1
