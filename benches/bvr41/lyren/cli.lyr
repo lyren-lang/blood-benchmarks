@@ -1,0 +1,16 @@
+let env.std.host.(argument, exit, failure, success, print)
+let env.std.parse
+
+// The second argument replaces the reference size, to try a kernel on less work.
+let {pub} size : u32 -> u32 / io, diverge :=
+  | full -> match argument 1 with
+    | none -> full
+    | some text -> match parse.natural 4294967295 (string.view text) with
+      | ok n when n ≤ 4294967295 -> u32 n
+      | ok _  -> full
+      | err _ -> full
+
+let {pub} emit : u64 -> exit / io :=
+  | checksum -> match print "${checksum}\n" with
+    | ok () -> success
+    | err _ -> failure 1
