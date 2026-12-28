@@ -1,0 +1,16 @@
+let env.std.vector
+
+let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
+  | n -> (
+    let memory := arena 65536;
+    let v      := mut (vector.empty_in memory ());
+    vector.grow 4096 (| _ -> u64 0) v;
+    write 0 (u64 n) (mut v[0..vector.len v])
+  )
+
+let write : u64 -> u64 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=
+  | i n v when i < n -> (
+    v[u32 (i * 7 & 4095)] := i;
+    write (i + 1) n v
+  )
+  | _ _ v -> v[0] ^ v[4095]
