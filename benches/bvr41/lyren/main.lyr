@@ -2,6 +2,7 @@ let env.cli.(emit, size)
 let env.std.host.(argument, exit, failure, print_error)
 let env.std.text
 let env.vec_sum_i64
+let env.bitset_and
 let env.vec_push_pop
 let env.vec_index_write
 
@@ -15,6 +16,7 @@ let run : str -> exit / io, alloc, fail oom, fail bounds, state, diverge :=
   | name when text.equal name "vec_index_write" ->
     emit (vec_index_write.run (size 4000000))
   | name when text.equal name "vec_push_pop" -> emit (vec_push_pop.run (size 4000000))
+  | name when text.equal name "bitset_and"   -> emit (bitset_and.run   (size 10000000))
   | _                                        -> usage ()
 
 let usage : () -> exit / io :=
