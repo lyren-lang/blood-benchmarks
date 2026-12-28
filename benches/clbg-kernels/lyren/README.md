@@ -37,13 +37,29 @@ The tables are in the summary of the run and the samples in its artifacts. After
 pinned compiler on `main`, the workflow also puts the files into `results/lyren/` and draws the
 chart in the main README from them with [gen_lyren.py](../../../harness/gen_lyren.py).
 
+## The latest Lyren and Blood
+
+Once a day, and on a manual start on `main`, the workflow moves two pins:
+
+- Blood, to the latest release of `anomalyco/blood` that is no prerelease. The Lyren
+  benchmarks do not use `.blood-version`, which belongs to the other suites.
+  [`blood.json`](blood.json) names the release and the SHA-256 of its two archives, as GitHub
+  gives them, and Nix checks the downloads against them.
+- Lyren, to the newest commit of `ubugeeei-prod/lyren` `main` after the pinned one whose checks
+  `check`, `bootstrap` and `native` passed, if there is one.
+
+The run measures with the new pins, and they are committed together with the receipts, after
+every program passed its checks on both hosts. A new version that does not build a program, or
+gives a wrong output, leaves the run red and the old pins and numbers in place. A scheduled run
+with nothing new ends after these questions. The receipts hold the versions that were run.
+
 ## Pins
 
 | Part | Version |
 | --- | --- |
 | Reference sources | `anomalyco/blood-benchmarks` at `0e90979` |
 | Lyren | The revision in [flake.nix](../../../flake.nix) |
-| Blood | 0.0.25 |
+| Blood | The release that [`blood.json`](blood.json) pins |
 | C | `clang -O3`. Apple's from the Xcode tools on a Mac, and that of nixpkgs on Linux |
 | Processor | `apple-m1` on a Mac and `x86-64-v3` on Linux, for Blood and C |
 

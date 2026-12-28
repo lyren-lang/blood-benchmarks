@@ -18,12 +18,15 @@
           darwin = pkgs.stdenv.hostPlatform.isDarwin;
           platform = if darwin then "macos-arm64" else "linux-x86_64";
           compiler = lyren.packages.${system}.lyren;
+          # The latest release, which lyren.yml writes into this file.
+          release = builtins.fromJSON
+            (builtins.readFile ./benches/clbg-kernels/lyren/blood.json);
           blood =
-            version: hashes:
             let
+              inherit (release) version;
               archive = pkgs.fetchurl {
                 url = "https://github.com/anomalyco/blood/releases/download/v${version}/blood-${version}-${platform}.tar.gz";
-                hash = hashes.${system};
+                sha256 = release.sha256.${platform};
               };
             in
             pkgs.runCommand "blood-${version}" {
@@ -35,10 +38,6 @@
               tar -xzf ${archive} -C "$out"
               test -x "$out/blood"
             '';
-          current = blood "0.0.25" {
-            aarch64-darwin = "sha256-1IDxPIBaEagpKX/V3MnLDO9x+8u6yuh3Jd0+2qvb5WY=";
-            x86_64-linux = "sha256-DF6Qh37aKhdFANvgLzezWwxedxp+YJGbPrQstRf9foQ=";
-          };
           # Blood asks clang for `-fuse-ld=lld-18` on Linux, the name on Debian.
           linker = pkgs.runCommand "ld.lld-18" { } ''
             mkdir -p "$out/bin"
@@ -63,7 +62,7 @@
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${suite}/lyren/run.py ${mode} \
               --lyr ${compiler}/bin/lyr \
-              --blood ${current}/blood "$@"
+              --blood ${blood}/blood "$@"
           '';
           # The other ports of Lyren, next to their reference programs in C, C++, Rust, Go
           # and Blood.
@@ -90,11 +89,11 @@
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${sources}/harness/lyren_ports/run.py ${mode} \
               --lyr ${compiler}/bin/lyr \
-              --blood ${current}/blood --fast-float ${fastFloat} "$@"
+              --blood ${blood}/blood --fast-float ${fastFloat} "$@"
           '';
         in
         rec {
-          inherit compiler current;
+          inherit compiler blood;
           verify = command "verify";
           bench = command "bench";
           verify-ports = ports "verify";

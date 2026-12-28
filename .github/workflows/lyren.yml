@@ -1,6 +1,9 @@
 name: Lyren benchmarks
 
 on:
+  # Blood gets a release on most days, and Lyren moves all the time.
+  schedule:
+    - cron: "23 3 * * *"
   push:
     branches: [main]
     paths:
@@ -27,11 +30,60 @@ on:
 permissions:
   contents: read
 
+# Each run waits its turn: a scheduled run with nothing new must not replace a waiting one.
 concurrency:
   group: lyren-${{ github.ref }}-${{ inputs.candidate }}
+  queue: max
 
 jobs:
+  # The revision of Lyren and the release of Blood that every job of this run measures. On main,
+  # a scheduled or manual run takes the latest ones. The pins are read from the head of the
+  # branch, not from the commit of the event, so that a run that waited does not bring back
+  # older ones; every later job checks out that commit.
+  pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.pins.outputs.commit }}
+      blood-from: ${{ steps.pins.outputs.blood-from }}
+      blood: ${{ steps.pins.outputs.blood }}
+      lyren-from: ${{ steps.pins.outputs.lyren-from }}
+      lyren: ${{ steps.pins.outputs.lyren }}
+      changed: ${{ steps.pins.outputs.changed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+      - id: pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOLLOW: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' && !inputs.candidate }}
+        run: |
+          file=benches/clbg-kernels/lyren/blood.json
+          blood_from=$(jq -r .version "$file")
+          lyren_from=$(grep -o 'lyren/archive/[0-9a-f]*' flake.nix | cut -d/ -f3)
+          lyren=$lyren_from
+          changed=false
+          if [[ $FOLLOW == true ]]; then
+            release=$(gh api repos/anomalyco/blood/releases/latest)
+            changed=$(python3 -I harness/lyren_ports/latest_blood.py "$file" <<< "$release")
+            lyren=$(python3 -I harness/lyren_ports/latest_lyren.py "$lyren_from")
+            if [[ $lyren != "$lyren_from" ]]; then changed=true; fi
+          fi
+          blood=$(jq -c . "$file")
+          commit=$(git rev-parse HEAD)
+          {
+            echo "commit=$commit"
+            echo "blood-from=$blood_from"
+            echo "blood=$blood"
+            echo "lyren-from=$lyren_from"
+            echo "lyren=$lyren"
+            echo "changed=$changed"
+          } >> "$GITHUB_OUTPUT"
+
   bench:
+    needs: pins
+    if: github.event_name != 'schedule' || needs.pins.outputs.changed == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +100,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.pins.outputs.commit }}
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+      - name: Take the pins of this run
+        env:
+          BLOOD_FROM: ${{ needs.pins.outputs.blood-from }}
+          BLOOD: ${{ needs.pins.outputs.blood }}
+          LYREN_FROM: ${{ needs.pins.outputs.lyren-from }}
+          LYREN: ${{ needs.pins.outputs.lyren }}
+        run: bash harness/lyren_ports/apply_pins.sh "$BLOOD_FROM" "$BLOOD" "$LYREN_FROM" "$LYREN"
       - name: Build the pinned compilers
         env:
           APP: ${{ matrix.group == 'clbg' && 'bench' || 'bench-ports' }}
@@ -103,7 +164,7 @@ jobs:
   # Put the numbers of the pinned compiler into the README and its charts. A push with this
   # token starts no other workflow, so the checks of ci.yml run here.
   publish:
-    needs: bench
+    needs: [pins, bench]
     if: github.ref == 'refs/heads/main' && !inputs.candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -134,19 +195,34 @@ jobs:
           python3 -B harness/gen_site.py
           python3 -B harness/gen_charts.py --check
           python3 -B harness/validate_receipts.py
+      # New pins are committed only here, after every program passed its checks on both hosts.
       - name: Commit
+        env:
+          CHANGED: ${{ needs.pins.outputs.changed }}
+          BLOOD_FROM: ${{ needs.pins.outputs.blood-from }}
+          BLOOD: ${{ needs.pins.outputs.blood }}
+          LYREN_FROM: ${{ needs.pins.outputs.lyren-from }}
+          LYREN: ${{ needs.pins.outputs.lyren }}
         run: |
           revision=$(jq -r '.tools.lyren[:9]' results/lyren/linux-x86_64/nbody.json)
+          title="docs(results): show Lyren $revision against its rivals"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ $CHANGED == true ]]; then
+            bash harness/lyren_ports/apply_pins.sh "$BLOOD_FROM" "$BLOOD" "$LYREN_FROM" "$LYREN"
+            git add flake.nix flake.lock benches/clbg-kernels/lyren/blood.json
+            release=$(jq -r .version <<< "$BLOOD")
+            title="build(results): follow Lyren $revision and Blood $release"
+          fi
           git add results/lyren site README.md
-          git commit -m "docs(results): show Lyren $revision against its rivals"
+          git commit -m "$title"
           git pull --rebase origin main
           git push origin HEAD:main
       # On the commit that was measured, with the picture of the commit that holds its numbers.
       - name: Comment on the measured commit
         env:
           GH_TOKEN: ${{ github.token }}
+          MEASURED: ${{ needs.pins.outputs.commit }}
         run: |
           repo=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
           body=$RUNNER_TEMP/comment.md
@@ -154,4 +230,4 @@ jobs:
             --run "$repo/actions/runs/$GITHUB_RUN_ID" \
             --owner "$GITHUB_REPOSITORY_OWNER" > "$body"
           cat "$body" >> "$GITHUB_STEP_SUMMARY"
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -F body=@"$body" --jq .html_url
+          gh api "repos/$GITHUB_REPOSITORY/commits/$MEASURED/comments" -F body=@"$body" --jq .html_url

@@ -25,9 +25,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 BENCHES = ROOT / "benches"
 SUITES = ("compile-time", "smhasher3-hash", "csv", "bvr41", "float-url")
-# The release of the CLBG chart.
-BLOOD_PIN = "0.0.25"
-BLOOD = f"blood-{BLOOD_PIN}"
 # The sizes below the reference size at which both programs of a kernel have to agree. A
 # kernel that the port gets later is checked against sums.tsv alone until it is listed
 # here, since its size may not mean the same in both.
@@ -45,6 +42,7 @@ def load(name, path):
 
 
 clbg = load("clbg", BENCHES / "clbg-kernels" / "lyren" / "run.py")
+BLOOD = clbg.BLOOD
 
 
 def toml(path):
@@ -325,10 +323,7 @@ def float_url(suite):
 
 def versions(opts, names):
     found = clbg.host_tools(opts)
-    version = clbg.command([opts.blood, "--version"]).decode().strip()
-    if version.split()[:2] != ["blood", BLOOD_PIN]:
-        raise ValueError(f"expected Blood {BLOOD_PIN}, found {version}")
-    found[BLOOD] = version
+    found["current"] = clbg.blood_version(opts.blood)
     found["rustc"] = clbg.command(["rustc", "--version"]).decode().strip()
     if "compile-time" in names:
         found["go"] = clbg.command(["go", "env", "GOVERSION"]).decode().strip()
@@ -340,7 +335,7 @@ def main():
     parser.add_argument("mode", choices=("verify", "bench"))
     parser.add_argument("--lyr", required=True, type=Path, help="Lyren driver")
     parser.add_argument("--blood", required=True, type=Path,
-                        help=f"Blood {BLOOD_PIN} driver")
+                        help=f"Blood {clbg.BLOOD_PIN} driver")
     parser.add_argument("--fast-float", required=True, type=Path,
                         help="fast_float.h of the release that float-url names")
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")

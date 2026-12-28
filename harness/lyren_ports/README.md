@@ -13,11 +13,13 @@ whole processes. It uses the helpers of the
 | --- | --- | --- |
 | compile-time | C, Rust, Go, Blood | |
 | smhasher3-hash | C, Blood | |
-| csv | Rust (`rust_naive`) | The Blood drivers need `pkg/csv` of [anomalyco/blood](https://github.com/anomalyco/blood) and do not load with Blood 0.0.25, whose standard library has other names. The other Rust parsers need crates. |
+| csv | Rust (`rust_naive`) | The Blood drivers need `pkg/csv` of [anomalyco/blood](https://github.com/anomalyco/blood) and are written for an older standard library than that of current releases, so they do not load. The other Rust parsers need crates. |
 | bvr41 | Rust (standard library) | The Blood half is `bench/bvr` of anomalyco/blood, which is not in this repository. The Rust half with crates needs them. |
 | float-url | C++ (`fast_float`), Blood | |
 
-Blood is the release of the CLBG chart, built with `build --release`.
+Blood is the release of the CLBG runner, built with `build --release`. It is the latest one
+of anomalyco/blood; see [the pins](../../benches/clbg-kernels/lyren/README.md#the-latest-lyren-and-blood). The
+receipts hold the exact version.
 
 ## Run
 
