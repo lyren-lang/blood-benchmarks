@@ -80,10 +80,11 @@ DIFFERS = {
     ("float-url", "float-parse"): dict.fromkeys((BLOOD_LABEL, "cpp"), FLOATS),
     ("image", "*"): dict.fromkeys(("c", BLOOD_LABEL), PICTURES),
     ("toml", "*"): {
-        "rust": "builds toml::de::DeTable in BTreeMaps and borrows from the input; the "
-                "port copies keys and strings and keeps the order of the text",
-        "go": "decodes into a map[string]any; the port keeps the entries in the order of "
-              "the text",
+        "rust": "builds the borrowed toml::de::DeTable of toml 1.2 in BTreeMaps, not the "
+                "owned toml::Table; the port copies the text once, keeps the order of "
+                "the entries and hashes only large tables",
+        "go": "BurntSushi/toml decodes into a map[string]any; the port keeps the entries "
+              "in the order of the text in nodes of its own",
     },
 }
 # The languages that the runner measures for each suite. Receipts that lack one of them are
@@ -208,6 +209,13 @@ def ratio(doc: dict[str, Any], label: str) -> float:
     return median(doc, label) / median(doc, "lyren")
 
 
+def noise(doc: dict[str, Any], label: str) -> bool:
+    """Whether the two medians are no further apart than their median absolute deviations
+    together, so that neither program leads."""
+    spread = doc["summary"][label]["mad_ms"] + doc["summary"]["lyren"]["mad_ms"]
+    return abs(median(doc, label) - median(doc, "lyren")) <= spread
+
+
 def times(value: float) -> str:
     return f"{value:.2f}×" if value >= 0.1 else f"{value:.3f}×"
 
@@ -326,7 +334,8 @@ def panel(heading: str, tools: str, blood: str, groups: list[tuple[str, list[Row
                 if value > domain:
                     out.append(cut(x + BAR, y + 4))
                 out.append(text(x + BAR + 10, y + 14,
-                                times(value) + ("†" if label in marked else ""), 13,
+                                ("≈ " if noise(doc, label) else "") + times(value)
+                                + ("†" if label in marked else ""), 13,
                                 "#f4f4f5", font_family=MONO))
             out.append(text(RIGHT, y + 14, str(doc["runs"]), 11, "#a1a1aa",
                             text_anchor="end"))
@@ -361,8 +370,10 @@ def draw(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
                 "Each program does its work on one thread.", 15, "#d4d4d8"),
            text(LEFT, 180, "† The program differs in design from the Lyren port, so the "
                 f"number compares more than the two languages: see {RUNNER_README}.", 15,
-                "#d4d4d8")]
-    top = 224.0
+                "#d4d4d8"),
+           text(LEFT, 202, "≈ The two medians differ by no more than their spreads "
+                "together: neither leads.", 15, "#d4d4d8")]
+    top = 246.0
     for host in HOSTS:
         docs = list((hosts[host] if ports is None else ports[host]).values())
         elements, bottom = panel(system_name(hosts[host][KERNELS[0]]), compilers(docs),

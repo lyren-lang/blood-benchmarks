@@ -60,8 +60,18 @@ nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
   before timing it has to accept every valid and refuse every invalid case of TOML 1.0 in
   `toml-test`, and each workload has to print what `bench.toml` publishes by its BLAKE3
   digest, as every program does. The files come from the commits that `run.sh` names and
-  have to match `corpus.sha256`. The chart shows `toml::de::DeTable`, the receipts also
-  hold the owned `toml::Table`.
+  have to match `corpus.sha256`.
+- The Rust program of toml in the chart parses with `toml` 1.2.3 into
+  `toml::de::DeTable`, which borrows from the input. It is `rtoml12-detable` of the suite
+  and the fastest of its two drivers of that crate, not the owned `toml::Table`, which
+  the receipts hold as `rust-owned`. The other Rust drivers of the suite are not built.
+  The Go program is that of the suite, with `BurntSushi/toml` 1.6.0 and a
+  `map[string]any`. The port is a parser written for this comparison, without a library's
+  error messages, serialization or editing, so a lead is one in the DOM parse tier alone.
+- The runners are shared and nothing locks their clock. Where the chart shows `≈`, the
+  two medians differ by no more than their median absolute deviations together, and this
+  claims no lead for either side. A small lead that is not marked may still swap between
+  runs or hosts.
 - float-url takes `fast_float.h` of the release that its
   [`BUILD.md`](../../benches/float-url/BUILD.md) names, pinned by its digest. The input comes
   from `data/gen.py` into a temporary folder and has to have the SHA-256 of `bench.toml`.
@@ -93,6 +103,6 @@ and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes t
 | bvr41 | str_split_lines | Rust | reserves the input text at once; the port grows it in an arena |
 | float-url | float-parse | Blood, C++ | parses bytes with Eisel-Lemire; the port checks that the file is UTF-8 first and takes the parser of the standard library of its revision |
 | image | all | C, Blood | decodes every kind of PNG with a library; the port has its own inflate and reads the 8-bit RGBA of the corpus |
-| toml | all | Rust | builds toml::de::DeTable in BTreeMaps and borrows from the input; the port copies keys and strings and keeps the order of the text |
-| toml | all | Go | decodes into a map[string]any; the port keeps the entries in the order of the text |
+| toml | all | Rust | builds the borrowed toml::de::DeTable of toml 1.2 in BTreeMaps, not the owned toml::Table; the port copies the text once, keeps the order of the entries and hashes only large tables |
+| toml | all | Go | BurntSushi/toml decodes into a map[string]any; the port keeps the entries in the order of the text in nodes of its own |
 <!-- /designs -->
