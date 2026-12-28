@@ -1,7 +1,10 @@
 let env.core.arith.(bits, div, mod)
 let env.std.fmt
 let env.std.fs
-let env.std.host.(argument, exit, failure, now, print, print_error, success)
+let env.std.host.(
+  argument, denied, directory, exit, failure, io_error, missing, no_text, now, print,
+  print_error, success
+)
 let env.std.num
 let env.std.num.f64
 let env.std.parse
@@ -77,8 +80,15 @@ let run : options -> exit / io, fs.read, clock, diverge :=
   | o -> match o.path with
     | none -> stop 2 usage
     | some path -> match fs.read_to_string path with
-      | err _   -> stop 1 "float_bench: ${path}: cannot read\n"
+      | err why -> stop 1 "float_bench: ${path}: ${cause why}\n"
       | ok data -> report o.parse_only o.iters (string.view data)
+
+let cause : io_error -> str :=
+  | missing   -> "No such file or directory"
+  | denied    -> "Permission denied"
+  | directory -> "Is a directory"
+  | no_text   -> "Not UTF-8"
+  | _         -> "cannot read"
 
 // Only the loop over the loaded text is timed.
 let report : bool -> u64 -> str -> exit / io, clock, diverge :=
