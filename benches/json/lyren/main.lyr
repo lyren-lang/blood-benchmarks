@@ -142,12 +142,12 @@ let run :
   ref string -> u64 ->
     exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
   | path iters -> (
-    let data := mut (vector.empty_in memory ());
+    let data := mut (vec.empty_in memory ());
     match fs.read_into path data with
       | err _ -> stop 1 "io error\n"
       | ok _  -> (
         let c := mut (zeros ());
-        match passes (vector.view data) iters c with
+        match passes (vec.view data) iters c with
           | false -> stop 1 "json error\n"
           | true  -> match print (line iters c) with
             | ok () -> success

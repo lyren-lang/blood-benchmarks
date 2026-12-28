@@ -4,7 +4,7 @@ let env.buffer.(add, low_byte, put)
 let env.core.failure.(bounds, oom)
 let env.encoder
 let env.encoder.(job)
-let env.std.vector
+let env.std.vec
 let env.xxh32
 
 let magic : u32 := 407708164
@@ -23,7 +23,7 @@ let block_id : u32 -> u32 -> u32 :=
   | size id when id < 7 ∧ block_bytes id < size -> block_id size (id + 1)
   | _ id -> id
 
-let put32 : u32 -> mut (vector u8) -> () / alloc, state, fail oom :=
+let put32 : u32 -> mut (vec u8) -> () / alloc, state, fail oom :=
   | x out -> (
     put (low_byte x) out;
     put (low_byte (x >> 8))  out;
@@ -32,18 +32,18 @@ let put32 : u32 -> mut (vector u8) -> () / alloc, state, fail oom :=
   )
 
 let {pub} compress :
-  bytes -> mut (vector u32) -> mut (vector u8) ->
+  bytes -> mut (vec u32) -> mut (vec u8) ->
     () / alloc, state, fail bounds, fail oom, diverge :=
   | src table out -> (
     let id := block_id (slice.len src) 4;
     put32 magic out;
-    let start := vector.len out;
+    let start := vec.len out;
     // Version 1, independent blocks, content size and content checksum.
     put 108 out;
     put (u8 ((id << 4) & 255)) out;
     put32 (slice.len src) out;
     put32 0 out;
-    let check := xxh32.checksum (vector.view out)[start..vector.len out];
+    let check := xxh32.checksum (vec.view out)[start..vec.len out];
     put (u8 ((check >> 8) & 255)) out;
     blocks src (block_bytes id) 0 table out;
     put32 0 out;
@@ -51,7 +51,7 @@ let {pub} compress :
   )
 
 let blocks :
-  bytes -> u32 -> u32 -> mut (vector u32) -> mut (vector u8) ->
+  bytes -> u32 -> u32 -> mut (vec u32) -> mut (vec u8) ->
     () / alloc, state, fail bounds, fail oom, diverge :=
   | src most at table out when at < slice.len src -> (
     let n := match 0 with
@@ -64,11 +64,11 @@ let blocks :
 
 // A block that does not get smaller is stored as it is.
 let one :
-  bytes -> mut (vector u32) -> mut (vector u8) ->
+  bytes -> mut (vec u32) -> mut (vec u8) ->
     () / alloc, state, fail bounds, fail oom, diverge :=
   | part table out -> (
     let n    := slice.len part;
-    let head := vector.len out;
+    let head := vec.len out;
     put32 0 out;
     encoder.clear table 0;
     let work := job (
@@ -77,18 +77,18 @@ let one :
       limit := head + 4 + n - 1
     );
     let size := match encoder.compress part work table out with
-      | true  -> vector.len out - head - 4
+      | true  -> vec.len out - head - 4
       | false -> n;
     match 0 with
       | _ when size < n -> patch head size out
       | _ -> (
-        vector.truncate (head + 4) out;
+        vec.truncate (head + 4) out;
         add part out;
         patch head (n + stored) out
       )
   )
 
-let patch : u32 -> u32 -> mut (vector u8) -> () / state, fail bounds :=
+let patch : u32 -> u32 -> mut (vec u8) -> () / state, fail bounds :=
   | at x out -> (
     out[at] := u8 (x & 255);
     out[at + 1] := u8 ((x >> 8) & 255);

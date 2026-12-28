@@ -4,7 +4,7 @@ let env.buffer.(add, low_byte, put)
 let env.core.arith.(div)
 let env.core.failure.(bounds, oom)
 let env.std.num.u64.(trailing_zeros)
-let env.std.vector
+let env.std.vec
 let env.words.(word32, word64)
 
 // The entries of the table are start plus a position. The table of the reference is
@@ -28,8 +28,8 @@ let hash : bytes -> bool -> u32 -> u32 / fail bounds :=
   | _ true _     -> fail (bounds ())
   | src false at -> (word32 src at * 2654435761) >> 19
 
-let {pub} clear : mut (vector u32) -> u32 -> () / state, diverge :=
-  | table i when i < vector.len table -> (
+let {pub} clear : mut (vec u32) -> u32 -> () / state, diverge :=
+  | table i when i < vec.len table -> (
     table[i] := 0;
     clear table (i + 1)
   )
@@ -38,7 +38,7 @@ let {pub} clear : mut (vector u32) -> u32 -> () / state, diverge :=
 // Appends the block for src to out. Answers false if out would pass job.limit, and
 // then out holds a part of a block that the caller has to cut off.
 let {pub} compress :
-  bytes -> ref job -> mut (vector u32) -> mut (vector u8) ->
+  bytes -> ref job -> mut (vec u32) -> mut (vec u8) ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
   | src work table out when 12 < slice.len src -> (
     let h := hash src work.wide 0;
@@ -50,7 +50,7 @@ let {pub} compress :
 // The next position that starts like an earlier one. The steps grow as long as
 // none is found.
 let search :
-  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
+  bytes -> ref job -> mut (vec u32) -> mut (vec u8) -> u32 -> u32 -> u32 -> u32 ->
     u32 -> bool / alloc, state, fail bounds, fail oom, diverge :=
   | src work table out anchor at h step tries -> match 0 with
     | _ when slice.len src - 11 < at + step -> last_literals src work out anchor
@@ -88,7 +88,7 @@ let starts_alike : bytes -> u32 -> u32 -> bool / fail bounds :=
 // Takes the equal bytes in front of a match into it, then checks the room for its
 // literals.
 let back :
-  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+  bytes -> ref job -> mut (vec u32) -> mut (vec u8) -> u32 -> u32 -> u32 ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
   | src work table out anchor at from
     when anchor < at
@@ -100,7 +100,7 @@ let back :
   | src work table out anchor at from -> (
     let literals := at - anchor;
     match 0 with
-      | _ when work.limit < vector.len out + 1 + literals + 8 + div literals 255 ->
+      | _ when work.limit < vec.len out + 1 + literals + 8 + div literals 255 ->
         false
       | _ -> sequence src work table out anchor at from
   )
@@ -121,7 +121,7 @@ let equal : bytes -> u32 -> u32 -> u32 -> u32 -> u32 / fail bounds, diverge :=
   | _ _ _ _ n -> n
 
 let sequence :
-  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+  bytes -> ref job -> mut (vec u32) -> mut (vec u8) -> u32 -> u32 -> u32 ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
   | src work table out anchor at from -> (
     let code     := equal src (at + 4) (from + 4) (slice.len src - 5) 0;
@@ -141,7 +141,7 @@ let sequence :
     put (u8 (offset & 255)) out;
     put (u8 ((offset >> 8) & 255)) out;
     match 0 with
-      | _ when work.limit < vector.len out + 6 + div (code + 240) 255 -> false
+      | _ when work.limit < vec.len out + 6 + div (code + 240) 255 -> false
       | _ -> (
         match 0 with
           | _ when 15 ≤ code -> length (code - 15) out
@@ -152,7 +152,7 @@ let sequence :
 
 // Behind a match: another one may start right there.
 let following :
-  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 ->
+  bytes -> ref job -> mut (vec u32) -> mut (vec u8) -> u32 ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
   | src work table out at when slice.len src - 11 ≤ at -> last_literals src work out at
   | src work table out at -> (
@@ -168,12 +168,12 @@ let following :
   )
 
 let last_literals :
-  bytes -> ref job -> mut (vector u8) -> u32 ->
+  bytes -> ref job -> mut (vec u8) -> u32 ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
   | src work out anchor -> (
     let run := slice.len src - anchor;
     match 0 with
-      | _ when work.limit < vector.len out + run + 1 + div (run + 240) 255 -> false
+      | _ when work.limit < vec.len out + run + 1 + div (run + 240) 255 -> false
       | _ -> (
         match 0 with
           | _ when run < 15 -> put (low_byte (run << 4)) out
@@ -186,7 +186,7 @@ let last_literals :
       )
   )
 
-let length : u32 -> mut (vector u8) -> () / alloc, state, fail oom, diverge :=
+let length : u32 -> mut (vec u8) -> () / alloc, state, fail oom, diverge :=
   | n out when 255 ≤ n -> (
     put 255 out;
     length (n - 255) out

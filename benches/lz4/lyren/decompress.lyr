@@ -6,7 +6,7 @@ let env.core.failure.(bounds, oom)
 let env.frame_read
 let env.std.fs
 let env.std.host.(argument, exit, failure, print_error, success)
-let env.std.vector
+let env.std.vec
 
 let memory := arena 4294967295
 
@@ -23,14 +23,14 @@ let start :
   str -> str -> str ->
     exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
   | mode passes dump -> (
-    let files := mut (vector.empty_in memory ());
+    let files := mut (vec.empty_in memory ());
     match read_all 3 files with
       | false -> stop 2 "error: cannot read an input\n"
       | true  -> run mode (count passes 0 0) dump files
   )
 
 let run :
-  str -> u32 -> str -> ref (vector (vector u8)) ->
+  str -> u32 -> str -> ref (vec (vec u8)) ->
     exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
   | "bd_pre" iters dump files -> decode false "cb" ".lz4b" iters dump files
   | "fd_pre" iters dump files -> decode true  "cf" ".lz4"  iters dump files
@@ -38,14 +38,14 @@ let run :
   | _ _ _ _ -> usage ()
 
 let load :
-  str -> str -> str -> u32 -> u32 -> mut (vector (vector u8)) ->
+  str -> str -> str -> u32 -> u32 -> mut (vec (vec u8)) ->
     bool / alloc, fs.read, state, fail oom, diverge :=
   | dump name ending i count into when i < count -> (
-    let data := mut (vector.empty_in memory ());
+    let data := mut (vec.empty_in memory ());
     let path := "${dump}/${name}${i}${ending}";
     match fs.read_into path data with
       | err _ -> false
-      | ok _  -> match vector.push data into with
+      | ok _  -> match vec.push data into with
         | err _ -> false
         | ok _  -> load dump name ending (i + 1) count into
   )
@@ -57,17 +57,17 @@ let fnv : bytes -> u32 -> u64 -> u64 / fail bounds, diverge :=
   | _ _ h -> h
 
 let decode :
-  bool -> str -> str -> u32 -> str -> ref (vector (vector u8)) ->
+  bool -> str -> str -> u32 -> str -> ref (vec (vec u8)) ->
     exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
   | framed name ending iters dump files -> (
-    let packed := mut (vector.empty_in memory ());
-    match load dump name ending 0 (vector.len files) packed with
+    let packed := mut (vec.empty_in memory ());
+    match load dump name ending 0 (vec.len files) packed with
       | false -> stop 2 "error: cannot read a compressed input\n"
       | true  -> (
-        let room := mut (vector.empty_in memory ());
+        let room := mut (vec.empty_in memory ());
         let most := largest files 0 0;
-        vector.grow most (| _ -> u8 1) room;
-        let tmp := mut (vector.empty_in memory ());
+        vec.grow most (| _ -> u8 1) room;
+        let tmp := mut (vec.empty_in memory ());
         match passes framed iters 0 packed files room tmp 14695981039346656037 with
           | err status -> stop status "error: decompression failed\n"
           | ok digest  -> (
@@ -101,8 +101,8 @@ let nibble : u64 -> str :=
   | _  -> "f"
 
 let passes :
-  bool -> u32 -> u32 -> ref (vector (vector u8)) -> ref (vector (vector u8)) ->
-    mut (vector u8) -> mut (vector u8) -> u64 ->
+  bool -> u32 -> u32 -> ref (vec (vec u8)) -> ref (vec (vec u8)) ->
+    mut (vec u8) -> mut (vec u8) -> u64 ->
     result u64 u8 / alloc, state, fail bounds, fail oom, diverge :=
   | framed iters it packed files room tmp digest when it < iters -> (
     match each_file framed it 0 packed files room tmp digest with
@@ -112,22 +112,22 @@ let passes :
   | _ _ _ _ _ _ _ digest -> ok digest
 
 let each_file :
-  bool -> u32 -> u32 -> ref (vector (vector u8)) -> ref (vector (vector u8)) ->
-    mut (vector u8) -> mut (vector u8) -> u64 ->
+  bool -> u32 -> u32 -> ref (vec (vec u8)) -> ref (vec (vec u8)) ->
+    mut (vec u8) -> mut (vec u8) -> u64 ->
     result u64 u8 / alloc, state, fail bounds, fail oom, diverge :=
   | framed it i packed files room tmp digest
-    when i < vector.len files ∧ i < vector.len packed -> (
-      let want := vector.len files[i];
-      vector.truncate 0 room;
-      let source := vector.view packed[i];
+    when i < vec.len files ∧ i < vec.len packed -> (
+      let want := vec.len files[i];
+      vec.truncate 0 room;
+      let source := vec.view packed[i];
       let good   := match framed with
         | true  -> frame_read.decompress source want room tmp
         | false -> decoder.decompress source 0 want room tmp;
-      match good ∧ decide_bool (vector.len room = want) with
+      match good ∧ decide_bool (vec.len room = want) with
         | false -> err 6
         | true  -> (
           let made := match it with
-            | 0 -> fnv (vector.view room) 0 digest
+            | 0 -> fnv (vec.view room) 0 digest
             | _ -> digest;
           each_file framed it (i + 1) packed files room tmp made
         )
@@ -136,18 +136,18 @@ let each_file :
 
 // The linked blocks of the reference reach into the blocks before them.
 let verify_linked :
-  u32 -> u32 -> str -> ref (vector (vector u8)) ->
+  u32 -> u32 -> str -> ref (vec (vec u8)) ->
     exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
-  | i fails dump files when i < vector.len files -> (
-    let data := mut (vector.empty_in memory ());
+  | i fails dump files when i < vec.len files -> (
+    let data := mut (vec.empty_in memory ());
     match fs.read_into "${dump}/lnk${i}.lz4" data with
       | err _ -> stop 2 "error: cannot read a linked frame\n"
       | ok _  -> (
-        let want := vector.len files[i];
-        let made := mut (vector.empty_in memory ());
-        let tmp  := mut (vector.empty_in memory ());
-        let good := frame_read.decompress (vector.view data) want made tmp
-          ∧ same (vector.view made) (vector.view files[i]) 0;
+        let want := vec.len files[i];
+        let made := mut (vec.empty_in memory ());
+        let tmp  := mut (vec.empty_in memory ());
+        let good := frame_read.decompress (vec.view data) want made tmp
+          ∧ same (vec.view made) (vec.view files[i]) 0;
         let next := match good with
           | true  -> fails
           | false -> fails + 1;
@@ -155,7 +155,7 @@ let verify_linked :
       )
   )
   | _ fails _ files -> (
-    let _ := print_error "verify_lnk fails=${fails}/${vector.len files}\n";
+    let _ := print_error "verify_lnk fails=${fails}/${vec.len files}\n";
     match fails with
       | 0 -> success
       | _ -> failure 1

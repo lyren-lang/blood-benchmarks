@@ -1,7 +1,7 @@
 // The input files that both programs read.
 let env.std.fs
 let env.std.host.(argument, exit, failure, print, print_error, success)
-let env.std.vector
+let env.std.vec
 
 let store := arena 4294967295
 
@@ -20,29 +20,29 @@ let {pub} count : str -> u32 -> u32 -> u32 / diverge :=
     | _                                                  -> n
 
 let {pub} read_all :
-  u32 -> mut (vector (vector u8)) ->
+  u32 -> mut (vec (vec u8)) ->
     bool / alloc, io, fs.read, state, fail oom, diverge :=
   | at files -> match argument at with
     | none -> true
     | some path -> (
-      let data := mut (vector.empty_in store ());
+      let data := mut (vec.empty_in store ());
       match fs.read_into path data with
         | err _ -> false
-        | ok _  -> match vector.push data files with
+        | ok _  -> match vec.push data files with
           | err _ -> false
           | ok _  -> read_all (at + 1) files
     )
 
 let {pub} total :
-  ref (vector (vector u8)) -> u32 -> u64 -> u64 / fail bounds, diverge :=
-  | files i n when i < vector.len files ->
-    total files (i + 1) (n + u64 (vector.len files[i]))
+  ref (vec (vec u8)) -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | files i n when i < vec.len files ->
+    total files (i + 1) (n + u64 (vec.len files[i]))
   | _ _ n -> n
 
 let {pub} largest :
-  ref (vector (vector u8)) -> u32 -> u32 -> u32 / fail bounds, diverge :=
-  | files i n when i < vector.len files -> (
-    match vector.len files[i] with
+  ref (vec (vec u8)) -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | files i n when i < vec.len files -> (
+    match vec.len files[i] with
       | len when n < len -> largest files (i + 1) len
       | _                -> largest files (i + 1) n
   )
