@@ -1,0 +1,75 @@
+let env.std.vector
+
+let {pub} run :
+  u32 -> u64 / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  | n -> (
+    let memory := arena 16777216;
+    let a      := mut (vector.empty_in memory ());
+    vector.grow n (| _ -> i64 0) a;
+    let xs := mut a[0..vector.len a];
+    fill 0 2 xs;
+    heapify (slice.len xs >> 1) xs;
+    drain (slice.len xs) xs;
+    hash 0 0 xs
+  )
+
+let fill : u32 -> u64 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+  | i seed a when i < slice.len a -> (
+    let next := seed * 6364136223846793005 + 1442695040888963407;
+    a[i] := i64 (next >> 33) - 1073741824;
+    fill (i + 1) next a
+  )
+  | _ _ _ -> ()
+
+let sift : u32 -> u32 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+  | root end a -> (
+    let left := 2 * root + 1;
+    match left < end with
+      | false -> ()
+      | true  -> (
+        let child := match left + 1 < end with
+          | true  -> (
+            match a[left] < a[left + 1] with
+              | true  -> left + 1
+              | false -> left
+          )
+          | false -> left;
+        let top  := a[root];
+        let next := a[child];
+        match top < next with
+          | false -> ()
+          | true  -> (
+            a[root] := next;
+            a[child] := top;
+            sift child end a
+          )
+      )
+  )
+
+let heapify : u32 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+  | 0 _ -> ()
+  | i a -> (
+    sift (i - 1) (slice.len a) a;
+    heapify (i - 1) a
+  )
+
+let drain : u32 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+  | end a when 1 < end -> (
+    let last  := end - 1;
+    let first := a[0];
+    a[0] := a[last];
+    a[last] := first;
+    sift 0 last a;
+    drain last a
+  )
+  | _ _ -> ()
+
+let hash :
+  u32 -> u64 -> ref (slice i64) -> u64 / diverge, fail bounds, fail out_of_range :=
+  | i h a when i < slice.len a -> hash (i + 1) (h + word a[i] * (u64 i + 1)) a
+  | _ h _ -> h
+
+// The two's complement word of the value, which Rust's `as u64` gives.
+let word : i64 -> u64 / fail out_of_range :=
+  | x when x < 0 -> 0 - u64 (0 - x)
+  | x            -> u64 x

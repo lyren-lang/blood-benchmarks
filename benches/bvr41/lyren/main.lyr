@@ -2,6 +2,7 @@ let env.cli.(emit, size)
 let env.std.host.(argument, exit, failure, print_error)
 let env.std.text
 let env.vec_sum_i64
+let env.heapsort
 let env.str_split_lines
 let env.bitset_and
 let env.vec_push_pop
@@ -21,7 +22,8 @@ let run :
   | name when text.equal name "bitset_and"   -> emit (bitset_and.run   (size 10000000))
   | name when text.equal name "str_split_lines" ->
     emit (str_split_lines.run (size 4194304))
-  | _                                           -> usage ()
+  | name when text.equal name "heapsort" -> emit (heapsort.run (size 1048576))
+  | _                                    -> usage ()
 
 let usage : () -> exit / io :=
   | () -> (
