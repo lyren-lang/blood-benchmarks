@@ -1,5 +1,6 @@
-// Blanks, comments and the four kinds of strings of TOML 1.0. What a string says goes
-// to the end of the pool.
+// Blanks, comments and the four kinds of strings of TOML 1.0. The pool starts with the
+// text of the document, so a string without an escape is where it stands. Any other one
+// goes to the end of the pool.
 let env.std.vector
 let env.dom.(flaw, put, wrong)
 
@@ -161,37 +162,61 @@ let plain_end : bytes -> u32 -> u8 -> u8 -> u32 / diverge :=
   )
   | _ i _ _ -> i
 
-// A string in double quotes on one line, from behind its opening quote. The answer
-// is behind the closing one.
+// Where the bytes of a string are in the pool, and the index behind the string.
+let {pub} span := (
+  start  : u32,
+  length : u32,
+  end    : u32,
+)
+
+// A string in double quotes on one line, from behind its opening quote.
 let {pub} basic :
-  bytes -> u32 -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw, diverge :=
-  | data run i pool -> (
-    let j := plain_end data i 34 92;
+  bytes -> u32 -> mut (vector u8) -> span / alloc, state, fail flaw, diverge :=
+  | data from pool -> (
+    let j := plain_end data from 34 92;
     let c := peek data j;
     match 0 with
-      | _ when (c = 34) ∧ j < 4294967295 -> (
-        copied data run j pool;
-        j + 1
-      )
+      | _ when (c = 34) ∧ j < 4294967295 ∧ from ≤ j ->
+        span (start := from, length := j - from, end := j + 1)
       | _ when c = 92 -> (
-        copied data run j pool;
+        let start := vector.len pool;
+        copied data from j pool;
         let next := escape data j pool;
-        basic data next next pool
+        escaped data start next pool
       )
       | _             -> wrong j
   )
 
-// A string in single quotes on one line.
-let {pub} literal :
-  bytes -> u32 -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw, diverge :=
-  | data run i pool -> (
-    let j := plain_end data i 39 39;
+// The rest of a string that has an escape, whose bytes start at this index of the pool.
+let escaped :
+  bytes -> u32 -> u32 -> mut (vector u8) -> span / alloc, state, fail flaw, diverge :=
+  | data start run pool -> (
+    let j := plain_end data run 34 92;
+    let c := peek data j;
     match 0 with
-      | _ when (peek data j = 39) ∧ j < 4294967295 -> (
+      | _ when (c = 34) ∧ j < 4294967295 -> (
         copied data run j pool;
-        j + 1
+        match 0 with
+          | _ when start ≤ vector.len pool ->
+            span (start := start, length := vector.len pool - start, end := j + 1)
+          | _                              -> wrong j
       )
-      | _                                          -> wrong j
+      | _ when c = 92 -> (
+        copied data run j pool;
+        let next := escape data j pool;
+        escaped data start next pool
+      )
+      | _             -> wrong j
+  )
+
+// A string in single quotes on one line, from behind its opening quote.
+let {pub} literal : bytes -> u32 -> span / fail flaw, diverge :=
+  | data from -> (
+    let j := plain_end data from 39 39;
+    match 0 with
+      | _ when (peek data j = 39) ∧ j < 4294967295 ∧ from ≤ j ->
+        span (start := from, length := j - from, end := j + 1)
+      | _                                                     -> wrong j
   )
 
 // How many of the same quote stand here, at most 5.

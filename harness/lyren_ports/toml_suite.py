@@ -75,6 +75,31 @@ def conformance(suite, exe):
     return f"toml-test: {counts['valid']} valid and {counts['invalid']} invalid"
 
 
+def large_tables(suite, built, agree):
+    """The port looks through a small table and hashes the keys of a large one, and no
+    case of toml-test has a large one. Every program reads tables around that size alike,
+    and the port refuses a key that any of them has twice."""
+    folder = suite.work / "toml-large"
+    folder.mkdir()
+    exe = built["lyren"][0]
+    made = []
+    for size in (1, 15, 16, 17, 18, 40, 1000):
+        keys = "".join(f"k{i} = {i}\n" for i in range(size))
+        tables = "".join(f"[root.t{i}]\nn = {i}\n" for i in range(size))
+        path = folder / f"large-{size}.toml"
+        path.write_text(f"[wide]\n{keys}d.a = 1\nd.b = 2\n{tables}[[root.l]]\n{keys}")
+        agree(built, ["parse", path])
+        made.append(path.name)
+        for twice in (0, size // 2, size - 1):
+            for again in (f"k{twice} = 0\n", f"[wide.k{twice}]\n", f"k{twice}.x = 0\n"):
+                (folder / "twice.toml").write_text(f"[wide]\n{keys}{again}")
+                run = subprocess.run([exe, "parse", folder / "twice.toml"],
+                                     capture_output=True, timeout=60)
+                if run.returncode != 1:
+                    raise ValueError(f"a second {again!r} behind {size} keys passed")
+    return made
+
+
 def rust(suite, clbg, built, native):
     copy = suite.work / "rust-toml"
     shutil.copytree(suite.folder / "rust", copy, copy_function=shutil.copyfile)
@@ -124,6 +149,7 @@ def toml(suite, clbg, agree, native):
     checked = [conformance(suite, exe) for exe, _ in built.values()][:1]
     rust(suite, clbg, built, native)
     built["go"] = go(suite, clbg)
+    checked += large_tables(suite, built, agree)
     for workload in suite.manifest["workload"]:
         if workload["tier"] != "dom-parse":
             continue

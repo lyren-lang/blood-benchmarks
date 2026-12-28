@@ -1,6 +1,6 @@
-// The document that the parser builds: a row of nodes, the bytes of their keys and
-// strings behind each other, and an index of the keys of all tables. A table keeps its
-// entries in the order of the text, as pkg/toml does.
+// The document that the parser builds: a row of nodes, a pool of bytes that starts with
+// the text and has the unescaped strings behind it, and an index of the keys of the
+// large tables. A table keeps its entries in the order of the text, as pkg/toml does.
 let env.std.hash
 let env.std.hash_map
 let env.std.hash_map.(hash_map)
@@ -49,6 +49,7 @@ let {pub} node := (
   next  : u32,
   chain : u32,
   up    : u32,
+  count : u32,
   value : u64,
 )
 
@@ -85,6 +86,7 @@ let {pub} added : u32 -> u32 -> u64 -> mut (document) -> u32 / alloc, state :=
         next  := absent,
         chain := absent,
         up    := absent,
+        count := 0,
         value := value
       )
     ) doc.nodes;
@@ -154,23 +156,78 @@ let among : u32 -> u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, div
   )
   | _ _ _ _ _ -> absent
 
+// A table with more entries than this finds them by their hashes, and a smaller one by
+// one look at each.
+let few : u32 := 16
+
 // The entry of a table whose key is these bytes of the pool, or absent.
 let {pub} found : u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, diverge :=
   | parent start length doc -> (
-    let h := hashed parent start length doc;
-    among (head h doc.names) parent start length doc
+    let count := doc.nodes[parent].count;
+    let first := doc.nodes[parent].first;
+    match 0 with
+      | _ when count ≤ few -> beside first start length doc
+      | _ -> (
+        let h := hashed parent start length doc;
+        among (head h doc.names) parent start length doc
+      )
   )
+
+let beside : u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, diverge :=
+  | child start length doc when child < vector.len doc.nodes -> (
+    let size := doc.nodes[child].size;
+    let key  := doc.nodes[child].key;
+    let next := doc.nodes[child].next;
+    let same := match 0 with
+      | _ when size = length -> same_bytes doc.pool key start length
+      | _                    -> false;
+    match same with
+      | true  -> child
+      | false -> beside next start length doc
+  )
+  | _ _ _ _ -> absent
+
+// Put an entry into the index.
+let indexed :
+  u32 -> mut (document) -> () / alloc, fail oom, state, fail bounds, diverge :=
+  | child doc -> (
+    let parent := doc.nodes[child].up;
+    let start  := doc.nodes[child].key;
+    let length := doc.nodes[child].size;
+    let h      := hashed parent start length doc;
+    doc.nodes[child].chain := head h doc.names;
+    let _ := hash_map.insert itself equal h child doc.names;
+    ()
+  )
+
+// Put the entry and all that are behind it into the index.
+let all_indexed :
+  u32 -> mut (document) -> () / alloc, fail oom, state, fail bounds, diverge :=
+  | child doc when child < vector.len doc.nodes -> (
+    let next := doc.nodes[child].next;
+    indexed child doc;
+    all_indexed next doc
+  )
+  | _ _ -> ()
 
 // The node becomes the entry of the table under the key.
 let {pub} entered :
   u32 -> u32 -> u32 -> u32 -> mut (document) ->
     () / alloc, fail oom, state, fail bounds, diverge :=
   | parent start length child doc -> (
-    let h := hashed parent start length doc;
     doc.nodes[child].key := start;
     doc.nodes[child].size := length;
     doc.nodes[child].up := parent;
-    doc.nodes[child].chain := head h doc.names;
-    let _ := hash_map.insert itself equal h child doc.names;
-    linked parent child doc
+    linked parent child doc;
+    let count := doc.nodes[parent].count;
+    let first := doc.nodes[parent].first;
+    match 0 with
+      | _ when count < 4294967295 -> (
+        doc.nodes[parent].count := count + 1;
+        match 0 with
+          | _ when count < few -> ()
+          | _ when count = few -> all_indexed first doc
+          | _                  -> indexed child doc
+      )
+      | _                         -> ()
   )
