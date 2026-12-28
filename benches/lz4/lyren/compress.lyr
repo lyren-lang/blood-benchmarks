@@ -1,0 +1,140 @@
+// The compression modes of the reference program. Arguments are MODE ITERS DUMP
+// FILE..., as it takes them.
+let env.core.arith.(div)
+let env.core.failure.(bounds, oom)
+let env.encoder
+let env.encoder.(job)
+let env.files.(count, largest, line, read_all, stop, total)
+let env.frame_write
+let env.std.fs
+let env.std.host.(argument, exit, failure, print_error)
+let env.std.vector
+
+// The bytes of a round so far, and the offset in the table behind the last input.
+let tally := (
+  bytes : u64,
+  end   : u32,
+)
+
+let memory := arena 4294967295
+
+let usage : () -> exit / io :=
+  | () -> stop 1 "usage: compress MODE ITERS DUMP FILE...\n"
+
+let main :=
+  | () -> match (argument 0, argument 1, argument 2) with
+    | (some mode, some count, some dump) ->
+      start (string.view mode) (string.view count) (string.view dump)
+    | _                                  -> usage ()
+
+let start :
+  str -> str -> str ->
+    exit / alloc, io, fs.read, fs.write, state, fail bounds, fail oom, diverge :=
+  | mode passes dump -> (
+    let files := mut (vector.empty_in memory ());
+    match read_all 3 files with
+      | false -> stop 2 "error: cannot read an input\n"
+      | true  -> run mode (count passes 0 0) dump files
+  )
+
+let run :
+  str -> u32 -> str -> ref (vector (vector u8)) ->
+    exit / alloc, io, fs.read, fs.write, state, fail bounds, fail oom, diverge :=
+  | "bc" iters dump files -> encode false iters dump files
+  | "fc" iters dump files -> encode true  iters dump files
+  | _ _ _ _               -> usage ()
+
+let encode :
+  bool -> u32 -> str -> ref (vector (vector u8)) ->
+    exit / alloc, io, fs.write, state, fail bounds, fail oom, diverge :=
+  | framed iters dump files -> (
+    let table := mut (vector.empty_in memory ());
+    vector.grow encoder.table_size (| _ -> u32 0) table;
+    let out  := mut (vector.empty_in memory ());
+    let most := largest files 0 0;
+    vector.grow (most + div most 255 + 16 + 65536) (| _ -> u8 1) out;
+    match rounds framed iters 0 dump files table out (tally (bytes := 0, end := 0)) with
+      | err status -> stop status "error: compression failed\n"
+      | ok packed  -> (
+        let size := total files 0 0;
+        let kind := match framed with
+          | true  -> "fc"
+          | false -> "bc";
+        let _ := print_error "mode=${kind} in=${size} out=${packed}\n";
+        line "ok in=${size}"
+      )
+  )
+
+let rounds :
+  bool -> u32 -> u32 -> str -> ref (vector (vector u8)) -> mut (vector u32) ->
+    mut (vector u8) -> tally ->
+    result u64 u8 / alloc, fs.write, state, fail bounds, fail oom, diverge :=
+  | framed iters it dump files table out sum when it < iters -> (
+    match write_all framed it 0 dump files table out (
+      tally (bytes := 0, end := sum.end)
+    ) with
+      | err status -> err status
+      | ok next    -> rounds framed iters (it + 1) dump files table out next
+  )
+  | _ _ _ _ _ _ _ sum -> ok sum.bytes
+
+// The place of the next input in the table, as LZ4_resetStream_fast picks it: 64 KiB
+// behind the last one, and an empty table once that one ended behind 1 GiB.
+let place : u32 -> mut (vector u32) -> u32 / state, diverge :=
+  | 0 _ -> 0
+  | end table when 1073741824 < end -> (
+    encoder.clear table 0;
+    0
+  )
+  | end _ when end ≤ 1073741824     -> end + 65536
+  | _ _ -> 0
+
+// "-" stands for no dump.
+let saves : str -> bool :=
+  | "-" -> false
+  | _   -> true
+
+let write_all :
+  bool -> u32 -> u32 -> str -> ref (vector (vector u8)) -> mut (vector u32) ->
+    mut (vector u8) -> tally ->
+    result tally u8 / alloc, fs.write, state, fail bounds, fail oom, diverge :=
+  | framed it i dump files table out sum when i < vector.len files -> (
+    let source := vector.view files[i];
+    vector.truncate 0 out;
+    let start := match framed with
+      | true  -> 0
+      | false -> place sum.end table;
+    let good := match framed with
+      | true  -> (
+        frame_write.compress source table out;
+        true
+      )
+      | false ->
+        encoder.compress source (
+          job (start := start, wide := true, limit := 4294967295)
+        ) table out;
+    match good with
+      | false -> err 4
+      | true  -> (
+        let saved := match decide_bool (it = 0) ∧ saves dump with
+          | false -> true
+          | true  -> (
+            let path := match framed with
+              | true  -> "${dump}/f${i}.lz4"
+              | false -> "${dump}/b${i}.lz4b";
+            match fs.write path (vector.view out) with
+              | ok _  -> true
+              | err _ -> false
+          );
+        match saved with
+          | false -> err 5
+          | true  ->
+            write_all framed it (i + 1) dump files table out (
+              tally (
+                bytes := sum.bytes + u64 (vector.len out),
+                end   := start + slice.len source
+              )
+            )
+      )
+  )
+  | _ _ _ _ _ _ _ sum -> ok sum

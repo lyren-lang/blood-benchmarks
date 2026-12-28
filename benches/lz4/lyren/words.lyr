@@ -1,0 +1,12 @@
+// Little-endian words of a slice, which one test covers.
+let env.core.failure.(bounds)
+
+let {pub} word32 : bytes -> u32 -> u32 / fail bounds :=
+  | d at when at < slice.len d ∧ 3 < slice.len d - at ->
+    u32 d[at] + (u32 d[at + 1] << 8) + (u32 d[at + 2] << 16) + (u32 d[at + 3] << 24)
+  | _ _ -> fail (bounds ())
+
+let {pub} word64 : bytes -> u32 -> u64 / fail bounds :=
+  | d at when at < slice.len d ∧ 7 < slice.len d - at ->
+    u64 (word32 d at) + (u64 (word32 d (at + 4)) << 32)
+  | _ _ -> fail (bounds ())

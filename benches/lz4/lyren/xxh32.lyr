@@ -1,0 +1,57 @@
+// XXH32 with seed 0, the checksum of LZ4 frames.
+let env.core.failure.(bounds)
+let env.std.num.u32.(rotate_left)
+let env.words.(word32)
+
+let prime1 : u32 := 2654435761
+
+let prime2 : u32 := 2246822519
+
+let prime3 : u32 := 3266489917
+
+let prime4 : u32 := 668265263
+
+let prime5 : u32 := 374761393
+
+let lanes := (
+  a : u32,
+  b : u32,
+  c : u32,
+  d : u32,
+)
+
+let step : u32 -> u32 -> u32 :=
+  | lane input -> rotate_left 13 (lane + input * prime2) * prime1
+
+let {pub} checksum : bytes -> u32 / fail bounds, diverge :=
+  | data when 16 ≤ slice.len data ->
+    stripes data 0 (prime1 + prime2) prime2 0 (0 - prime1)
+  | data -> tail data 0 (prime5 + slice.len data)
+
+let stripes : bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | data at a b c d when at < slice.len data ∧ 15 < slice.len data - at ->
+    stripes data (at + 16) (step a (word32 data at)) (step b (word32 data (at + 4))) (
+      step c (word32 data (at + 8))
+    ) (step d (word32 data (at + 12)))
+  | data at a b c d ->
+    tail data at (
+      rotate_left 1 a
+        + rotate_left 7 b
+        + rotate_left 12 c
+        + rotate_left 18 d
+        + slice.len data
+    )
+
+let tail : bytes -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | data at h when at < slice.len data ∧ 3 < slice.len data - at ->
+    tail data (at + 4) (rotate_left 17 (h + word32 data at * prime3) * prime4)
+  | data at h when at < slice.len data ->
+    tail data (at + 1) (rotate_left 11 (h + u32 data[at] * prime5) * prime1)
+  | _ _ h -> mixed h
+
+let mixed : u32 -> u32 :=
+  | h -> (
+    let h := (h ^ (h >> 15)) * prime2;
+    let h := (h ^ (h >> 13)) * prime3;
+    h ^ (h >> 16)
+  )
