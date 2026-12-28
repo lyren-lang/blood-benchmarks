@@ -114,3 +114,15 @@ jobs:
           git commit -m "docs(results): show Lyren $revision on the CLBG kernels"
           git pull --rebase origin main
           git push origin HEAD:main
+      # On the commit that was measured, with the picture of the commit that holds its numbers.
+      - name: Comment on the measured commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY
+          body=$RUNNER_TEMP/comment.md
+          python3 -B harness/gen_lyren.py --comment "$repo/raw/$(git rev-parse HEAD)" \
+            --run "$repo/actions/runs/$GITHUB_RUN_ID" \
+            --owner "$GITHUB_REPOSITORY_OWNER" > "$body"
+          cat "$body" >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -F body=@"$body" --jq .html_url

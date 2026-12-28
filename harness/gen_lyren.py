@@ -4,6 +4,8 @@
     python3 harness/gen_lyren.py            # write the chart
     python3 harness/gen_lyren.py --check    # exit 1 if the committed one is stale
     nix run .#render -- SVG PNG             # the picture that the README shows
+    python3 harness/gen_lyren.py --comment URL --run URL --owner LOGIN
+                                            # Markdown of the comment on the measured commit
 
 SVG in a README fails in some GitHub apps. The SVG is the source that --check compares,
 and the PNG is rendered from it.
@@ -86,10 +88,17 @@ def bar(x: float, y: float, width: float, height: float, fill: str) -> str:
             f'fill="{fill}"/>')
 
 
+def system_name(doc: dict[str, Any]) -> str:
+    return "macOS arm64" if doc["system"] == "Darwin" else "Linux x86-64"
+
+
+def lyren_link(revision: str) -> str:
+    return f"[`{revision[:9]}`](https://github.com/ubugeeei-prod/lyren/commit/{revision})"
+
+
 def panel(host: dict[str, Any], top: float, scale: float) -> list[str]:
     tools = host[KERNELS[0]]["tools"]
-    system = "macOS arm64" if host[KERNELS[0]]["system"] == "Darwin" else "Linux x86-64"
-    out = [text(LEFT, top, system, 18, "#f4f4f5", font_weight="600"),
+    out = [text(LEFT, top, system_name(host[KERNELS[0]]), 18, "#f4f4f5", font_weight="600"),
            text(PLOT, top, f"{tools['cpu']} · {tools['clang']}", 14, "#a1a1aa")]
     first = top + 44
     bottom = first + len(KERNELS) * ROW - 16
@@ -146,18 +155,59 @@ def draw(hosts: dict[str, dict[str, Any]]) -> str:
 def readme_lines(root: pathlib.Path) -> list[str]:
     hosts = load(root)
     revision = hosts[HOSTS[0]][KERNELS[0]]["tools"]["lyren"]
-    link = f"https://github.com/ubugeeei-prod/lyren/commit/{revision}"
     return [f"![{headline(hosts)}]({PICTURE})", "",
-            f"[Lyren](benches/clbg-kernels/lyren/) at [`{revision[:9]}`]({link}), measured on shared "
+            f"[Lyren](benches/clbg-kernels/lyren/) at {lyren_link(revision)}, measured on shared "
             "CI runners. These numbers are directional and not a result under "
             "[METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).", ""]
+
+
+def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
+    """The comment on the measured commit. base is the URL of the files of the commit that
+    holds the receipts, so that the picture stays the one of this run."""
+    hosts = load(root)
+    first = hosts[HOSTS[0]][KERNELS[0]]
+    # The names of the two programs beside C in the header and in the receipts.
+    programs = [(name, label) for label, name, _ in SERIES]
+    out = ["> [!NOTE]",
+           f"> 🤖 **GitHub Actions responding on behalf of {owner}**", "",
+           f"Generated automatically by this [`lyren.yml` run]({run}). Every number comes "
+           "from its receipts.", "",
+           f"### {headline(hosts)}", "",
+           f"Directional: shared runners, no lock. Lyren {lyren_link(first['tools']['lyren'])}, "
+           f"{first['runs']} runs, medians of whole processes.", "",
+           f"![{headline(hosts)}]({base}/{PICTURE})"]
+    header = ["Kernel", *(f"{name} (ms)" for name, _ in programs), "C (ms)",
+              *(f"C ÷ {name}" for name, _ in programs)]
+    for host in HOSTS:
+        docs = hosts[host]
+        tools = docs[KERNELS[0]]["tools"]
+        out += ["", f"#### {system_name(docs[KERNELS[0]])}", "",
+                f"{tools['cpu']} · {tools['clang']}", "",
+                "| " + " | ".join(header) + " |",
+                "| --- |" + " ---: |" * (len(header) - 1)]
+        for kernel in KERNELS:
+            doc = docs[kernel]
+            cells = [kernel, *(f"{median(doc, label):,.1f}" for _, label in programs),
+                     f"{median(doc, 'c'):,.1f}",
+                     *(times(ratio(doc, label)) for _, label in programs)]
+            out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out) + "\n"
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=pathlib.Path, default=ROOT)
     parser.add_argument("--check", action="store_true", help="fail if the chart is stale")
+    parser.add_argument("--comment", metavar="URL",
+                        help="print the commit comment; URL holds the published files")
+    parser.add_argument("--run", metavar="URL", help="the workflow run of the comment")
+    parser.add_argument("--owner", help="whom the comment is posted for")
     opts = parser.parse_args()
+    if opts.comment:
+        if not (opts.run and opts.owner):
+            parser.error("--comment needs --run and --owner")
+        print(comment(opts.root, opts.comment, opts.run, opts.owner), end="")
+        return 0
     chart = draw(load(opts.root))
     path = opts.root / CHART
     if opts.check:
