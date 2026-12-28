@@ -51,8 +51,9 @@ GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
 ARRAY_OF_STRUCTS = "keeps an array of five bodies; the port keeps one array for each field"
 WORDS = ("reads whole words from a buffer that is allocated once; the port puts each word "
          "together from bytes and grows its buffer")
-FLOATS = ("parses bytes with an Eisel-Lemire step; the port has none and checks that the "
-          "file is UTF-8 first")
+# The pin of Lyren moves every day, so this names no step that its parser may get.
+FLOATS = ("parses bytes with Eisel-Lemire; the port checks that the file is UTF-8 first and "
+          "takes the parser of the standard library of its revision")
 DIFFERS = {
     (KERNEL_SUITE, "binary-trees"): {
         "c": "takes each node from malloc; the port has the allocator of Lyren",
