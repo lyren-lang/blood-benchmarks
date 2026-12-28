@@ -22,7 +22,7 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "apple-m1",
-  "driver_sha256": "e431054490006b57723b5339735978b4a06bf2f8c3d277e652c353d5fc4d8724",
+  "driver_sha256": "ddacafd37579db2b34eb6caf433b2f6c02971d41a6a873eac1cec2591f5cce0f",
   "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
   "suite": "csv",
   "program": "unicode_utf8",
@@ -78,7 +78,7 @@
     "rust": {
       "bytes": 531280,
       "stripped_bytes": 407352,
-      "sha256": "82ad34d9155a544607c4a40e7f72e4f3ca986999a389a869be7bdb324f2b5b28",
+      "sha256": "907d8f93c8ffd8a748cb54a2883bfe19a565f1d0dd5a116476dff57a0e89da63",
       "flags": [
         "--edition=2021",
         "-C",
@@ -90,7 +90,7 @@
       ]
     }
   },
-  "started": "2026-12-28T06:24:09.380712+00:00",
+  "started": "2026-12-28T06:35:38.737541+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -98,17 +98,17 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 838.6050835,
-      "mad_ms": 58.332666500000016,
-      "minimum_ms": 712.829542,
-      "maximum_ms": 1070.506,
+      "median_ms": 706.4104375,
+      "mad_ms": 49.21672899999999,
+      "minimum_ms": 621.557667,
+      "maximum_ms": 845.704125,
       "peak_rss_bytes": 68583424
     },
     "rust": {
-      "median_ms": 455.2503125,
-      "mad_ms": 25.023000000000025,
-      "minimum_ms": 403.026958,
-      "maximum_ms": 686.284959,
+      "median_ms": 408.975542,
+      "mad_ms": 32.927854500000024,
+      "minimum_ms": 369.972792,
+      "maximum_ms": 572.800417,
       "peak_rss_bytes": 52035584
     }
   },

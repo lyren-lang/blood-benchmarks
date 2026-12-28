@@ -11,7 +11,7 @@
       "next_coda": "697624ec8eeedb8cd43f3500ce07e700d13c19d3da350a9a5f06eec5c26d5ef9",
       "x64_linux": "4eb7ba0c579a03c944571cd5f8de9653fa7e985300cf009cfc5fce70cb4098c7"
     },
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -19,7 +19,7 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "e431054490006b57723b5339735978b4a06bf2f8c3d277e652c353d5fc4d8724",
+  "driver_sha256": "ddacafd37579db2b34eb6caf433b2f6c02971d41a6a873eac1cec2591f5cce0f",
   "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
   "suite": "csv",
   "program": "heavy_escapes",
@@ -75,7 +75,7 @@
     "rust": {
       "bytes": 518832,
       "stripped_bytes": 381824,
-      "sha256": "8e3e0937e1fb364ec781887b3eee6b86a7ba33babda2bed34b4176f9fdc7b5bd",
+      "sha256": "bb2da11f6a6bdb47b687605ab6268fa3131274ba775e389574b154427a9f6f4b",
       "flags": [
         "--edition=2021",
         "-C",
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "started": "2026-12-28T06:22:09.834994+00:00",
+  "started": "2026-12-28T06:34:06.453957+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -95,16 +95,16 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 324.101293,
-      "mad_ms": 1.5882489999999905,
-      "minimum_ms": 322.129494,
-      "maximum_ms": 342.542626
+      "median_ms": 403.332098,
+      "mad_ms": 0.4439140000000066,
+      "minimum_ms": 402.243051,
+      "maximum_ms": 405.354393
     },
     "rust": {
-      "median_ms": 203.9076675,
-      "mad_ms": 0.4894659999999931,
-      "minimum_ms": 202.92886,
-      "maximum_ms": 211.422911
+      "median_ms": 276.8827845,
+      "mad_ms": 0.7255580000000066,
+      "minimum_ms": 275.957599,
+      "maximum_ms": 278.978602
     }
   },
   "runs": 10
