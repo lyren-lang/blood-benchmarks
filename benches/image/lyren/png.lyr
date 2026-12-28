@@ -112,48 +112,110 @@ let {pub} sized : mut (vector u8) -> u32 -> () / alloc, state, fail oom, diverge
   | v n -> vector.truncate n v
 
 // Each filter adds to a byte what it guesses from the bytes before it: left in the
-// same row, up in the row above and both. A row is taken one channel at a time, so that
-// left and upper left stay in registers and one guard proves all the indices.
-let added : u8 -> u32 -> u32 :=
-  | x guess -> (u32 x + guess) & 255
+// same row, up in the row above and both. The four channels of a pixel lie in one word
+// of 32 bits, and what one of them carries does not reach the next.
+let added : u32 -> u32 -> u32 :=
+  | x y -> ((x & 0x7f7f7f7f) + (y & 0x7f7f7f7f)) ^ ((x ^ y) & 0x80808080)
 
-let copy_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 ->
+// Half the sum of two channels, rounded down.
+let mean : u32 -> u32 -> u32 :=
+  | x y -> (x & y) + (((x ^ y) >> 1) & 0x7f7f7f7f)
+
+// A row of the packed picture goes into the second half of a window of two rows, whose
+// first half is the row above. at counts in the one and to in the other.
+let copy_row :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | line out at to
+    when 3 < slice.len line
+      ∧ at < slice.len line - 3
+      ∧ 3 < slice.len out
+      ∧ to < slice.len out - 3
+      ∧ at < slice.len out - 3 -> (
+        out[to]     := line[at];
+        out[to + 1] := line[at + 1];
+        out[to + 2] := line[at + 2];
+        out[to + 3] := line[at + 3];
+        copy_row line out (at + 4) (to + 4)
+      )
+  | _ _ _ _ -> ()
+
+let left_row :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
-  | raw out from to n when 0 < n -> (
-    out[to] := raw[from];
-    copy_channel raw out (from + 4) (to + 4) (n - 1)
-  )
+  | line out at to left
+    when 3 < slice.len line
+      ∧ at < slice.len line - 3
+      ∧ 3 < slice.len out
+      ∧ to < slice.len out - 3
+      ∧ at < slice.len out - 3 -> (
+        let here :=
+          u32 line[at]
+            | (u32 line[at + 1] << 8)
+            | (u32 line[at + 2] << 16)
+            | (u32 line[at + 3] << 24);
+        let pixel := added here left;
+        out[to]     := u8 (pixel & 255);
+        out[to + 1] := u8 ((pixel >> 8) & 255);
+        out[to + 2] := u8 ((pixel >> 16) & 255);
+        out[to + 3] := u8 (pixel >> 24);
+        left_row line out (at + 4) (to + 4) pixel
+      )
   | _ _ _ _ _ -> ()
 
-let left_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out from to left n when 0 < n ∧ from < slice.len raw -> (
-    let value := added raw[from] left;
-    out[to] := u8 (value & 255);
-    left_channel raw out (from + 4) (to + 4) value (n - 1)
-  )
-  | _ _ _ _ _ _ -> ()
+let up_row :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | line out at to
+    when 3 < slice.len line
+      ∧ at < slice.len line - 3
+      ∧ 3 < slice.len out
+      ∧ to < slice.len out - 3
+      ∧ at < slice.len out - 3 -> (
+        let here :=
+          u32 line[at]
+            | (u32 line[at + 1] << 8)
+            | (u32 line[at + 2] << 16)
+            | (u32 line[at + 3] << 24);
+        let above :=
+          u32 out[at]
+            | (u32 out[at + 1] << 8)
+            | (u32 out[at + 2] << 16)
+            | (u32 out[at + 3] << 24);
+        let pixel := added here above;
+        out[to]     := u8 (pixel & 255);
+        out[to + 1] := u8 ((pixel >> 8) & 255);
+        out[to + 2] := u8 ((pixel >> 16) & 255);
+        out[to + 3] := u8 (pixel >> 24);
+        up_row line out (at + 4) (to + 4)
+      )
+  | _ _ _ _ -> ()
 
-let up_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
+let mean_row :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
-  | raw out from to stride n when 0 < n ∧ from < slice.len raw ∧ stride ≤ to -> (
-    out[to] := u8 (added raw[from] (u32 out[to - stride]) & 255);
-    up_channel raw out (from + 4) (to + 4) stride (n - 1)
-  )
-  | _ _ _ _ _ _ -> ()
-
-let mean_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out from to up left n when 0 < n ∧ from < slice.len raw ∧ up ≤ to -> (
-    let value := added raw[from] ((left + u32 out[to - up]) >> 1);
-    out[to] := u8 (value & 255);
-    mean_channel raw out (from + 4) (to + 4) up value (n - 1)
-  )
-  | _ _ _ _ _ _ _ -> ()
+  | line out at to left
+    when 3 < slice.len line
+      ∧ at < slice.len line - 3
+      ∧ 3 < slice.len out
+      ∧ to < slice.len out - 3
+      ∧ at < slice.len out - 3 -> (
+        let here :=
+          u32 line[at]
+            | (u32 line[at + 1] << 8)
+            | (u32 line[at + 2] << 16)
+            | (u32 line[at + 3] << 24);
+        let above :=
+          u32 out[at]
+            | (u32 out[at + 1] << 8)
+            | (u32 out[at + 2] << 16)
+            | (u32 out[at + 3] << 24);
+        let pixel := added here (mean left above);
+        out[to]     := u8 (pixel & 255);
+        out[to + 1] := u8 ((pixel >> 8) & 255);
+        out[to + 2] := u8 ((pixel >> 16) & 255);
+        out[to + 3] := u8 (pixel >> 24);
+        mean_row line out (at + 4) (to + 4) pixel
+      )
+  | _ _ _ _ _ -> ()
 
 let apart : u32 -> u32 -> u32 :=
   | x y when x < y -> y - x
@@ -170,81 +232,80 @@ let paeth : u32 -> u32 -> u32 -> u32 :=
       | _                        -> c
   )
 
+// Paeth chooses for each channel on its own, so it takes one of them at a time.
 let paeth_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
-  | raw out from to stride left corner n
-    when 0 < n ∧ from < slice.len raw ∧ stride ≤ to -> (
-      let over  := u32 out[to - stride];
-      let value := added raw[from] (paeth left over corner);
+  | line out at to left corner
+    when to < slice.len out ∧ at ≤ to ∧ to < 4294967292 ∧ at < slice.len line -> (
+      let over  := u32 out[at];
+      let value := (u32 line[at] + paeth left over corner) & 255;
       out[to] := u8 (value & 255);
-      paeth_channel raw out (from + 4) (to + 4) stride value over (n - 1)
+      paeth_channel line out (at + 4) (to + 4) value over
     )
-  | _ _ _ _ _ _ _ _ -> ()
-
-// One channel of a row. A row without a row above it has 0 there, so only None, Sub
-// and Average of the left change what they do on the first row.
-let channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out filter from to stride width -> match filter with
-    | 0 -> copy_channel raw out from to width
-    | 1 -> left_channel raw out from to 0 width
-    | 2 -> up_channel raw out from to stride width
-    | 3 -> mean_channel raw out from to stride 0 width
-    | _ -> paeth_channel raw out from to stride 0 0 width
-
-let first_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out filter from to width -> match filter with
-    | 0 -> copy_channel raw out from to width
-    | 2 -> copy_channel raw out from to width
-    | 3 -> half_channel raw out from to 0 width
-    | _ -> left_channel raw out from to 0 width
-
-let half_channel :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out from to left n when 0 < n ∧ from < slice.len raw -> (
-    let value := added raw[from] (left >> 1);
-    out[to] := u8 (value & 255);
-    half_channel raw out (from + 4) (to + 4) value (n - 1)
-  )
   | _ _ _ _ _ _ -> ()
 
-let channels :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out filter from to stride width k when k < 4 -> (
-    channel raw out filter (from + k) (to + k) stride width;
-    channels raw out filter from to stride width (k + 1)
-  )
-  | _ _ _ _ _ _ _ _ -> ()
+let row :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | line out filter stride -> match filter with
+    | 0 -> copy_row line out 0 stride
+    | 1 -> left_row line out 0 stride 0
+    | 2 -> up_row line out 0 stride
+    | 3 -> mean_row line out 0 stride 0
+    | _ -> (
+      paeth_channel line out 0 stride       0 0;
+      paeth_channel line out 1 (stride + 1) 0 0;
+      paeth_channel line out 2 (stride + 2) 0 0;
+      paeth_channel line out 3 (stride + 3) 0 0;
+    )
 
+// The first row has zeros above it. Then Up is a copy, Paeth is Sub, and Average halves
+// the pixel on the left.
 let first_row :
+  slice u8 -> mut (slice u8) -> u32 -> () / state, fail bounds, diverge :=
+  | line out filter -> match filter with
+    | 0 -> copy_row line out 0 0
+    | 2 -> copy_row line out 0 0
+    | 3 -> half_row line out 0 0
+    | _ -> left_row line out 0 0 0
+
+let half_row :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | line out at left
+    when 3 < slice.len line
+      ∧ at < slice.len line - 3
+      ∧ 3 < slice.len out
+      ∧ at < slice.len out - 3 -> (
+        let here :=
+          u32 line[at]
+            | (u32 line[at + 1] << 8)
+            | (u32 line[at + 2] << 16)
+            | (u32 line[at + 3] << 24);
+        let pixel := added here (mean left 0);
+        out[at]     := u8 (pixel & 255);
+        out[at + 1] := u8 ((pixel >> 8) & 255);
+        out[at + 2] := u8 ((pixel >> 16) & 255);
+        out[at + 3] := u8 (pixel >> 24);
+        half_row line out (at + 4) pixel
+      )
+  | _ _ _ _ -> ()
+
+// The rows from the second one on. A row of the packed data has its filter in front.
+let rows :
   slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 ->
     bool / state, fail bounds, diverge :=
-  | raw out filter width k when k < 4 ∧ filter < 5 -> (
-    first_channel raw out filter (1 + k) k width;
-    first_row raw out filter width (k + 1)
-  )
-  | _ _ filter _ _ -> filter < 5
-
-let rows :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
-    bool / state, fail bounds, diverge :=
-  | raw out y height stride width when y < height -> (
+  | raw out y height stride when y < height -> (
     let from   := y * (stride + 1);
+    let to     := y * stride;
     let filter := u32 raw[from];
     match 0 with
       | _ when filter < 5 -> (
-        channels raw out filter (from + 1) (y * stride) stride width 0;
-        rows raw out (y + 1) height stride width
+        row raw[from + 1..from + 1 + stride] out[to - stride..to + stride] filter stride;
+        rows raw out (y + 1) height stride
       )
       | _                 -> false
   )
-  | _ _ _ _ _ _ -> true
+  | _ _ _ _ _ -> true
 
 let zlib_header : bytes -> bool / fail bounds :=
   | data when 2 ≤ slice.len data -> (
@@ -304,16 +365,17 @@ let pixels :
         let _      := sized out (found.height * stride);
         match unpacked work total with
           | err why -> err why
-          | ok ()   ->
-            match first_row (
-              vector.view work.raw
-            ) out (u32 work.raw[0]) found.width 0 with
-              | false -> err damaged
-              | true  ->
-                match rows (
-                  vector.view work.raw
-                ) out 1 found.height stride found.width with
+          | ok ()   -> (
+            let filter := u32 work.raw[0];
+            match filter with
+              | _ when 5 ≤ filter -> err damaged
+              | _ -> (
+                let raw := vector.view work.raw;
+                first_row raw[1..1 + stride] out[0..stride] filter;
+                match rows raw out 1 found.height stride with
                   | false -> err damaged
                   | true  -> ok found
+              )
+          )
       )
   | _ _ _ -> err unsupported
