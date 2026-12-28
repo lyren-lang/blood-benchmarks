@@ -43,11 +43,6 @@
             mkdir -p "$out/bin"
             ln -s ${pkgs.lld}/bin/ld.lld "$out/bin/ld.lld-18"
           '';
-          # The header of float-url, pinned by the digest of its BUILD.md.
-          fastFloat = pkgs.fetchurl {
-            url = "https://github.com/fastfloat/fast_float/releases/download/v9.0.1/fast_float.h";
-            sha256 = "2ddd7c80bd601c65a55d4dff9a82791f030df877311af2c56d12fe21603ba97e";
-          };
           # What the C driver of benches/image links, and the source of pkg/image for its
           # Blood driver. The release archive of Blood has no packages.
           imageLibs = lib.concatMapStringsSep " "
@@ -60,11 +55,7 @@
             rev = "427981f4d5a53da52eaa1f70b75170bd23c2de46"; # v0.0.25
             hash = "sha256-2u4qny62ikTgKrgdQzO0ZXVj7nXwHL4GJCtEB6c1bFE=";
           };
-          # The conformance cases of benches/toml, pinned by the digest of its bench.toml.
-          tomlTest = pkgs.fetchurl {
-            url = "https://github.com/toml-lang/toml-test/archive/refs/tags/v1.6.0.tar.gz";
-            sha256 = "79ee1f9edef786e28cc54504179672071dbc7bad24d73348e8e7d7e766068abc";
-          };
+          corpora = import ./harness/lyren_ports/corpora.nix { inherit pkgs; };
           lock = builtins.fromJSON (builtins.readFile ./flake.lock);
           rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
           suite = ./benches/clbg-kernels;
@@ -100,7 +91,6 @@
           ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
             set -eu
             export LYREN_REVISION=${rev}
-            export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
             export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.cargo pkgs.go pkgs.b3sum ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
               pkgs.clang
               pkgs.coreutils
@@ -109,13 +99,16 @@
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${sources}/harness/lyren_ports/run.py ${mode} \
               --lyr ${compiler}/bin/lyr \
-              --blood ${blood}/blood --fast-float ${fastFloat} \
+              --blood ${blood}/blood --fast-float ${corpora.fastFloat} \
               --image-libs ${lib.escapeShellArg imageLibs} \
-              --blood-source ${bloodSource} --toml-test ${tomlTest} "$@"
+              --blood-source ${bloodSource} --toml-test ${corpora.tomlTest} \
+              --toml-files ${corpora.tomlFiles} --toml-crates ${corpora.tomlCrates} \
+              --toml-modules ${corpora.tomlModules} "$@"
           '';
         in
         rec {
           inherit compiler blood;
+          corpora-ports = corpora.all;
           verify = command "verify";
           bench = command "bench";
           verify-ports = ports "verify";

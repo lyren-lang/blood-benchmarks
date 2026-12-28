@@ -12,15 +12,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import urllib.request
 
 # The Rust arm of the chart is the borrowed one, the fastest of the drivers of toml 1.2.3.
 CRATES = {"rust": "rtoml12-detable", "rust-owned": "rtoml12"}
-
-
-def fetched(url, path):
-    with urllib.request.urlopen(url, timeout=120) as answer:
-        path.write_bytes(answer.read())
 
 
 def corpus(suite, clbg):
@@ -32,9 +26,9 @@ def corpus(suite, clbg):
     script = (suite.folder / "run.sh").read_text()
     lines = re.findall(r'^fetch "(.+?)"\s+"(.+?)"\s+"(.+?)"\s+"(.+?)"$', script,
                        re.MULTILINE)
-    for repository, commit, path, target in lines:
-        fetched(f"https://raw.githubusercontent.com/{repository}/{commit}/{path}",
-                data / target)
+    # corpora.nix has fetched them; the digests are checked here as well.
+    for *_, target in lines:
+        shutil.copyfile(suite.opts.toml_files / target, data / target)
     clbg.command([sys.executable, "-I", suite.folder / "gen_corpus.py", data])
     digests = dict(reversed(line.split()) for line in
                    (suite.folder / "corpus.sha256").read_text().splitlines()
@@ -106,10 +100,15 @@ def rust(suite, clbg, built, native):
     for folder, _, _ in os.walk(copy):
         os.chmod(folder, 0o755)
     flags = native(["-C", "target-cpu=x86-64-v3"])
-    env = dict(os.environ, RUSTFLAGS=" ".join(flags), CARGO_HOME=str(suite.work / "cargo"),
+    home = suite.work / "cargo"
+    home.mkdir()
+    (home / "config.toml").write_text(
+        '[source.crates-io]\nreplace-with = "vendored"\n'
+        f'[source.vendored]\ndirectory = "{suite.opts.toml_crates}"\n')
+    env = dict(os.environ, RUSTFLAGS=" ".join(flags), CARGO_HOME=str(home),
                RUSTC_WRAPPER="")
     packages = [word for name in CRATES.values() for word in ("-p", name)]
-    clbg.command(["cargo", "build", "--release", "--locked", *packages], cwd=copy, env=env)
+    clbg.command(["cargo", "build", "--release", "--locked", "--offline", *packages], cwd=copy, env=env)
     for label, name in CRATES.items():
         exe = suite.out("tomlbench", label)
         shutil.copy(copy / "target" / "release" / name, exe)
@@ -122,9 +121,11 @@ def go(suite, clbg):
     exe = suite.out("tomlbench", "go")
     copy = suite.work / "go-toml"
     shutil.copytree(suite.folder / "go", copy, copy_function=shutil.copyfile)
-    env = dict(os.environ, GOTOOLCHAIN="local", GOTELEMETRY="off",
+    shutil.copytree(suite.opts.toml_modules, copy / "vendor",
+                    copy_function=shutil.copyfile)
+    env = dict(os.environ, GOTOOLCHAIN="local", GOTELEMETRY="off", GOPROXY="off",
                GOCACHE=str(suite.work / "go-cache"), GOPATH=str(suite.work / "go-path"),
-               GOFLAGS="-modcacherw")
+               GOFLAGS="-mod=vendor")
     level = []
     if platform.machine() == "x86_64":
         env["GOAMD64"] = "v3"

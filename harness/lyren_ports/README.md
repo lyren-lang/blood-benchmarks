@@ -60,7 +60,8 @@ nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
   before timing it has to accept every valid and refuse every invalid case of TOML 1.0 in
   `toml-test`, and each workload has to print what `bench.toml` publishes by its BLAKE3
   digest, as every program does. The files come from the commits that `run.sh` names and
-  have to match `corpus.sha256`.
+  have to match `corpus.sha256`. [`corpora.nix`](corpora.nix) fetches them, the crates and
+  the Go modules by their digests, and `lyren.yml` keeps them between runs.
 - The Rust program of toml in the chart parses with `toml` 1.2.3 into
   `toml::de::DeTable`, which borrows from the input. It is `rtoml12-detable` of the suite
   and the fastest of its two drivers of that crate, not the owned `toml::Table`, which

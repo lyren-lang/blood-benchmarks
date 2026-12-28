@@ -346,6 +346,11 @@ def main():
                         help="checkout of anomalyco/blood with the pkg/ that image takes")
     parser.add_argument("--toml-test", required=True, type=Path,
                         help="the source archive of toml-test that toml names")
+    for name, what in (("files", "the files that run.sh of toml fetches"),
+                       ("crates", "its crates, vendored"),
+                       ("modules", "its Go modules, vendored")):
+        parser.add_argument(f"--toml-{name}", required=True, type=Path,
+                            help=f"a folder with {what}")
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     parser.add_argument("--runs", type=clbg.positive, default=10, help="most measured rounds")
@@ -363,6 +368,9 @@ def main():
     opts.fast_float = opts.fast_float.resolve(strict=True)
     opts.blood_source = opts.blood_source.resolve(strict=True)
     opts.toml_test = opts.toml_test.resolve(strict=True)
+    opts.toml_files = opts.toml_files.resolve(strict=True)
+    opts.toml_crates = opts.toml_crates.resolve(strict=True)
+    opts.toml_modules = opts.toml_modules.resolve(strict=True)
     if opts.compare_lyr:
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
     names = opts.suites or list(SUITES)
@@ -378,10 +386,8 @@ def main():
     # The inputs of csv are large and generated, so they stay outside of the repository.
     with tempfile.TemporaryDirectory(prefix="lyren-ports-") as root:
         work = Path(root).resolve()
-        # The Python of Nix finds no certificates on macOS by itself.
-        kept = {key: os.environ[key] for key in ("SSL_CERT_FILE",) if key in os.environ}
         os.environ.clear()
-        os.environ.update(kept, LYREN_REVISION=revision, PATH=path, HOME=str(work),
+        os.environ.update(LYREN_REVISION=revision, PATH=path, HOME=str(work),
                           TMPDIR=str(work), LC_ALL="C", BLOOD_CPU=clbg.CPU, BLOOD_JOBS="3")
         context = dict(
             system=platform.system(), machine=platform.machine(), release=platform.release(),
