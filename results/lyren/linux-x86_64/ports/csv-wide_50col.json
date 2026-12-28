@@ -5,13 +5,13 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "3c2f646e3320584d2867bea596ba32deb5f34febbe8b0b44131cfaba6d7949ae",
+    "lyren": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
     "lyren_sha256": {
-      "lyr": "e309056d60877cc388eb3119dd8787a14f0eb2acdcf9a6295283e9245c750343",
-      "next_coda": "eedbe995b6bd27512e929baebf04f01c9efb130bf56adcdad0e7296466ebb807",
+      "lyr": "5ba6371fa322dda902dc08020aadac00c60060c8ded0382526e1c43594860877",
+      "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "started": "2026-12-28T02:51:33.725618+00:00",
+  "started": "2026-12-28T03:36:25.651383+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -95,17 +95,17 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 1050.481578,
-      "mad_ms": 2.7728349999999864,
-      "minimum_ms": 1047.15635,
-      "maximum_ms": 1054.511515
+      "median_ms": 861.6681695,
+      "mad_ms": 1.1076789999999619,
+      "minimum_ms": 858.628799,
+      "maximum_ms": 864.582253
     },
     "rust": {
-      "median_ms": 705.199201,
-      "mad_ms": 0.5616049999999859,
-      "minimum_ms": 700.819237,
-      "maximum_ms": 711.944986
+      "median_ms": 565.390686,
+      "mad_ms": 0.8569509999999809,
+      "minimum_ms": 564.303666,
+      "maximum_ms": 569.285103
     }
   },
-  "runs": 9
+  "runs": 10
 }

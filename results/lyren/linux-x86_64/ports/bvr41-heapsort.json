@@ -5,13 +5,13 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "3c2f646e3320584d2867bea596ba32deb5f34febbe8b0b44131cfaba6d7949ae",
+    "lyren": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
     "lyren_sha256": {
-      "lyr": "e309056d60877cc388eb3119dd8787a14f0eb2acdcf9a6295283e9245c750343",
-      "next_coda": "eedbe995b6bd27512e929baebf04f01c9efb130bf56adcdad0e7296466ebb807",
+      "lyr": "5ba6371fa322dda902dc08020aadac00c60060c8ded0382526e1c43594860877",
+      "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
     "go": "go1.27.5"
@@ -77,7 +77,7 @@
       ]
     }
   },
-  "started": "2026-12-28T02:49:23.001277+00:00",
+  "started": "2026-12-28T03:34:54.696879+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -85,16 +85,16 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 165.25575600000002,
-      "mad_ms": 3.7853515000000186,
-      "minimum_ms": 158.322656,
-      "maximum_ms": 190.473592
+      "median_ms": 225.573125,
+      "mad_ms": 0.867579500000005,
+      "minimum_ms": 224.378578,
+      "maximum_ms": 231.870309
     },
     "rust": {
-      "median_ms": 107.75476499999999,
-      "mad_ms": 0.990734499999995,
-      "minimum_ms": 106.317904,
-      "maximum_ms": 112.37383
+      "median_ms": 139.044443,
+      "mad_ms": 0.8345844999999912,
+      "minimum_ms": 137.450498,
+      "maximum_ms": 151.621381
     }
   },
   "runs": 10

@@ -13,7 +13,7 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 <!-- bench:begin -->
 ![The Lyren ports against C, Rust, Go and Blood](site/charts/00-lyren-rivals.png)
 
-Lyren at [`3c2f646e3`](https://github.com/ubugeeei-prod/lyren/commit/3c2f646e3320584d2867bea596ba32deb5f34febbe8b0b44131cfaba6d7949ae) on the [CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of compile-time, smhasher3-hash, csv, bvr41 and float-url](harness/lyren_ports/), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Lyren and Blood follow their latest versions every day, and the receipts hold the exact ones. Raw samples: [`results/lyren/`](results/lyren/).
+Lyren at [`8cdedab86`](https://github.com/ubugeeei-prod/lyren/commit/8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d) on the [CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of compile-time, smhasher3-hash, csv, bvr41 and float-url](harness/lyren_ports/), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Lyren and Blood follow their latest versions every day, and the receipts hold the exact ones. Raw samples: [`results/lyren/`](results/lyren/).
 
 Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
