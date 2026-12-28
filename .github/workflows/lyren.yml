@@ -114,36 +114,43 @@ jobs:
           LYREN_FROM: ${{ needs.pins.outputs.lyren-from }}
           LYREN: ${{ needs.pins.outputs.lyren }}
         run: bash harness/lyren_ports/apply_pins.sh "$BLOOD_FROM" "$BLOOD" "$LYREN_FROM" "$LYREN"
-      # What the ports take from third parties, as corpora.nix names it by digest. A run
-      # that finds it in the cache asks none of them.
-      - name: Restore the corpora
-        id: corpora
-        if: matrix.group != 'clbg'
+      # What the ports take from third parties, as corpora.nix names it by digest, and the
+      # compiler of the fixed baseline. A run that finds them in the cache asks no source
+      # and builds no second compiler.
+      - name: Name the baseline
+        id: baseline
+        run: echo "revision=$(grep -o 'tar.gz/[0-9a-f]*' flake.nix | cut -d/ -f2)" >> "$GITHUB_OUTPUT"
+      - name: Restore what stays between runs
+        id: kept
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: corpus-cache
-          key: corpora-${{ runner.os }}-${{ hashFiles('harness/lyren_ports/corpora.nix', 'benches/toml/corpus.sha256', 'benches/toml/run.sh', 'benches/toml/rust/Cargo.lock', 'benches/toml/go/go.sum') }}
-          restore-keys: corpora-${{ runner.os }}-
+          path: kept-cache
+          key: kept-${{ runner.os }}-${{ steps.baseline.outputs.revision }}-${{ hashFiles('harness/lyren_ports/corpora.nix', 'benches/toml/corpus.sha256', 'benches/toml/run.sh', 'benches/toml/rust/Cargo.lock', 'benches/toml/go/go.sum') }}
+          restore-keys: kept-${{ runner.os }}-
       - name: Fetch what the cache does not have
-        if: matrix.group != 'clbg'
         env:
-          HIT: ${{ steps.corpora.outputs.cache-hit }}
+          HIT: ${{ steps.kept.outputs.cache-hit }}
         run: |
           from=()
-          if [[ -e corpus-cache/nix-cache-info ]]; then
+          if [[ -e kept-cache/nix-cache-info ]]; then
             # Fixed by digest or built from such files here, so no signature is needed.
-            from=(--option require-sigs false --option extra-substituters "file://$PWD/corpus-cache")
+            from=(--option require-sigs false --option extra-substituters "file://$PWD/kept-cache")
           fi
-          nix build --no-link "${from[@]}" .#corpora-ports
+          nix build --no-link "${from[@]}" .#kept
           if [[ $HIT != true ]]; then
-            nix copy --to "file://$PWD/corpus-cache" .#corpora-ports
+            nix copy --to "file://$PWD/kept-cache" .#kept
+            du -sh kept-cache
           fi
-      - name: Keep the corpora
-        if: matrix.group != 'clbg' && steps.corpora.outputs.cache-hit != 'true'
+      - name: Keep it
+        if: steps.kept.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: corpus-cache
-          key: ${{ steps.corpora.outputs.cache-primary-key }}
+          path: kept-cache
+          key: ${{ steps.kept.outputs.cache-primary-key }}
+      # Without it perf may count nothing. A runner that gives no counter says so later.
+      - name: Let perf count
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.perf_event_paranoid=1 || true
       - name: Build the pinned compilers
         env:
           APP: ${{ matrix.group == 'clbg' && 'bench' || 'bench-ports' }}

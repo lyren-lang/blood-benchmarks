@@ -1,5 +1,18 @@
 {
   "nodes": {
+    "baseline-ports": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798432772,
+        "narHash": "sha256-EUhkn+AYE39xBOokfUWr3vyUzd9BGHTMu8ugAhV3zDQ=",
+        "type": "tarball",
+        "url": "https://codeload.github.com/ryoppippi/blood-benchmarks/tar.gz/7faf27d9226192fd6b98f8a013b1890c09088374"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://codeload.github.com/ryoppippi/blood-benchmarks/tar.gz/7faf27d9226192fd6b98f8a013b1890c09088374"
+      }
+    },
     "lyren": {
       "inputs": {
         "nixpkgs": "nixpkgs"
@@ -13,6 +26,21 @@
       "original": {
         "type": "tarball",
         "url": "https://github.com/ubugeeei-prod/lyren/archive/aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31.tar.gz"
+      }
+    },
+    "lyren-baseline": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1798428512,
+        "narHash": "sha256-vQ5T+pNZL4kaGDZKpP1gbE8qcqb1yFkrtNx7afD2UmQ=",
+        "type": "tarball",
+        "url": "https://codeload.github.com/ubugeeei-prod/lyren/tar.gz/8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://codeload.github.com/ubugeeei-prod/lyren/tar.gz/8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d"
       }
     },
     "nixpkgs": {
@@ -31,9 +59,27 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1798263493,
+        "narHash": "sha256-Xzd94Vb2UCVgPn2bCJ3LAsga+oRiIb8/d8sUdNqcZNY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
-        "lyren": "lyren"
+        "baseline-ports": "baseline-ports",
+        "lyren": "lyren",
+        "lyren-baseline": "lyren-baseline"
       }
     }
   },
