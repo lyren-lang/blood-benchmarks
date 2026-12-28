@@ -16,6 +16,7 @@ on:
       - benches/bvr41/**
       - benches/float-url/**
       - benches/image/**
+      - benches/toml/**
       - harness/lyren_ports/**
       - .github/workflows/lyren.yml
   workflow_dispatch:
@@ -98,7 +99,7 @@ jobs:
           - group: hash-csv-float
             suites: smhasher3-hash csv float-url
           - group: toml-image
-            suites: image
+            suites: image toml
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:

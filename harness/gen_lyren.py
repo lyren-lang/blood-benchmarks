@@ -44,7 +44,7 @@ RIVALS = (("c", "C", "#338ced"), ("rust", "Rust", "#e76624"), ("go", "Go", "#00a
 TABLE_RIVALS = (*RIVALS, ("cpp", "C++", None))
 GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
           ("csv", "csv, parse mode"), ("bvr41", "bvr41, against the Rust standard library"),
-          ("float-url", "float-url, float parsing"), ("image", "image, PNG decoding"))
+          ("float-url", "float-url, float parsing"), ("image", "image, PNG decoding"), ("toml", "toml, DOM parse"))
 # The programs whose design is not that of the Lyren port, by suite and program; "*" stands
 # for every program of a suite. The chart marks them, the comment and the README of the
 # runner give the reason.
@@ -79,6 +79,12 @@ DIFFERS = {
     },
     ("float-url", "float-parse"): dict.fromkeys((BLOOD_LABEL, "cpp"), FLOATS),
     ("image", "*"): dict.fromkeys(("c", BLOOD_LABEL), PICTURES),
+    ("toml", "*"): {
+        "rust": "builds toml::de::DeTable in BTreeMaps and borrows from the input; the "
+                "port copies keys and strings and keeps the order of the text",
+        "go": "decodes into a map[string]any; the port keeps the entries in the order of "
+              "the text",
+    },
 }
 # The languages that the runner measures for each suite. Receipts that lack one of them are
 # from before it did, which is no missing version.
@@ -90,10 +96,12 @@ MEASURED = {
     "bvr41": ("rust",),
     "float-url": (BLOOD_LABEL,),
     "image": ("c", BLOOD_LABEL),
+    "toml": ("rust", "go"),
 }
 # Where a suite has a program in a language that the runner cannot build, the chart may not
 # say that there is no version. The README of the runner says why it cannot.
-UNBUILT = {("csv", BLOOD_LABEL): "does not build", ("bvr41", BLOOD_LABEL): "not here"}
+UNBUILT = {("csv", BLOOD_LABEL): "does not build", ("toml", BLOOD_LABEL): "does not build",
+           ("bvr41", BLOOD_LABEL): "not here"}
 TITLE = "The Lyren ports against C, Rust, Go and Blood"
 SANS = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
