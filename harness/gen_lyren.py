@@ -75,6 +75,16 @@ DIFFERS = {
     },
     ("float-url", "float-parse"): dict.fromkeys((BLOOD_LABEL, "cpp"), FLOATS),
 }
+# The languages that the runner measures for each suite. Receipts that lack one of them are
+# from before it did, which is no missing version.
+MEASURED = {
+    KERNEL_SUITE: ("c", BLOOD_LABEL),
+    "compile-time": ("c", "rust", "go", BLOOD_LABEL),
+    "smhasher3-hash": ("c", BLOOD_LABEL),
+    "csv": ("rust",),
+    "bvr41": ("rust",),
+    "float-url": (BLOOD_LABEL,),
+}
 # Where a suite has a program in a language that the runner cannot build, the chart may not
 # say that there is no version. The README of the runner says why it cannot.
 UNBUILT = {("csv", BLOOD_LABEL): "does not build", ("bvr41", BLOOD_LABEL): "not here"}
@@ -264,7 +274,8 @@ def panel(heading: str, tools: str, groups: list[tuple[str, list[Row]]], top: fl
             for index, (label, _, colour) in enumerate(RIVALS):
                 x = column(index)
                 if label not in doc["summary"]:
-                    missing = UNBUILT.get((suite, label), "no version")
+                    missing = ("not measured" if label in MEASURED[suite]
+                               else UNBUILT.get((suite, label), "no version"))
                     out.append(text(x + BAR + 10, y + 14, missing, 11, "#a1a1aa"))
                     continue
                 value = ratio(doc, label)
