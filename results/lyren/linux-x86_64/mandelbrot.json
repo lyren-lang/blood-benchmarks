@@ -1,7 +1,7 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1018-aws",
+  "release": "7.0.0-1020-azure",
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
@@ -18,7 +18,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
     "current": "blood 0.0.25 (store vintage #e480e909)"
   },
   "mode": "bench",
@@ -31,13 +31,13 @@
   "driver_sha256": "6624cfab9411a1a78efdd55a36ad30e21b7e937251cfa7233c28f7b9c6c0e063",
   "manifest_sha256": "d0dae5ad91ff64d2c8e47f059efe2210a168f93d66e2590c3cadc5195371d8ab",
   "source_sha256": {
-    "binary_trees.lyr": "08b85aaaf35a4eac441eaa160ece50a7ca92f3b04558e1a58adc5ee12300f6ee",
-    "cli.lyr": "db7143aff50428a8e9be641281504517ac04e50a4d54e53d84617661b20442aa",
-    "decimal.lyr": "5230d2add10c55caab1d8fe0c3698b4701b63905708dd9127951e92a4514fd72",
-    "fannkuch_redux.lyr": "c8a7af30fc0976a4b1554aac019f4cc229967d787110e89c33e1978a6490b536",
-    "mandelbrot.lyr": "0b85956a673183aa0fe758fd48b09810058168b2c8fef38f41c6ff29a008e01b",
-    "nbody.lyr": "3f5b5beca1fa53dd14d2005396b56b4129478c1c97e4a7167c956e14ff7238c4",
-    "spectral_norm.lyr": "133a5958e172dd469f786d1e24fbaacb2736f99dc4e825d13399a0d80481864a"
+    "binary_trees.lyr": "8cddcbf2444c956980e59914e3deebb830bbafc9d347fda0cf9877489cd2e4a6",
+    "cli.lyr": "02ae210a0dd397923490168d6b6caa7d1b7e567a24b6810b425f22f8ea66c200",
+    "decimal.lyr": "ec6cc03e62925ebcd7debfeacd7f70169728fe89cf1864e172681aa1017bfe0c",
+    "fannkuch_redux.lyr": "792f03a41e5de7e8bf537bf292bda0cc5af96e519eae3caf8187bafd676570fb",
+    "mandelbrot.lyr": "3daf0ce34abeebdd2c07e79a8c15b3ec36042aa25e84fda88904226681f24947",
+    "nbody.lyr": "fb2082c1df8963caa454e4b48951e957e20d8f9d3c70afd47a9c1edb583e4954",
+    "spectral_norm.lyr": "d458c3a0bd38077342ca4f421f9e29216b40896cc2d25c9bab8fe05facc5b9ab"
   },
   "kernel": "mandelbrot",
   "n": 4000,
@@ -103,7 +103,7 @@
       ]
     }
   },
-  "started": "2026-12-28T07:09:53.329071+00:00",
+  "started": "2026-12-28T12:55:08.190455+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -111,33 +111,29 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 808.858555,
-      "mad_ms": 0.3600819999999203,
-      "minimum_ms": 808.152332,
-      "maximum_ms": 812.712255,
-      "instructions": 5461810959
+      "median_ms": 1321.299009,
+      "mad_ms": 0.0520249999999578,
+      "minimum_ms": 1321.246984,
+      "maximum_ms": 1321.520329
     },
     "blood-0.0.25": {
-      "median_ms": 795.019039,
-      "mad_ms": 0.4260590000000093,
-      "minimum_ms": 793.41313,
-      "maximum_ms": 798.200858,
-      "instructions": 5503880360
+      "median_ms": 1326.160893,
+      "mad_ms": 1.9939879999999448,
+      "minimum_ms": 1324.166905,
+      "maximum_ms": 1328.228912
     },
     "lyren": {
-      "median_ms": 916.746419,
-      "mad_ms": 0.9362870000001067,
-      "minimum_ms": 915.682233,
-      "maximum_ms": 918.415285,
-      "instructions": 8749010137
+      "median_ms": 1460.620313,
+      "mad_ms": 0.6593779999998333,
+      "minimum_ms": 1459.960935,
+      "maximum_ms": 1461.434737
     },
     "lyren-baseline": {
-      "median_ms": 977.670327,
-      "mad_ms": 0.6007049999999481,
-      "minimum_ms": 976.775972,
-      "maximum_ms": 979.047173,
-      "instructions": 11540086029
+      "median_ms": 1516.164676,
+      "mad_ms": 0.08862300000009782,
+      "minimum_ms": 1516.076053,
+      "maximum_ms": 1516.363673
     }
   },
-  "runs": 5
+  "runs": 3
 }

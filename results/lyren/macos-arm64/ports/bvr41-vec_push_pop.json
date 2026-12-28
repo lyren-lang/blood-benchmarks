@@ -46,17 +46,17 @@
     65537
   ],
   "source_sha256": {
-    "benches/bvr41/lyren/bitset_and.lyr": "68f494f61ebbf6e8f3746a35de2bed13ac55c63c68bf3e6321dac6ad18e29f95",
-    "benches/bvr41/lyren/cli.lyr": "cf900f52fa85322321c9c4044b434aa35dc0cd95bd47f1c720d6230e39a66e3a",
-    "benches/bvr41/lyren/hashmap.lyr": "fb45279f8866a36b7cc8a7ca7f1fd2b71a3b03ba93f6969a6a52c027b758bf7b",
-    "benches/bvr41/lyren/heapsort.lyr": "12457157fc380016ce8e1f8439286c7361e3a57de60a741281bc3612a88521da",
-    "benches/bvr41/lyren/main.lyr": "96261f9177aca635a555b1b74479b7af43ab64bdd0255f8c130fe552d5dc1fa1",
-    "benches/bvr41/lyren/map_u64_lookup.lyr": "355698a6d8ad3db2b6fe303dd2fe78cf464cbf81ae18cdd16b900a56252d571e",
-    "benches/bvr41/lyren/mix.lyr": "8706be9aa02b5faebfc78f3dbd84d827c44c2be3454257b716f2e3e2bb277f67",
-    "benches/bvr41/lyren/str_split_lines.lyr": "9486713808b0475e385744e3da62972e13514a67f80ce3e58c503ca4d66bb800",
-    "benches/bvr41/lyren/vec_index_write.lyr": "d80042caf7c453dfec0c97b307c608056b1e4546c38a8ec8ff9c5cd8ce870d6f",
-    "benches/bvr41/lyren/vec_push_pop.lyr": "a2779fcee229976cf1ebe3d7440ab5b435fa66627498d7470856baaf6e749493",
-    "benches/bvr41/lyren/vec_sum_i64.lyr": "b60ae757a4858d98f835649615207de2c20f117b08298eb8c456abab7c1f85f0",
+    "benches/bvr41/lyren/bitset_and.lyr": "172fcd1260f709972fd0d1c55c0b26c67dec529fda8e62134261cc5065234d6b",
+    "benches/bvr41/lyren/cli.lyr": "a45c321a916d0d4d258b8ac7b8c276878fea30c070ca825f9588add02c238098",
+    "benches/bvr41/lyren/hashmap.lyr": "8d8ac76ac7995b0a54f6cc485369eb4f6b961b844b9b2e0170f59785537e1ec1",
+    "benches/bvr41/lyren/heapsort.lyr": "3b52b4d57745282c85f0690a73ca153945f5ac62530c0f82bf0729b500bf8392",
+    "benches/bvr41/lyren/main.lyr": "b23a8e19d84943b48e38ad28b5f3794c525a7327fa0446b3f99d3f681da4d941",
+    "benches/bvr41/lyren/map_u64_lookup.lyr": "202ba31dc852639209c67f4109a90789cb8e7048c15687738c125eadb1489cf1",
+    "benches/bvr41/lyren/mix.lyr": "0fa48b0f957069ad140d5b5524a96033294f4af79578482a237da0caa5df8261",
+    "benches/bvr41/lyren/str_split_lines.lyr": "1133915f044341b8f19ea4c48f5825b45afb084c981979744dd4a399636e742e",
+    "benches/bvr41/lyren/vec_index_write.lyr": "4bab0e0afd686efea4f8c9dbc8e3acc79e22c5a40e7310196cf710e3af2864a6",
+    "benches/bvr41/lyren/vec_push_pop.lyr": "9d448edd2d028ee53eb291d255154b9e0a1036668f9f47807093b805d8210da2",
+    "benches/bvr41/lyren/vec_sum_i64.lyr": "6d8fa701383e17d3d7f4de1c9bff7747e5f79e0be5a5ffbec0776aedfdaa7d97",
     "harness/lyren_ports/bvr_std_one.rs": "8fd38e68421183bdf0c7b068ababa8c51e1b1c230d5e8ffbed567c438a814f73",
     "benches/bvr41/std/src/main.rs": "87b8f7df469525a2973f9ceff73aee32a48323fc0b42092446650eff9d6b22ea"
   },
@@ -67,7 +67,7 @@
     "lyren": {
       "bytes": 66872,
       "stripped_bytes": 66888,
-      "sha256": "e03784d34e1c649c1b6a5dfffc1cebe6f219ac8a6195a2597a8d397dc1e90bb7",
+      "sha256": "a5c042872de605d9f3f7d41878714272f90f49f83db95fd7888ff20523eb05a1",
       "flags": [
         "build",
         "--dialect",
@@ -87,7 +87,7 @@
     "rust": {
       "bytes": 677168,
       "stripped_bytes": 527128,
-      "sha256": "94fd4ec2ba28f7f33a338e9eab4c9bef720d223273f507e2d032f496dd3bcd3c",
+      "sha256": "43de9832e71a8212662b1336ace837d3b7bf30a8a7e331c042d42deac1af03e2",
       "flags": [
         "--edition",
         "2024",
@@ -98,7 +98,7 @@
       ]
     }
   },
-  "started": "2026-12-28T07:11:47.511859+00:00",
+  "started": "2026-12-28T12:57:16.900942+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -106,24 +106,24 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 27.727,
-      "mad_ms": 0.5029794999999986,
-      "minimum_ms": 26.619958,
-      "maximum_ms": 35.465084,
+      "median_ms": 41.921875,
+      "mad_ms": 1.5555625000000006,
+      "minimum_ms": 35.193208,
+      "maximum_ms": 46.530334,
       "peak_rss_bytes": 34963456
     },
     "lyren-baseline": {
-      "median_ms": 30.479813,
-      "mad_ms": 0.20939599999999992,
-      "minimum_ms": 29.769083,
-      "maximum_ms": 44.155917,
+      "median_ms": 46.644646,
+      "mad_ms": 3.148166500000002,
+      "minimum_ms": 36.8235,
+      "maximum_ms": 63.304791,
       "peak_rss_bytes": 66994176
     },
     "rust": {
-      "median_ms": 14.550603500000001,
-      "mad_ms": 0.35343750000000007,
-      "minimum_ms": 13.852958,
-      "maximum_ms": 23.113958,
+      "median_ms": 21.0924785,
+      "mad_ms": 2.0178960000000004,
+      "minimum_ms": 16.010541,
+      "maximum_ms": 28.024875,
       "peak_rss_bytes": 42074112
     }
   },

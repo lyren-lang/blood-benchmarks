@@ -52,11 +52,11 @@
     "large-1000.toml"
   ],
   "source_sha256": {
-    "benches/toml/lyren/dom.lyr": "f3ba02dbf95fc718de335ebf91c6cadec0385df74b03f0fd6752aff98e3239b5",
-    "benches/toml/lyren/main.lyr": "2cbe8a53ce62d1a8445e4aa69410ef5c4f9024a83bcf8b05d748e05d97e5c692",
-    "benches/toml/lyren/parser.lyr": "5d814482ec4591e2eb7de08f652f58783e1fb99f8cce89dfa43e08d0dca529a0",
-    "benches/toml/lyren/scalars.lyr": "824b0ffbc8c4439c998ba25437e4dbd0da15fd230855c03bff9d42f20a1807e1",
-    "benches/toml/lyren/strings.lyr": "f8b1b3b628e09446f94ba19c95c6031c59bd4bd0a64ef6be1ae5286ea0d485c8",
+    "benches/toml/lyren/dom.lyr": "8dda6af47318c0915755d03fa8c414f719272698fff42dc524bf360f68a787a5",
+    "benches/toml/lyren/main.lyr": "16796857d4929e3aa3595c309218042ac288df1f5893cafdbdcb2b1024a97a6f",
+    "benches/toml/lyren/parser.lyr": "9fd3d4483d139920cf4f4049ea9cacdcccb788dcce73156ebe48cdcc1a0595f0",
+    "benches/toml/lyren/scalars.lyr": "2a6f6cb06ad9273870066964fead6fa5fcb177a91178dad814d424c87dc6d28d",
+    "benches/toml/lyren/strings.lyr": "bcde9cf1459460e5051cda359a7fdb7394eb177087bfd548ef4e48df52a48edd",
     "benches/toml/rust/common/src/lib.rs": "d33404f4e7e845dd1b7e3ac32734d5e3a2dbbdebcb3a2c97e4bfce7a63328d05",
     "benches/toml/rust/Cargo.lock": "0599848f48b02bc42c6ca76008af40e3308ee272b878076f7f26b94bcd633a18",
     "benches/toml/go/main.go": "d24016044b398694d6663a51d369dc8efc8bfe9f0c733b4e96133354a377c8ee",
@@ -70,7 +70,7 @@
     "lyren": {
       "bytes": 133000,
       "stripped_bytes": 133024,
-      "sha256": "84122ab325ccfd16a328dc9c0d6b33eb533dfa6e6e803f9c6869752a62c18229",
+      "sha256": "f9ac10810e21e031f029a31bce3e39f088cf23ab3a25dcc3fe1ae285c9867a86",
       "flags": [
         "build",
         "--dialect",
@@ -108,13 +108,13 @@
     "go": {
       "bytes": 3133634,
       "stripped_bytes": 3001960,
-      "sha256": "4a4b6840ecccddc08d4d202df9a16f68dfd0410ee7f6042a4d99985b4aa707f4",
+      "sha256": "0d7d7e6075610583484be842d701db331d3c33353d6801d4deb854781c1663d4",
       "flags": [
         "build"
       ]
     }
   },
-  "started": "2026-12-28T07:11:42.365264+00:00",
+  "started": "2026-12-28T12:56:49.186769+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,39 +122,39 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 30.447896,
-      "mad_ms": 1.6574375000000021,
-      "minimum_ms": 27.956417,
-      "maximum_ms": 43.931375,
-      "peak_rss_bytes": 6717440
+      "median_ms": 34.649125,
+      "mad_ms": 6.605291499999998,
+      "minimum_ms": 27.364291,
+      "maximum_ms": 54.604959,
+      "peak_rss_bytes": 6733824
     },
     "lyren-baseline": {
-      "median_ms": 45.3610625,
-      "mad_ms": 3.9712499999999977,
-      "minimum_ms": 39.498292,
-      "maximum_ms": 66.808541,
-      "peak_rss_bytes": 4898816
+      "median_ms": 48.7865835,
+      "mad_ms": 7.0658545,
+      "minimum_ms": 38.897166,
+      "maximum_ms": 56.577291,
+      "peak_rss_bytes": 4915200
     },
     "rust": {
-      "median_ms": 54.40225,
-      "mad_ms": 4.689937499999999,
-      "minimum_ms": 42.943042,
-      "maximum_ms": 285.298209,
-      "peak_rss_bytes": 14745600
+      "median_ms": 59.736188,
+      "mad_ms": 9.194832999999996,
+      "minimum_ms": 46.587667,
+      "maximum_ms": 82.130625,
+      "peak_rss_bytes": 11124736
     },
     "rust-owned": {
-      "median_ms": 71.9438955,
-      "mad_ms": 9.732042,
-      "minimum_ms": 58.708708,
-      "maximum_ms": 116.691958,
-      "peak_rss_bytes": 22888448
+      "median_ms": 75.242584,
+      "mad_ms": 10.5248335,
+      "minimum_ms": 61.10675,
+      "maximum_ms": 96.627875,
+      "peak_rss_bytes": 13156352
     },
     "go": {
-      "median_ms": 141.011583,
-      "mad_ms": 13.089187499999994,
-      "minimum_ms": 121.700791,
-      "maximum_ms": 267.698166,
-      "peak_rss_bytes": 12320768
+      "median_ms": 150.924354,
+      "mad_ms": 14.863770500000001,
+      "minimum_ms": 127.233916,
+      "maximum_ms": 173.711875,
+      "peak_rss_bytes": 13172736
     }
   },
   "runs": 10

@@ -41,8 +41,8 @@
     1000
   ],
   "source_sha256": {
-    "benches/float-url/lyren/bits.lyr": "1768b148f776ef23d7941e4103989b95babed3530e7dac8d17adef012b20b93f",
-    "benches/float-url/lyren/float.lyr": "8a0fb175ecfe611ef596fcbc3118000daae9845ff5cd60bbb3c4c9d4d731f051",
+    "benches/float-url/lyren/bits.lyr": "00ce8bfbf4239fed12b3667a828991d059f4da7722013493a7bc7a84560802eb",
+    "benches/float-url/lyren/float.lyr": "c38a8e57ba00b9d1259d438ebc9486fd0f5d0231a3a52885d58d1247b1976469",
     "benches/float-url/float/blood/main.blood": "4e5f17e72d9a5a8c79134645bd1407f9a31e8e5b9a04fa4b4c37c4624b1d5f14",
     "benches/float-url/float/blood/package.blood": "d9eb79f4d50cbfa595377934c4830aeb6df57a75aa43bb098d640058a2d7586d",
     "benches/float-url/float/cpp/main.cpp": "a62ab09e30af59eb4627874362dac0b469f87678a580549f34a90128b8c93505",
@@ -84,7 +84,7 @@
     "cpp": {
       "bytes": 42864,
       "stripped_bytes": 39120,
-      "sha256": "18ba846f1fa2da47374fb185943f2c4a60e7dfaaafa97089482a2ea775c02267",
+      "sha256": "0fc463a39ff4f6296decfc7266c302dc9d2dc1551e60c0f5560b1a4d585611b2",
       "flags": [
         "-O3",
         "-march=x86-64-v3",
@@ -93,7 +93,7 @@
       ]
     }
   },
-  "started": "2026-12-28T07:13:20.796508+00:00",
+  "started": "2026-12-28T12:58:02.872266+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -101,28 +101,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 188.324433,
-      "mad_ms": 0.4593424999999911,
-      "minimum_ms": 187.804605,
-      "maximum_ms": 192.219364
+      "median_ms": 189.725221,
+      "mad_ms": 0.8219425000000058,
+      "minimum_ms": 188.594152,
+      "maximum_ms": 193.932457
     },
     "lyren-baseline": {
-      "median_ms": 213.25745899999998,
-      "mad_ms": 0.2615094999999883,
-      "minimum_ms": 212.794097,
-      "maximum_ms": 214.560493
+      "median_ms": 214.476672,
+      "mad_ms": 0.35730100000000675,
+      "minimum_ms": 213.678139,
+      "maximum_ms": 215.281439
     },
     "blood-0.0.25": {
-      "median_ms": 48.511500999999996,
-      "mad_ms": 0.25861350000000627,
-      "minimum_ms": 47.970083,
-      "maximum_ms": 48.902328
+      "median_ms": 49.215928000000005,
+      "mad_ms": 0.17918399999999934,
+      "minimum_ms": 48.912091,
+      "maximum_ms": 49.703858
     },
     "cpp": {
-      "median_ms": 73.8904175,
-      "mad_ms": 0.4680215000000061,
-      "minimum_ms": 73.239829,
-      "maximum_ms": 74.9526
+      "median_ms": 74.5719425,
+      "mad_ms": 0.21709049999999763,
+      "minimum_ms": 73.900631,
+      "maximum_ms": 75.603927
     }
   },
   "runs": 10

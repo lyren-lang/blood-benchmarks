@@ -61,7 +61,7 @@
     "too_many_fields"
   ],
   "source_sha256": {
-    "benches/csv/lyren/main.lyr": "14dc36441b844b09e8c0ad50a56b55a7a987ebfa3deca7ea0aa290744635dfb0",
+    "benches/csv/lyren/main.lyr": "825d534fbe663f35e7e96017d25aa6b42fd61eba242534adccd5f053ed843e87",
     "benches/csv/crates/src/bin/rust_naive.rs": "b50bdd18b7fb2a89aa69e5d0da04ed001750ee8b67952e4ab73d158e22e4fbdf",
     "benches/csv/common/src/lib.rs": "a2989a15e5913b7acab5224987438b4d426a04f0f81f9c7fb1252a1ee29dc74f"
   },
@@ -92,7 +92,7 @@
     "rust": {
       "bytes": 518832,
       "stripped_bytes": 381824,
-      "sha256": "5ef13a2967cb3920cc165ba4ab6b90afa993ea2e85dfefc89f3e5752e1395975",
+      "sha256": "d923b9c5cd34f52608bf0d6d7b9613a38c4e32f176d4c2b2c992e908bc31d5d3",
       "flags": [
         "--edition=2021",
         "-C",
@@ -104,7 +104,7 @@
       ]
     }
   },
-  "started": "2026-12-28T07:12:05.685823+00:00",
+  "started": "2026-12-28T12:56:47.263411+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -112,22 +112,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 583.196663,
-      "mad_ms": 0.9687014999999519,
-      "minimum_ms": 581.786302,
-      "maximum_ms": 585.563958
+      "median_ms": 583.0053555,
+      "mad_ms": 1.114419000000055,
+      "minimum_ms": 580.750916,
+      "maximum_ms": 586.826011
     },
     "lyren-baseline": {
-      "median_ms": 686.9369999999999,
-      "mad_ms": 0.42263449999990144,
-      "minimum_ms": 686.187393,
-      "maximum_ms": 688.522243
+      "median_ms": 690.0982465,
+      "mad_ms": 1.6451935000000617,
+      "minimum_ms": 685.907218,
+      "maximum_ms": 692.390368
     },
     "rust": {
-      "median_ms": 363.690713,
-      "mad_ms": 0.7156415000000038,
-      "minimum_ms": 362.579234,
-      "maximum_ms": 366.390449
+      "median_ms": 365.16114949999996,
+      "mad_ms": 1.462177500000024,
+      "minimum_ms": 362.237261,
+      "maximum_ms": 373.414232
     }
   },
   "runs": 10
