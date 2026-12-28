@@ -11,8 +11,8 @@ let main :=
       let work   := mut (vector.empty_in memory ());
       let counts := mut (vector.empty_in memory ());
       vector.grow n (| i -> u64 i) perm;
-      vector.grow n (| _ -> u64 0) work;
-      vector.grow n (| _ -> u64 0) counts;
+      vector.fill (u64 0) n work;
+      vector.fill (u64 0) n counts;
       let (sum, best) := permutations n 0 0 0 (mut perm[0..vector.len perm]) (
         mut work[0..vector.len work]
       ) (mut counts[0..vector.len counts]);

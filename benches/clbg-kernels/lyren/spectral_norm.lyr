@@ -66,9 +66,9 @@ let main :=
       let u   : vector f64 := mut (vector.empty_in a ());
       let v   : vector f64 := mut (vector.empty_in b ());
       let tmp : vector f64 := mut (vector.empty_in c ());
-      vector.grow n (| _ -> 1.0) u;
-      vector.grow n (| _ -> 0.0) v;
-      vector.grow n (| _ -> 0.0) tmp;
+      vector.fill (f64 1.0) n u;
+      vector.fill (f64 0.0) n v;
+      vector.fill (f64 0.0) n tmp;
       power u v tmp 10;
       emit "${nine (norm (vector.view u) (vector.view v) 0 0.0 0.0)}\n"
     )

@@ -4,7 +4,7 @@ let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n -> (
     let memory := arena 65536;
     let v      := mut (vector.empty_in memory ());
-    vector.grow 4096 (| _ -> u64 0) v;
+    vector.fill (u64 0) 4096 v;
     write 0 (u64 n) (mut v[0..vector.len v])
   )
 

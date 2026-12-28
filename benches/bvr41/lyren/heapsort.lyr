@@ -5,7 +5,7 @@ let {pub} run :
   | n -> (
     let memory := arena 16777216;
     let a      := mut (vector.empty_in memory ());
-    vector.grow n (| _ -> i64 0) a;
+    vector.fill (i64 0) n a;
     let xs := mut a[0..vector.len a];
     fill 0 2 xs;
     heapify (slice.len xs >> 1) xs;

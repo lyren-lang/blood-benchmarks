@@ -8,8 +8,8 @@ let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
     let memory := arena 8000000;
     let a      := mut (vector.empty_in memory ());
     let b      := mut (vector.empty_in memory ());
-    vector.grow words (| _ -> u64 0) a;
-    vector.grow words (| _ -> u64 0) b;
+    vector.fill (u64 0) words a;
+    vector.fill (u64 0) words b;
     fill 0 bits (mut a[0..vector.len a]) (mut b[0..vector.len b]);
     row a[0..vector.len a] b[0..vector.len b]
   )

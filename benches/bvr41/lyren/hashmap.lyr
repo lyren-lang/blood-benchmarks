@@ -6,9 +6,9 @@ let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
     let inputs := mut (vector.empty_in memory ());
     let keys   := mut (vector.empty_in memory ());
     let values := mut (vector.empty_in memory ());
-    vector.grow n       (| _ -> u64 0) inputs;
-    vector.grow 1048576 (| _ -> u64 0) keys;
-    vector.grow 1048576 (| _ -> u64 0) values;
+    vector.fill (u64 0) n       inputs;
+    vector.fill (u64 0) 1048576 keys;
+    vector.fill (u64 0) 1048576 values;
     draw 0 3 (mut inputs[0..vector.len inputs]);
     fill 0 inputs[0..vector.len inputs] (mut keys[0..vector.len keys]) (
       mut values[0..vector.len values]
