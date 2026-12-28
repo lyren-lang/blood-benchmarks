@@ -11,7 +11,7 @@
       "next_coda": "697624ec8eeedb8cd43f3500ce07e700d13c19d3da350a9a5f06eec5c26d5ef9",
       "x64_linux": "4eb7ba0c579a03c944571cd5f8de9653fa7e985300cf009cfc5fce70cb4098c7"
     },
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -19,7 +19,7 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "e431054490006b57723b5339735978b4a06bf2f8c3d277e652c353d5fc4d8724",
+  "driver_sha256": "ddacafd37579db2b34eb6caf433b2f6c02971d41a6a873eac1cec2591f5cce0f",
   "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
   "suite": "float-url",
   "program": "float-parse",
@@ -67,7 +67,7 @@
     "cpp": {
       "bytes": 42864,
       "stripped_bytes": 39120,
-      "sha256": "dab342a076caf219ba9f57f83ed7c9611957c16449d5ca92e564a58fe56febd0",
+      "sha256": "d6fb6f0313c12c6ca82387cc809445b630a6b0ad18f8f9d2651e8777e3aaef2c",
       "flags": [
         "-O3",
         "-march=x86-64-v3",
@@ -76,7 +76,7 @@
       ]
     }
   },
-  "started": "2026-12-28T06:22:44.458585+00:00",
+  "started": "2026-12-28T06:34:48.466772+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -84,22 +84,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 145.42623550000002,
-      "mad_ms": 0.4250229999999817,
-      "minimum_ms": 144.783227,
-      "maximum_ms": 146.042844
+      "median_ms": 198.8688805,
+      "mad_ms": 0.21929899999999236,
+      "minimum_ms": 198.521133,
+      "maximum_ms": 199.859709
     },
     "blood-0.0.25": {
-      "median_ms": 40.7950405,
-      "mad_ms": 0.2517979999999973,
-      "minimum_ms": 40.498624,
-      "maximum_ms": 41.776839
+      "median_ms": 48.0238255,
+      "mad_ms": 0.14251549999999824,
+      "minimum_ms": 47.804291,
+      "maximum_ms": 61.597389
     },
     "cpp": {
-      "median_ms": 53.5109995,
-      "mad_ms": 0.3135179999999984,
-      "minimum_ms": 52.750229,
-      "maximum_ms": 54.261336
+      "median_ms": 73.3582165,
+      "mad_ms": 0.15496350000000092,
+      "minimum_ms": 73.031006,
+      "maximum_ms": 74.471632
     }
   },
   "runs": 10
