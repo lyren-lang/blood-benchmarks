@@ -1,0 +1,121 @@
+// A reader of the LZ4 Frame Format that checks all that it reads.
+let env.buffer.(add)
+let env.core.failure.(bounds, oom)
+let env.decoder
+let env.std.vector
+let env.words.(word32)
+let env.xxh32
+
+let magic : u32 := 407708164
+
+let stored : u32 := 2147483648
+
+// The bytes of a block size id, from 4 for 64 KiB to 7 for 4 MiB.
+let block_bytes : u32 -> u32 :=
+  | 4 -> 65536
+  | 5 -> 262144
+  | 6 -> 1048576
+  | _ -> 4194304
+
+// Appends the content of one frame that is all of src to out, which may grow up to
+// limit. false stands for a frame that is not one or whose checks do not hold.
+let {pub} decompress :
+  bytes -> u32 -> mut (vector u8) -> mut (vector u8) ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src limit out tmp when 7 ≤ slice.len src -> (
+    let mark  := word32 src 0;
+    let flags := u32 src[4];
+    let id    := (u32 src[5] >> 4) & 7;
+    let head : u32 := match flags & 8 with
+      | 0 -> 6
+      | _ -> 14;
+    match 0 with
+      | _ when ¬(mark = magic) ∨ ¬(flags >> 6 = 1) ∨ id < 4 -> false
+      | _ when slice.len src ≤ head -> false
+      | _ -> match header_checks src head with
+        | false -> false
+        | true  -> (
+          let start := vector.len out;
+          match each src (head + 1) flags (block_bytes id) start limit out tmp with
+            | 0   -> false
+            | end ->
+              sized_right src flags (vector.len out - start)
+                ∧ trailer src end flags start out
+        )
+  )
+  | _ _ _ _ -> false
+
+let header_checks : bytes -> u32 -> bool / fail bounds, diverge :=
+  | src head when 4 ≤ head ∧ head < slice.len src -> (
+    match ((xxh32.checksum src[4..head] >> 8) & 255) ^ u32 src[head] with
+      | 0 -> true
+      | _ -> false
+  )
+  | _ _ -> false
+
+// Whether the content size of the header, if there is one, is the size of the content.
+let sized_right : bytes -> u32 -> u32 -> bool / fail bounds :=
+  | _ flags _ when flags & 8 = 0 -> true
+  | src _ made -> (
+    match word32 src 6 ^ made with
+      | 0 -> true
+      | _ -> false
+  )
+
+// The position behind the end mark, or 0 for a broken block.
+let each :
+  bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) ->
+    u32 / alloc, state, fail bounds, fail oom, diverge :=
+  | src at flags most start limit out tmp
+    when at < slice.len src ∧ 3 < slice.len src - at -> (
+      let word  := word32 src at;
+      let body  := at + 4;
+      let n     := word & (stored - 1);
+      let extra := (flags >> 4 & 1) * 4;
+      match 0 with
+        | _ when word = 0 -> body
+        | _ when most < n ∨ slice.len src - body < n + extra -> 0
+        | _ -> match block_checks src body n extra with
+          | false -> 0
+          | true  -> (
+            // Linked blocks may copy from all that came before them in the frame.
+            let floor := match flags & 32 with
+              | 0 -> start
+              | _ -> vector.len out;
+            let most_out := match 0 with
+              | _ when most < limit - vector.len out -> vector.len out + most
+              | _                                    -> limit;
+            let good := match word & stored with
+              | 0 -> decoder.decompress src[body..body + n] floor most_out out tmp
+              | _ when vector.len out + n ≤ most_out -> (
+                add src[body..body + n] out;
+                true
+              )
+              | _                                    -> false;
+            match good with
+              | true  -> each src (body + n + extra) flags most start limit out tmp
+              | false -> 0
+          )
+    )
+  | _ _ _ _ _ _ _ _ -> 0
+
+let block_checks : bytes -> u32 -> u32 -> u32 -> bool / fail bounds, diverge :=
+  | _ _ _ 0 -> true
+  | src body n _ when body ≤ slice.len src ∧ n ≤ slice.len src - body -> (
+    match xxh32.checksum src[body..body + n] ^ word32 src (body + n) with
+      | 0 -> true
+      | _ -> false
+  )
+  | _ _ _ _ -> false
+
+// The end of the frame: the content checksum, if there is one.
+let trailer :
+  bytes -> u32 -> u32 -> u32 -> mut (vector u8) -> bool / fail bounds, diverge :=
+  | src at flags _ _ when flags & 4 = 0 -> decide_bool (at = slice.len src)
+  | src at _ start out when at < slice.len src ∧ (slice.len src - at = 4) -> (
+    let content := xxh32.checksum (vector.view out)[start..vector.len out];
+    match word32 src at ^ content with
+      | 0 -> true
+      | _ -> false
+  )
+  | _ _ _ _ _ -> false

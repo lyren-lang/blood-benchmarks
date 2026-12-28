@@ -1,0 +1,95 @@
+// A decoder of the LZ4 block format that checks all that it reads.
+let env.buffer.(add, put)
+let env.core.failure.(bounds, oom)
+let env.std.vector
+
+// Appends what a block holds to out. A match may reach back as far as floor, and
+// out may grow up to limit. false stands for a block that is not one.
+let {pub} decompress :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src floor limit out tmp -> token src floor limit out tmp 0
+
+let token :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src floor limit out tmp at when at < slice.len src -> (
+    let t := u32 src[at];
+    match t >> 4 with
+      | 15 -> long_literals src floor limit out tmp (at + 1) t 15
+      | n  -> literals src floor limit out tmp (at + 1) t n
+  )
+  | _ _ _ _ _ _ -> false
+
+let long_literals :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src floor limit out tmp at t n when at < slice.len src ∧ n ≤ limit -> (
+    match u32 src[at] with
+      | 255  -> long_literals src floor limit out tmp (at + 1) t (n + 255)
+      | more -> literals src floor limit out tmp (at + 1) t (n + more)
+  )
+  | _ _ _ _ _ _ _ _ -> false
+
+let literals :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src floor limit out tmp at t n
+    when at ≤ slice.len src ∧ n ≤ slice.len src - at ∧ vector.len out + n ≤ limit -> (
+      add src[at..at + n] out;
+      offset src floor limit out tmp (at + n) t
+    )
+  | _ _ _ _ _ _ _ _ -> false
+
+// The last sequence of a block ends behind its literals.
+let offset :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src _ _ _ _ at _ when at = slice.len src -> true
+  | src floor limit out tmp at t when at < slice.len src ∧ 1 < slice.len src - at -> (
+    let back := u32 src[at] + (u32 src[at + 1] << 8);
+    match 0 with
+      | _ when vector.len out < floor + back ∨ back < 1 -> false
+      | _ -> match t & 15 with
+        | 15 -> long_match src floor limit out tmp (at + 2) back 19
+        | n  -> matched src floor limit out tmp (at + 2) back (n + 4)
+  )
+  | _ _ _ _ _ _ _ -> false
+
+let long_match :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src floor limit out tmp at back n when at < slice.len src ∧ n ≤ limit -> (
+    match u32 src[at] with
+      | 255  -> long_match src floor limit out tmp (at + 1) back (n + 255)
+      | more -> matched src floor limit out tmp (at + 1) back (n + more)
+  )
+  | _ _ _ _ _ _ _ _ -> false
+
+let matched :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src floor limit out tmp at back n when vector.len out + n ≤ limit -> (
+    repeat (vector.len out - back) n out tmp;
+    token src floor limit out tmp at
+  )
+  | _ _ _ _ _ _ _ _ -> false
+
+// A match may run into the bytes that it makes itself. Those repeat every offset
+// bytes, so each pass copies all there is from the start of the match, which doubles.
+// The bytes go through tmp, since a vector cannot take a part of itself.
+let repeat :
+  u32 -> u32 -> mut (vector u8) -> mut (vector u8) ->
+    () / alloc, state, fail bounds, fail oom, diverge :=
+  | _ 0 _ _ -> ()
+  | from n out tmp when from < vector.len out -> (
+    let ready := vector.len out - from;
+    let part  := match 0 with
+      | _ when n < ready -> n
+      | _                -> ready;
+    vector.truncate 0 tmp;
+    add out[from..from + part] tmp;
+    add (vector.view tmp) out;
+    repeat from (n - part) out tmp
+  )
+  | _ _ _ _ -> fail (bounds ())

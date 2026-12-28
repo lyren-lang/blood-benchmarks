@@ -1,0 +1,194 @@
+// The LZ4 block format as liblz4 1.10.0 writes it at its default level, so that the
+// output has the same bytes.
+let env.buffer.(add, low_byte, put)
+let env.core.arith.(div)
+let env.core.failure.(bounds, oom)
+let env.std.num.u64.(trailing_zeros)
+let env.std.vector
+let env.words.(word32, word64)
+
+// The entries of the table are start plus a position. The table of the reference is
+// reused from input to input, and an entry below start belongs to an earlier one.
+// Inputs below 65,547 bytes hash four bytes into twice the entries, as byU16 does.
+let {pub} job := (
+  start : u32,
+  wide  : bool,
+  limit : u32,
+)
+
+let {pub} table_size : u32 := 8192
+
+let {pub} narrow_below : u32 := 65547
+
+let hash : bytes -> bool -> u32 -> u32 / fail bounds :=
+  | src true at when at < slice.len src ∧ 4 < slice.len src - at -> (
+    let five := u64 (word32 src at) + (u64 src[at + 4] << 32);
+    u32 (((five << 24) * 889523592379) >> 52)
+  )
+  | _ true _     -> fail (bounds ())
+  | src false at -> (word32 src at * 2654435761) >> 19
+
+let {pub} clear : mut (vector u32) -> u32 -> () / state, diverge :=
+  | table i when i < vector.len table -> (
+    table[i] := 0;
+    clear table (i + 1)
+  )
+  | _ _ -> ()
+
+// Appends the block for src to out. Answers false if out would pass job.limit, and
+// then out holds a part of a block that the caller has to cut off.
+let {pub} compress :
+  bytes -> ref job -> mut (vector u32) -> mut (vector u8) ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src work table out when 12 < slice.len src -> (
+    let h := hash src work.wide 0;
+    table[h] := work.start;
+    search src work table out 0 1 (hash src work.wide 1) 1 64
+  )
+  | src work _ out -> last_literals src work out 0
+
+// The next position that starts like an earlier one. The steps grow as long as
+// none is found.
+let search :
+  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 -> u32 -> u32 -> u32 ->
+    u32 -> bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src work table out anchor at h step tries -> match 0 with
+    | _ when slice.len src - 11 < at + step -> last_literals src work out anchor
+    | _ -> (
+      let found := table[h];
+      let next  := hash src work.wide (at + step);
+      table[h] := work.start + at;
+      match usable src work found at with
+        | true  -> back src work table out anchor at (found - work.start)
+        | false ->
+          search src work table out anchor (at + step) next (tries >> 6) (tries + 1)
+    )
+
+let usable : bytes -> ref job -> u32 -> u32 -> bool / fail bounds :=
+  | _ work found _ when found < work.start -> false
+  | _ work found at when work.wide ∧ found + 65535 < work.start + at -> false
+  | src work found at -> starts_alike src (found - work.start) at
+
+let starts_alike : bytes -> u32 -> u32 -> bool / fail bounds :=
+  | src from at when from < at ∧ at < slice.len src ∧ 3 < slice.len src - at -> (
+    match u32 src[from] ^ u32 src[at] with
+      | 0 -> (
+        match word32 src from ^ word32 src at with
+          | 0 -> true
+          | _ -> false
+      )
+      | _ -> false
+  )
+  | src from at -> (
+    match word32 src from ^ word32 src at with
+      | 0 -> true
+      | _ -> false
+  )
+
+// Takes the equal bytes in front of a match into it, then checks the room for its
+// literals.
+let back :
+  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src work table out anchor at from
+    when anchor < at
+      ∧ 0 < from
+      ∧ at ≤ slice.len src
+      ∧ from ≤ slice.len src
+      ∧ (src[at - 1] = src[from - 1]) ->
+        back src work table out anchor (at - 1) (from - 1)
+  | src work table out anchor at from -> (
+    let literals := at - anchor;
+    match 0 with
+      | _ when work.limit < vector.len out + 1 + literals + 8 + div literals 255 ->
+        false
+      | _ -> sequence src work table out anchor at from
+  )
+
+// The number of equal bytes from at and from on, up to the limit of at.
+let equal : bytes -> u32 -> u32 -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | src at from limit n when at + 7 < limit -> (
+    let diff := word64 src at ^ word64 src from;
+    match diff with
+      | 0 -> equal src (at + 8) (from + 8) limit (n + 8)
+      | _ -> n + (trailing_zeros diff >> 3)
+  )
+  | src at from limit n
+    when at < limit
+      ∧ at < slice.len src
+      ∧ from < slice.len src
+      ∧ (src[at] = src[from]) -> equal src (at + 1) (from + 1) limit (n + 1)
+  | _ _ _ _ n -> n
+
+let sequence :
+  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 -> u32 -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src work table out anchor at from -> (
+    let code     := equal src (at + 4) (from + 4) (slice.len src - 5) 0;
+    let literals := at - anchor;
+    let high     := match 0 with
+      | _ when literals < 15 -> literals << 4
+      | _                    -> 240;
+    let low := match 0 with
+      | _ when code < 15 -> code
+      | _                -> 15;
+    put (u8 ((high + low) & 255)) out;
+    match 0 with
+      | _ when 15 ≤ literals -> length (literals - 15) out
+      | _                    -> ();
+    add src[anchor..at] out;
+    let offset := at - from;
+    put (u8 (offset & 255)) out;
+    put (u8 ((offset >> 8) & 255)) out;
+    match 0 with
+      | _ when work.limit < vector.len out + 6 + div (code + 240) 255 -> false
+      | _ -> (
+        match 0 with
+          | _ when 15 ≤ code -> length (code - 15) out
+          | _                -> ();
+        following src work table out (at + 4 + code)
+      )
+  )
+
+// Behind a match: another one may start right there.
+let following :
+  bytes -> ref job -> mut (vector u32) -> mut (vector u8) -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src work table out at when slice.len src - 11 ≤ at -> last_literals src work out at
+  | src work table out at -> (
+    let before := hash src work.wide (at - 2);
+    table[before] := work.start + at - 2;
+    let h     := hash src work.wide at;
+    let found := table[h];
+    table[h] := work.start + at;
+    match usable src work found at with
+      | true  -> sequence src work table out at at (found - work.start)
+      | false ->
+        search src work table out at (at + 1) (hash src work.wide (at + 1)) 1 64
+  )
+
+let last_literals :
+  bytes -> ref job -> mut (vector u8) -> u32 ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | src work out anchor -> (
+    let run := slice.len src - anchor;
+    match 0 with
+      | _ when work.limit < vector.len out + run + 1 + div (run + 240) 255 -> false
+      | _ -> (
+        match 0 with
+          | _ when run < 15 -> put (low_byte (run << 4)) out
+          | _ -> (
+            put 240 out;
+            length (run - 15) out
+          );
+        add src[anchor..slice.len src] out;
+        true
+      )
+  )
+
+let length : u32 -> mut (vector u8) -> () / alloc, state, fail oom, diverge :=
+  | n out when 255 ≤ n -> (
+    put 255 out;
+    length (n - 255) out
+  )
+  | n out -> put (u8 (n & 255)) out

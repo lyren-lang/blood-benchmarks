@@ -1,0 +1,54 @@
+// The input files that both programs read.
+let env.std.fs
+let env.std.host.(argument, exit, failure, print, print_error, success)
+let env.std.vector
+
+let store := arena 4294967295
+
+let {pub} stop : u8 -> ref string -> exit / io :=
+  | status message -> (
+    let _ := print_error message;
+    failure status
+  )
+
+// The number of passes, which atoi reads in the reference program. std.parse and
+// std.fmt would ask for more proofs than the compiler has room for, see words.lyr.
+let {pub} count : str -> u32 -> u32 -> u32 / diverge :=
+  | digits at n -> match str.get at digits with
+    | some byte when 48 ≤ byte ∧ byte ≤ 57 ∧ n < 1000000 ->
+      count digits (at + 1) (n * 10 + u32 byte - 48)
+    | _                                                  -> n
+
+let {pub} read_all :
+  u32 -> mut (vector (vector u8)) ->
+    bool / alloc, io, fs.read, state, fail oom, diverge :=
+  | at files -> match argument at with
+    | none -> true
+    | some path -> (
+      let data := mut (vector.empty_in store ());
+      match fs.read_into path data with
+        | err _ -> false
+        | ok _  -> match vector.push data files with
+          | err _ -> false
+          | ok _  -> read_all (at + 1) files
+    )
+
+let {pub} total :
+  ref (vector (vector u8)) -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | files i n when i < vector.len files ->
+    total files (i + 1) (n + u64 (vector.len files[i]))
+  | _ _ n -> n
+
+let {pub} largest :
+  ref (vector (vector u8)) -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | files i n when i < vector.len files -> (
+    match vector.len files[i] with
+      | len when n < len -> largest files (i + 1) len
+      | _                -> largest files (i + 1) n
+  )
+  | _ _ n -> n
+
+let {pub} line : ref string -> exit / io :=
+  | text -> match print "${text}\n" with
+    | ok () -> success
+    | err _ -> failure 5

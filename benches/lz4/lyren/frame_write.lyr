@@ -1,0 +1,97 @@
+// The LZ4 Frame Format, with the settings of the reference program: independent
+// blocks of at most 4 MiB, the content size and a content checksum.
+let env.buffer.(add, low_byte, put)
+let env.core.failure.(bounds, oom)
+let env.encoder
+let env.encoder.(job)
+let env.std.vector
+let env.xxh32
+
+let magic : u32 := 407708164
+
+let stored : u32 := 2147483648
+
+// The bytes of a block size id, from 4 for 64 KiB to 7 for 4 MiB.
+let block_bytes : u32 -> u32 :=
+  | 4 -> 65536
+  | 5 -> 262144
+  | 6 -> 1048576
+  | _ -> 4194304
+
+// The smallest block size that holds the whole input, as LZ4F_optimalBSID picks.
+let block_id : u32 -> u32 -> u32 :=
+  | size id when id < 7 ∧ block_bytes id < size -> block_id size (id + 1)
+  | _ id -> id
+
+let put32 : u32 -> mut (vector u8) -> () / alloc, state, fail oom :=
+  | x out -> (
+    put (low_byte x) out;
+    put (low_byte (x >> 8))  out;
+    put (low_byte (x >> 16)) out;
+    put (low_byte (x >> 24)) out
+  )
+
+let {pub} compress :
+  bytes -> mut (vector u32) -> mut (vector u8) ->
+    () / alloc, state, fail bounds, fail oom, diverge :=
+  | src table out -> (
+    let id := block_id (slice.len src) 4;
+    put32 magic out;
+    let start := vector.len out;
+    // Version 1, independent blocks, content size and content checksum.
+    put 108 out;
+    put (u8 ((id << 4) & 255)) out;
+    put32 (slice.len src) out;
+    put32 0 out;
+    let check := xxh32.checksum (vector.view out)[start..vector.len out];
+    put (u8 ((check >> 8) & 255)) out;
+    blocks src (block_bytes id) 0 table out;
+    put32 0 out;
+    put32 (xxh32.checksum src) out
+  )
+
+let blocks :
+  bytes -> u32 -> u32 -> mut (vector u32) -> mut (vector u8) ->
+    () / alloc, state, fail bounds, fail oom, diverge :=
+  | src most at table out when at < slice.len src -> (
+    let n := match 0 with
+      | _ when most < slice.len src - at -> most
+      | _                                -> slice.len src - at;
+    one src[at..at + n] table out;
+    blocks src most (at + n) table out
+  )
+  | _ _ _ _ _ -> ()
+
+// A block that does not get smaller is stored as it is.
+let one :
+  bytes -> mut (vector u32) -> mut (vector u8) ->
+    () / alloc, state, fail bounds, fail oom, diverge :=
+  | part table out -> (
+    let n    := slice.len part;
+    let head := vector.len out;
+    put32 0 out;
+    encoder.clear table 0;
+    let work := job (
+      start := 0,
+      wide  := encoder.narrow_below ≤ n,
+      limit := head + 4 + n - 1
+    );
+    let size := match encoder.compress part work table out with
+      | true  -> vector.len out - head - 4
+      | false -> n;
+    match 0 with
+      | _ when size < n -> patch head size out
+      | _ -> (
+        vector.truncate (head + 4) out;
+        add part out;
+        patch head (n + stored) out
+      )
+  )
+
+let patch : u32 -> u32 -> mut (vector u8) -> () / state, fail bounds :=
+  | at x out -> (
+    out[at] := u8 (x & 255);
+    out[at + 1] := u8 ((x >> 8) & 255);
+    out[at + 2] := u8 ((x >> 16) & 255);
+    out[at + 3] := u8 (x >> 24);
+  )

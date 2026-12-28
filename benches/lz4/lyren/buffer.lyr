@@ -1,0 +1,16 @@
+// Writing to a vector whose arena has no room left is a failure.
+let env.core.failure.(oom)
+let env.std.vector
+
+let {pub} put : u8 -> mut (vector u8) -> () / alloc, state, fail oom :=
+  | byte out -> match vector.push byte out with
+    | ok _  -> ()
+    | err _ -> fail (oom ())
+
+let {pub} add : bytes -> mut (vector u8) -> () / alloc, state, fail oom :=
+  | part out -> match vector.append part out with
+    | ok _  -> ()
+    | err _ -> fail (oom ())
+
+let {pub} low_byte : u32 -> u8 :=
+  | x -> u8 (x & 255)

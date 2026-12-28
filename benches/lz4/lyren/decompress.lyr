@@ -1,0 +1,170 @@
+// The decompression modes of the reference program and its check of linked frames.
+// Arguments are MODE ITERS DUMP FILE..., as it takes them.
+let env.decoder
+let env.files.(count, largest, line, read_all, stop, total)
+let env.core.failure.(bounds, oom)
+let env.frame_read
+let env.std.fs
+let env.std.host.(argument, exit, failure, print_error, success)
+let env.std.vector
+
+let memory := arena 4294967295
+
+let usage : () -> exit / io :=
+  | () -> stop 1 "usage: decompress MODE ITERS DUMP FILE...\n"
+
+let main :=
+  | () -> match (argument 0, argument 1, argument 2) with
+    | (some mode, some count, some dump) ->
+      start (string.view mode) (string.view count) (string.view dump)
+    | _                                  -> usage ()
+
+let start :
+  str -> str -> str ->
+    exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
+  | mode passes dump -> (
+    let files := mut (vector.empty_in memory ());
+    match read_all 3 files with
+      | false -> stop 2 "error: cannot read an input\n"
+      | true  -> run mode (count passes 0 0) dump files
+  )
+
+let run :
+  str -> u32 -> str -> ref (vector (vector u8)) ->
+    exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
+  | "bd_pre" iters dump files -> decode false "cb" ".lz4b" iters dump files
+  | "fd_pre" iters dump files -> decode true  "cf" ".lz4"  iters dump files
+  | "verify_lnk" _ dump files -> verify_linked 0 0 dump files
+  | _ _ _ _ -> usage ()
+
+let load :
+  str -> str -> str -> u32 -> u32 -> mut (vector (vector u8)) ->
+    bool / alloc, fs.read, state, fail oom, diverge :=
+  | dump name ending i count into when i < count -> (
+    let data := mut (vector.empty_in memory ());
+    let path := "${dump}/${name}${i}${ending}";
+    match fs.read_into path data with
+      | err _ -> false
+      | ok _  -> match vector.push data into with
+        | err _ -> false
+        | ok _  -> load dump name ending (i + 1) count into
+  )
+  | _ _ _ _ _ _ -> true
+
+let fnv : bytes -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | data i h when i < slice.len data ->
+    fnv data (i + 1) ((h ^ u64 data[i]) * 1099511628211)
+  | _ _ h -> h
+
+let decode :
+  bool -> str -> str -> u32 -> str -> ref (vector (vector u8)) ->
+    exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
+  | framed name ending iters dump files -> (
+    let packed := mut (vector.empty_in memory ());
+    match load dump name ending 0 (vector.len files) packed with
+      | false -> stop 2 "error: cannot read a compressed input\n"
+      | true  -> (
+        let room := mut (vector.empty_in memory ());
+        let most := largest files 0 0;
+        vector.grow most (| _ -> u8 1) room;
+        let tmp := mut (vector.empty_in memory ());
+        match passes framed iters 0 packed files room tmp 14695981039346656037 with
+          | err status -> stop status "error: decompression failed\n"
+          | ok digest  -> (
+            let size := total files 0 0;
+            line "ok in=${size} out=${size} fnv=${hex digest 16}"
+          )
+      )
+  )
+
+// The 16 digits of %016llx.
+let hex : u64 -> u32 -> string / alloc, fail oom, diverge :=
+  | _ 0    -> ""
+  | x left -> "${hex (x >> 4) (left - 1)}${nibble (x & 15)}"
+
+let nibble : u64 -> str :=
+  | 0  -> "0"
+  | 1  -> "1"
+  | 2  -> "2"
+  | 3  -> "3"
+  | 4  -> "4"
+  | 5  -> "5"
+  | 6  -> "6"
+  | 7  -> "7"
+  | 8  -> "8"
+  | 9  -> "9"
+  | 10 -> "a"
+  | 11 -> "b"
+  | 12 -> "c"
+  | 13 -> "d"
+  | 14 -> "e"
+  | _  -> "f"
+
+let passes :
+  bool -> u32 -> u32 -> ref (vector (vector u8)) -> ref (vector (vector u8)) ->
+    mut (vector u8) -> mut (vector u8) -> u64 ->
+    result u64 u8 / alloc, state, fail bounds, fail oom, diverge :=
+  | framed iters it packed files room tmp digest when it < iters -> (
+    match each_file framed it 0 packed files room tmp digest with
+      | err status -> err status
+      | ok made    -> passes framed iters (it + 1) packed files room tmp made
+  )
+  | _ _ _ _ _ _ _ digest -> ok digest
+
+let each_file :
+  bool -> u32 -> u32 -> ref (vector (vector u8)) -> ref (vector (vector u8)) ->
+    mut (vector u8) -> mut (vector u8) -> u64 ->
+    result u64 u8 / alloc, state, fail bounds, fail oom, diverge :=
+  | framed it i packed files room tmp digest
+    when i < vector.len files ∧ i < vector.len packed -> (
+      let want := vector.len files[i];
+      vector.truncate 0 room;
+      let source := vector.view packed[i];
+      let good   := match framed with
+        | true  -> frame_read.decompress source want room tmp
+        | false -> decoder.decompress source 0 want room tmp;
+      match good ∧ decide_bool (vector.len room = want) with
+        | false -> err 6
+        | true  -> (
+          let made := match it with
+            | 0 -> fnv (vector.view room) 0 digest
+            | _ -> digest;
+          each_file framed it (i + 1) packed files room tmp made
+        )
+    )
+  | _ _ _ _ _ _ _ digest -> ok digest
+
+// The linked blocks of the reference reach into the blocks before them.
+let verify_linked :
+  u32 -> u32 -> str -> ref (vector (vector u8)) ->
+    exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
+  | i fails dump files when i < vector.len files -> (
+    let data := mut (vector.empty_in memory ());
+    match fs.read_into "${dump}/lnk${i}.lz4" data with
+      | err _ -> stop 2 "error: cannot read a linked frame\n"
+      | ok _  -> (
+        let want := vector.len files[i];
+        let made := mut (vector.empty_in memory ());
+        let tmp  := mut (vector.empty_in memory ());
+        let good := frame_read.decompress (vector.view data) want made tmp
+          ∧ same (vector.view made) (vector.view files[i]) 0;
+        let next := match good with
+          | true  -> fails
+          | false -> fails + 1;
+        verify_linked (i + 1) next dump files
+      )
+  )
+  | _ fails _ files -> (
+    let _ := print_error "verify_lnk fails=${fails}/${vector.len files}\n";
+    match fails with
+      | 0 -> success
+      | _ -> failure 1
+  )
+
+let same : bytes -> bytes -> u32 -> bool / fail bounds, diverge :=
+  | a b i when i < slice.len a ∧ i < slice.len b -> (
+    match u32 a[i] ^ u32 b[i] with
+      | 0 -> same a b (i + 1)
+      | _ -> false
+  )
+  | a b i -> decide_bool (i = slice.len a) ∧ decide_bool (i = slice.len b)
