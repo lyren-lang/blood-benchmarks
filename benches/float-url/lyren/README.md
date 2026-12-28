@@ -44,5 +44,5 @@ python3 check.py ./float_lyren ./bits_lyren ../data/generated/floats.txt
 ## Checked
 
 On `aarch64-darwin`, the input of `bench.toml` and the corpus of `gen.py --hard` give the
-expected lines. It has not been checked on Linux. Nothing here runs it in CI, and no time is
-recorded.
+expected lines. CI checks and times the input of `bench.toml` on Linux and macOS with
+[`harness/lyren_ports/`](../../../harness/lyren_ports/README.md). `check.py` is not run there.
