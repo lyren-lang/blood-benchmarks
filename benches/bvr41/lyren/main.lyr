@@ -2,6 +2,7 @@ let env.cli.(emit, size)
 let env.std.host.(argument, exit, failure, print_error)
 let env.std.text
 let env.vec_sum_i64
+let env.vec_index_write
 
 let main :=
   | () -> match argument 0 with
@@ -9,8 +10,10 @@ let main :=
     | none      -> usage ()
 
 let run : str -> exit / io, alloc, fail oom, fail bounds, state, diverge :=
-  | name when text.equal name "vec_sum_i64" -> emit (vec_sum_i64.run (size 4000000))
-  | _                                       -> usage ()
+  | name when text.equal name "vec_sum_i64"     -> emit (vec_sum_i64.run (size 4000000))
+  | name when text.equal name "vec_index_write" ->
+    emit (vec_index_write.run (size 4000000))
+  | _                                           -> usage ()
 
 let usage : () -> exit / io :=
   | () -> (
