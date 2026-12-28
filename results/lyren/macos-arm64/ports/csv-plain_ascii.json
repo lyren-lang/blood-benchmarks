@@ -1,0 +1,113 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "release": "24.6.0",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+    "lyren": "a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d",
+    "lyren_sha256": {
+      "lyr": "9a2dc714c548f2facf7a0cd5cb5a938f0cfc40278ca860e7d71ddd66ffb43923",
+      "next_coda": "d7c13da0752d8265708883f9ef2888e0ce4eb2e08391bc6f7973d54834a7aa92",
+      "aarch64_macos": "fdd2dc8328f35a998c4340423470e0dc0878a49b06c8048b2cd0627a404c3b2f",
+      "x64_linux": "5a8e95737fac3ffe9ea0b9433f04c36422f5182b4c9fecc1a0596a60928a657f"
+    },
+    "macos": "15.8.3",
+    "cpu": "Apple M1 (Virtual)",
+    "sdk": "15.5",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
+    "go": "go1.27.5"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "driver_sha256": "5e13df004ee50941328001a21f45dc547ba77ab761df65577916ca52cd245c05",
+  "clbg_driver_sha256": "a60244dea1e7d66e68d0b79ea90bbbae44ff364c4314df8317a9d1ce9f6ab8a7",
+  "suite": "csv",
+  "program": "plain_ascii",
+  "scope": "safe-tuned",
+  "args": [
+    "plain_ascii.csv",
+    "parse",
+    0,
+    1
+  ],
+  "controls": [
+    "plain_ascii parse",
+    "plain_ascii fnv",
+    "plain_ascii sum",
+    "mixed_quotes parse",
+    "mixed_quotes fnv",
+    "mixed_quotes sum",
+    "heavy_escapes parse",
+    "heavy_escapes fnv",
+    "heavy_escapes sum",
+    "wide_50col parse",
+    "wide_50col fnv",
+    "wide_50col sum",
+    "unicode_utf8 parse",
+    "unicode_utf8 fnv",
+    "unicode_utf8 sum",
+    "edge_cases parse",
+    "edge_cases fnv",
+    "edge_cases sum",
+    "oversize_field",
+    "oversize_quoted",
+    "too_many_fields"
+  ],
+  "source_sha256": {
+    "benches/csv/lyren/main.lyr": "2e01e13ff072c4e65a7828b22409e9f9991f463f2d25dbefbfa87cb2a9941bef",
+    "benches/csv/crates/src/bin/rust_naive.rs": "b50bdd18b7fb2a89aa69e5d0da04ed001750ee8b67952e4ab73d158e22e4fbdf",
+    "benches/csv/common/src/lib.rs": "a2989a15e5913b7acab5224987438b4d426a04f0f81f9c7fb1252a1ee29dc74f"
+  },
+  "manifest_sha256": "bb4609019b39be22a58a63422e98eece437bc32cb2f862d2a5770df61d45d0cd",
+  "stdout_sha256": "843704fe68331a4df75f743a0fccece9f39995d81ef6362b6087ab157ccae0dd",
+  "stdout_bytes": 82,
+  "programs": {
+    "lyren": {
+      "bytes": 83528,
+      "stripped_bytes": 83544,
+      "sha256": "a81a154b9cdafa6e533786a94392379e08cf2ef41b3f4a76a9148c4e8655758b",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
+    "rust": {
+      "bytes": 531280,
+      "stripped_bytes": 407352,
+      "sha256": "7a2efe463533029bf2b5693e069c249e230be01cfe6fdd46643e5374dc21bd82",
+      "flags": [
+        "--edition=2021",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=apple-m1",
+        "-C",
+        "lto=thin"
+      ]
+    }
+  },
+  "started": "2026-12-28T01:29:57.605459+00:00",
+  "runs": 5,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 823.589208,
+      "mad_ms": 3.2777919999999767,
+      "minimum_ms": 815.823791,
+      "maximum_ms": 844.938875,
+      "peak_rss_bytes": 118882304
+    },
+    "rust": {
+      "median_ms": 442.180542,
+      "mad_ms": 10.08420799999999,
+      "minimum_ms": 429.819125,
+      "maximum_ms": 497.563584,
+      "peak_rss_bytes": 52035584
+    }
+  }
+}

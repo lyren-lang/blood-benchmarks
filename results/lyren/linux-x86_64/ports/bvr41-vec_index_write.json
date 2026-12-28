@@ -1,0 +1,97 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "release": "7.0.0-1020-azure",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "clang version 23.1.7",
+    "lyren": "a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d",
+    "lyren_sha256": {
+      "lyr": "a8af295bbe6f72039673789505cbc168f038e606ed7c20ce2bb1cbe5d82e3c24",
+      "next_coda": "a1ee9da12ec15ecfb960458b696b2859142df251a0284036e3778e065139479f",
+      "x64_linux": "69aec0be1f00d605dd6dae4074436a0cc1cb6748b0ed33b733a170212993b4b2"
+    },
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
+    "go": "go1.27.5"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "driver_sha256": "5e13df004ee50941328001a21f45dc547ba77ab761df65577916ca52cd245c05",
+  "clbg_driver_sha256": "a60244dea1e7d66e68d0b79ea90bbbae44ff364c4314df8317a9d1ce9f6ab8a7",
+  "suite": "bvr41",
+  "program": "vec_index_write",
+  "scope": "strict-1to1",
+  "args": [
+    "vec_index_write"
+  ],
+  "controls": [
+    1,
+    7,
+    1000,
+    65537
+  ],
+  "source_sha256": {
+    "benches/bvr41/lyren/bitset_and.lyr": "33ba17c18a3e1931b06a9aaef02dd3de094362bb844996a05350d26156bc1c81",
+    "benches/bvr41/lyren/cli.lyr": "cf900f52fa85322321c9c4044b434aa35dc0cd95bd47f1c720d6230e39a66e3a",
+    "benches/bvr41/lyren/hashmap.lyr": "c3de7bcfd2277d942b14a4dc7989573d73c75e34b19ae55cb326ed5cce9c2825",
+    "benches/bvr41/lyren/heapsort.lyr": "8ab0b8ddfabbf9e863a8cb45c66787ddffb9ba6e1228e081783e7e3c31fae87e",
+    "benches/bvr41/lyren/main.lyr": "96261f9177aca635a555b1b74479b7af43ab64bdd0255f8c130fe552d5dc1fa1",
+    "benches/bvr41/lyren/map_u64_lookup.lyr": "355698a6d8ad3db2b6fe303dd2fe78cf464cbf81ae18cdd16b900a56252d571e",
+    "benches/bvr41/lyren/mix.lyr": "8706be9aa02b5faebfc78f3dbd84d827c44c2be3454257b716f2e3e2bb277f67",
+    "benches/bvr41/lyren/str_split_lines.lyr": "e6f249e02051ae0ad5295d621fe5ec98ad4101fff932664045e7dfd9f3fffe8b",
+    "benches/bvr41/lyren/vec_index_write.lyr": "20458163fa0a765a1f99c7f7b58175ea88cb3c4d7a2a0efa78ba35658f1f7efd",
+    "benches/bvr41/lyren/vec_push_pop.lyr": "6f9cfbc055025f69173839666539ae36a8b33a1af04fb33b24ffabc4e150b783",
+    "benches/bvr41/lyren/vec_sum_i64.lyr": "784dcbbd0819131eba8686510726edbf0854170a3052ee399736d39d1f6c37d4",
+    "harness/lyren_ports/bvr_std_one.rs": "8fd38e68421183bdf0c7b068ababa8c51e1b1c230d5e8ffbed567c438a814f73",
+    "benches/bvr41/std/src/main.rs": "87b8f7df469525a2973f9ceff73aee32a48323fc0b42092446650eff9d6b22ea"
+  },
+  "manifest_sha256": "9ee3a708bbc79e2f081df316bea8df1a85ec57f37759e354573ee5dfc608d57b",
+  "stdout_sha256": "e3421522827625fedbc5cad2ca2fe32ec46b0f7ee53ee2e7f50215cd6cb6bb75",
+  "stdout_bytes": 4,
+  "programs": {
+    "lyren": {
+      "bytes": 44726,
+      "stripped_bytes": 44726,
+      "sha256": "c7c05bd69944e7dcf77f04d746f0dea47fea58b4e0a08e6114db804c3adf7eb7",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
+    "rust": {
+      "bytes": 725176,
+      "stripped_bytes": 553872,
+      "sha256": "843e4f65db8826c501dec4eaea2ae96e5cd65526024c05f1028da0d91a2b19f1",
+      "flags": [
+        "--edition",
+        "2024",
+        "-C",
+        "opt-level=3",
+        "-C",
+        "target-cpu=x86-64-v3"
+      ]
+    }
+  },
+  "started": "2026-12-28T01:24:53.033223+00:00",
+  "runs": 5,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 2.820108,
+      "mad_ms": 0.003094999999999626,
+      "minimum_ms": 2.794198,
+      "maximum_ms": 2.833147
+    },
+    "rust": {
+      "median_ms": 2.221272,
+      "mad_ms": 0.017616999999999994,
+      "minimum_ms": 2.201061,
+      "maximum_ms": 2.24018
+    }
+  }
+}

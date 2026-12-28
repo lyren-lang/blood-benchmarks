@@ -1,0 +1,91 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "release": "7.0.0-1020-azure",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "clang version 23.1.7",
+    "lyren": "a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d",
+    "lyren_sha256": {
+      "lyr": "a8af295bbe6f72039673789505cbc168f038e606ed7c20ce2bb1cbe5d82e3c24",
+      "next_coda": "a1ee9da12ec15ecfb960458b696b2859142df251a0284036e3778e065139479f",
+      "x64_linux": "69aec0be1f00d605dd6dae4074436a0cc1cb6748b0ed33b733a170212993b4b2"
+    },
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
+    "go": "go1.27.5"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "driver_sha256": "5e13df004ee50941328001a21f45dc547ba77ab761df65577916ca52cd245c05",
+  "clbg_driver_sha256": "a60244dea1e7d66e68d0b79ea90bbbae44ff364c4314df8317a9d1ce9f6ab8a7",
+  "suite": "smhasher3-hash",
+  "program": "256b",
+  "scope": "idiomatic-safe",
+  "args": [
+    "bench",
+    "256",
+    "15000000"
+  ],
+  "controls": [
+    "bench 0 1000",
+    "bench 1 1000",
+    "bench 7 1000",
+    "bench 16 1000",
+    "bench 17 1000",
+    "bench 112 1000",
+    "bench 113 1000",
+    "bench 4097 1000"
+  ],
+  "source_sha256": {
+    "benches/smhasher3-hash/lyren/main.lyr": "39fc83471e80c1eaa9c9de67ba3d6e24957eef22bb51c1531a7790805d505b37",
+    "benches/smhasher3-hash/c/main.c": "3c818895ea78caf8e2459faf359f19ae7b4e539a609c6f35fb06f9ff9b896ba0",
+    "benches/smhasher3-hash/c/rapidhash.h": "de0a6acd5e7901470f348c6de4634be076f39c4dc190e02e724eaff52040baac"
+  },
+  "manifest_sha256": "9fa164959d8316c5912af39b05febfc96a22db88abb551cbc65903314d4aba2a",
+  "stdout_sha256": "2eada852c7d3c2d91094a5d7bfd7dafc9476e118c8fb38d4db86ff1ac52fb103",
+  "stdout_bytes": 17,
+  "programs": {
+    "lyren": {
+      "bytes": 35398,
+      "stripped_bytes": 35398,
+      "sha256": "5feb1edc9a1507068bf63671208b935fda0613c7873d097fe3310c14b969f870",
+      "flags": [
+        "build",
+        "--dialect",
+        "full",
+        "--memory",
+        "512"
+      ]
+    },
+    "c": {
+      "bytes": 20536,
+      "stripped_bytes": 18568,
+      "sha256": "277736bca9533f3782fb41422791dfd29c4f4a5290ae312085b652b440c867d4",
+      "flags": [
+        "-O3",
+        "-march=x86-64-v3"
+      ]
+    }
+  },
+  "started": "2026-12-28T01:22:46.061797+00:00",
+  "runs": 5,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 3895.181225,
+      "mad_ms": 16.954607000000124,
+      "minimum_ms": 3871.44767,
+      "maximum_ms": 3912.135832
+    },
+    "c": {
+      "median_ms": 203.824946,
+      "mad_ms": 0.6251099999999781,
+      "minimum_ms": 201.725541,
+      "maximum_ms": 205.491047
+    }
+  }
+}
