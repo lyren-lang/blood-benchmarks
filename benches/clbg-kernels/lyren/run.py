@@ -36,6 +36,8 @@ LIMITS = {
     "fannkuch-redux": 20, "nbody": 4294967295, "spectral-norm": 1000000000,
     "mandelbrot": 16000, "binary-trees": 30,
 }
+# Whether perf still answers on this host.
+COUNTING = True
 # The rounds that every program gets, however long they take.
 MIN_RUNS = 3
 INVALID = ("", "2x", "-1", "-0", "+", "++1", " 1", "1_0", "18446744073709551616")
@@ -71,6 +73,10 @@ def host_tools(opts):
     if opts.compare_lyr:
         versions["candidate"] = opts.compare_revision
         versions["candidate_sha256"] = lyren_tools(opts.compare_lyr)
+    if opts.baseline_lyr:
+        versions["baseline_ports"] = opts.baseline_ports
+        versions["baseline"] = opts.baseline_revision
+        versions["baseline_sha256"] = lyren_tools(opts.baseline_lyr)
     if DARWIN:
         versions["macos"] = command(["sw_vers", "-productVersion"]).decode().strip()
         versions["cpu"] = command(["sysctl", "-n", "machdep.cpu.brand_string"]).decode().strip()
@@ -120,14 +126,49 @@ def build(row, opts, work):
         command([*release, "--lto=thin", "-o", target(f"thin-{BLOOD_PIN}")], cwd=package)
 
     source = HERE / (name.replace("-", "_") + ".lyr")
+    for label, driver in lyren_drivers(opts).items():
+        path = work / f"{name}-{label}"
+        of = lyren_source(label, opts, source, Path("benches/clbg-kernels/lyren", source.name))
+
+        def built(driver=driver, path=path, of=of):
+            command([driver, "check", "--dialect", "full", of], cwd=work)
+            command([driver, "build", "--dialect", "full", of, "--out", path], cwd=work)
+
+        if build_lyren(label, name, built):
+            executables[label] = path
+    return executables, flags
+
+
+def lyren_drivers(opts):
     drivers = {"lyren": opts.lyr}
     if opts.compare_lyr:
         drivers["lyren-candidate"] = opts.compare_lyr
-    for label, driver in drivers.items():
-        command([driver, "check", "--dialect", "full", source], cwd=work)
-        command([driver, "build", "--dialect", "full", source,
-                 "--out", target(label)], cwd=work)
-    return executables, flags
+    if opts.baseline_lyr:
+        drivers["lyren-baseline"] = opts.baseline_lyr
+    return drivers
+
+
+def lyren_source(label, opts, source, relative):
+    """What a driver builds. The baseline builds the ports of its own time, at the same
+    place in that checkout, since the language has changed since."""
+    if label != "lyren-baseline":
+        return source
+    return opts.baseline_sources / relative
+
+
+def build_lyren(label, program, built):
+    """Run the build of one Lyren driver. A port may take what the baseline does not have
+    yet, and then it has no baseline; any other driver has to build it."""
+    try:
+        built()
+    except (subprocess.CalledProcessError, FileNotFoundError) as error:
+        if label != "lyren-baseline":
+            raise
+        why = getattr(error, "stdout", b"") + getattr(error, "stderr", b"")
+        print(f"  {program}: the baseline does not build the port: {why[:300]!r}",
+              flush=True)
+        return False
+    return True
 
 
 def checked(exe, args, expected=None, *, scrub=False, canon=None):
@@ -204,10 +245,31 @@ def describe(exe, label, flags):
                 sha256=digest(exe.read_bytes()), flags=flags)
 
 
+def retired(exe, args, expected, canon=None):
+    """The instructions of one run in user space on Linux, where the runner lets perf
+    count them. Virtual machines often give no access to the counter."""
+    with tempfile.NamedTemporaryFile("r") as counts:
+        run = subprocess.run(["perf", "stat", "-x", ";", "-e", "instructions:u",
+                              "-o", counts.name, "--", exe, *map(str, args)],
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
+        report = counts.read()
+    for line in report.splitlines():
+        cells = line.split(";")
+        if len(cells) > 2 and cells[2].startswith("instructions") and cells[0].isdigit():
+            if (canon(run.stdout) if canon else run.stdout) != expected:
+                raise ValueError(f"{exe.name}: output changed during counter collection")
+            return {"instructions": int(cells[0])}
+    global COUNTING
+    COUNTING = False
+    why = (report + run.stderr.decode(errors="replace")).strip()[-300:]
+    print(f"  No instruction counts on this runner: {why!r}", flush=True)
+    return {}
+
+
 def counters(exe, args, expected, canon=None):
     # A separate launch avoids charging the wrapper to the wall time.
     if not DARWIN:
-        return {}
+        return retired(exe, args, expected, canon)
     run = subprocess.run(["/usr/bin/time", "-lp", exe, *map(str, args)],
                          stdin=subprocess.DEVNULL, capture_output=True,
                          check=True, timeout=180)
@@ -240,7 +302,7 @@ def measure(programs, args, expected, opts, log, canon=None):
         for label in order if index % 2 == 0 else reversed(order):
             before = os.getloadavg()[0]
             # The last warmup round is not timed, so it can carry the counting wrapper.
-            if index == -1 and DARWIN:
+            if index == -1 and (DARWIN or COUNTING and shutil.which("perf")):
                 start = time.perf_counter_ns()
                 counted[label] = counters(programs[label], args, expected, canon)
                 ns, data = time.perf_counter_ns() - start, expected
@@ -284,6 +346,25 @@ def evidence_folder(output, prefix):
     return Path(tempfile.mkdtemp(prefix=prefix, dir=".work")).resolve()
 
 
+def add_baseline(parser):
+    parser.add_argument("--baseline-lyr", type=Path,
+                        help="driver of a fixed revision, measured in the same rounds")
+    parser.add_argument("--baseline-revision", help="the revision of that driver")
+    parser.add_argument("--baseline-sources", type=Path,
+                        help="a checkout of this repository with the ports that it builds")
+    parser.add_argument("--baseline-ports", help="the commit of that checkout")
+
+
+def take_baseline(parser, opts):
+    given = [opts.baseline_lyr, opts.baseline_revision, opts.baseline_sources,
+             opts.baseline_ports]
+    if any(given) and not all(given):
+        parser.error("supply all four --baseline options together")
+    if opts.baseline_lyr:
+        opts.baseline_lyr = opts.baseline_lyr.resolve(strict=True)
+        opts.baseline_sources = opts.baseline_sources.resolve(strict=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("verify", "bench"))
@@ -291,6 +372,7 @@ def main():
     parser.add_argument("--blood", required=True, type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
+    add_baseline(parser)
     parser.add_argument("--thin", action="store_true", help="add separate ThinLTO rows")
     parser.add_argument("--runs", type=positive, default=10, help="most measured rounds")
     parser.add_argument("--budget", type=positive, default=15,
@@ -304,6 +386,7 @@ def main():
         parser.error("supply --compare-lyr and --compare-revision together")
     if opts.compare_lyr:
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
+    take_baseline(parser, opts)
     names = opts.kernels or list(CASES)
     if set(names) - CASES.keys() or len(set(names)) != len(names):
         parser.error("choose distinct kernels from " + ", ".join(CASES))

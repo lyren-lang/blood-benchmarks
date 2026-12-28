@@ -4,8 +4,21 @@
   inputs.lyren.url =
     "tarball+https://github.com/ubugeeei-prod/lyren/archive/aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31.tar.gz";
 
+  # The revision that every run measures next to the pinned one, in the same job, so that
+  # progress shows on one processor. It is fixed; this form of the address also keeps
+  # apply_pins.sh and the pins job away from it.
+  inputs.lyren-baseline.url =
+    "tarball+https://codeload.github.com/ubugeeei-prod/lyren/tar.gz/8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d";
+
+  # The ports that the baseline builds: those of this repository when all of them stood, in
+  # the words that its language had.
+  inputs.baseline-ports = {
+    url = "tarball+https://codeload.github.com/ryoppippi/blood-benchmarks/tar.gz/7faf27d9226192fd6b98f8a013b1890c09088374";
+    flake = false;
+  };
+
   outputs =
-    { lyren, ... }:
+    { lyren, lyren-baseline, baseline-ports, ... }:
     let
       inherit (lyren.inputs.nixpkgs) lib;
       systems = [ "aarch64-darwin" "x86_64-linux" ];
@@ -18,6 +31,12 @@
           darwin = pkgs.stdenv.hostPlatform.isDarwin;
           platform = if darwin then "macos-arm64" else "linux-x86_64";
           compiler = lyren.packages.${system}.lyren;
+          baseline = lyren-baseline.packages.${system}.lyren;
+          baselineRev = baseNameOf lock.nodes.lyren-baseline.locked.url;
+          baselineFlags = "--baseline-lyr ${baseline}/bin/lyr --baseline-revision ${baselineRev} "
+            + "--baseline-sources ${baseline-ports} --baseline-ports "
+            + baseNameOf lock.nodes.baseline-ports.locked.url;
+          perf = lib.optionals (!darwin) [ pkgs.perf ];
           # The latest release, which lyren.yml writes into this file.
           release = builtins.fromJSON
             (builtins.readFile ./benches/clbg-kernels/lyren/blood.json);
@@ -62,14 +81,14 @@
           command = mode: pkgs.writeShellScriptBin "lyren-${mode}" ''
             set -eu
             export LYREN_REVISION=${rev}
-            export PATH=${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
+            export PATH=${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath ([
               pkgs.clang
               pkgs.coreutils
               pkgs.binutils
               linker
-            ]}
+            ] ++ perf)}
             exec ${pkgs.python3}/bin/python3 -I ${suite}/lyren/run.py ${mode} \
-              --lyr ${compiler}/bin/lyr \
+              --lyr ${compiler}/bin/lyr ${baselineFlags} \
               --blood ${blood}/blood "$@"
           '';
           # The other ports of Lyren, next to their reference programs in C, C++, Rust, Go
@@ -91,14 +110,14 @@
           ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
             set -eu
             export LYREN_REVISION=${rev}
-            export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.cargo pkgs.go pkgs.b3sum ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
+            export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.cargo pkgs.go pkgs.b3sum ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath ([
               pkgs.clang
               pkgs.coreutils
               pkgs.binutils
               linker
-            ]}
+            ] ++ perf)}
             exec ${pkgs.python3}/bin/python3 -I ${sources}/harness/lyren_ports/run.py ${mode} \
-              --lyr ${compiler}/bin/lyr \
+              --lyr ${compiler}/bin/lyr ${baselineFlags} \
               --blood ${blood}/blood --fast-float ${corpora.fastFloat} \
               --image-libs ${lib.escapeShellArg imageLibs} \
               --blood-source ${bloodSource} --toml-test ${corpora.tomlTest} \
@@ -109,6 +128,11 @@
         rec {
           inherit compiler blood;
           corpora-ports = corpora.all;
+          # What lyren.yml keeps between runs.
+          kept = pkgs.linkFarm "lyren-kept" [
+            { name = "corpora"; path = corpora.all; }
+            { name = "baseline"; path = baseline; }
+          ];
           verify = command "verify";
           bench = command "bench";
           verify-ports = ports "verify";

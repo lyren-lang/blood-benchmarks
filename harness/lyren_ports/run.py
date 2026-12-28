@@ -80,15 +80,18 @@ class Suite:
 
     def lyren(self, program, source, extra=()):
         built = {}
-        drivers = {"lyren": self.opts.lyr}
-        if self.opts.compare_lyr:
-            drivers["lyren-candidate"] = self.opts.compare_lyr
-        for label, driver in drivers.items():
+        for label, driver in clbg.lyren_drivers(self.opts).items():
             exe = self.out(program, label)
-            clbg.command([driver, "check", "--dialect", "full", source], cwd=self.work)
-            clbg.command([driver, "build", "--dialect", "full", *extra, source,
-                          "--out", exe], cwd=self.work)
-            built[label] = (exe, ["build", "--dialect", "full", *extra])
+
+            of = clbg.lyren_source(label, self.opts, source, source.relative_to(ROOT))
+
+            def build(driver=driver, exe=exe, of=of):
+                clbg.command([driver, "check", "--dialect", "full", of], cwd=self.work)
+                clbg.command([driver, "build", "--dialect", "full", *extra, of,
+                              "--out", exe], cwd=self.work)
+
+            if clbg.build_lyren(label, f"{self.name} {program}", build):
+                built[label] = (exe, ["build", "--dialect", "full", *extra])
         self.uses(*sorted(source.parent.glob("*.lyr")))
         return built
 
@@ -271,6 +274,9 @@ def bvr41(suite):
     target = re.search(r"^TARGET_CPU=\$\{TARGET_CPU:-(.+)\}$", script, re.MULTILINE)[1]
     flags = native(["--edition", "2024", "-C", "opt-level=3", "-C", f"target-cpu={target}"])
     built = suite.lyren("bvr", entry)
+    before = ""
+    if "lyren-baseline" in built:
+        before = (suite.opts.baseline_sources / entry.relative_to(ROOT)).read_text()
     built["rust"] = suite.rust("bvr", HERE / "bvr_std_one.rs", flags)
     suite.uses(folder / "std" / "src" / "main.rs")
     rejects(built, ["no_such_kernel"])
@@ -278,11 +284,14 @@ def bvr41(suite):
         if name == "zstd_decompress":
             print("  zstd_decompress: the Rust standard library has no decoder, not measured")
             continue
-        expected = agree(built, [name], f"{sums[name]}\n".encode())
+        # A kernel that the port of the baseline did not have yet has no baseline.
+        has = {label: program for label, program in built.items()
+               if label != "lyren-baseline" or f'"{name}"' in before}
+        expected = agree(has, [name], f"{sums[name]}\n".encode())
         controls = BVR_SIZES if name in BVR_SIZED else []
         for size in controls:
-            agree(built, [name, size])
-        yield suite.case(name, built, [name], expected, controls)
+            agree(has, [name, size])
+        yield suite.case(name, has, [name], expected, controls)
 
 
 def float_url(suite):
@@ -353,6 +362,7 @@ def main():
                             help=f"a folder with {what}")
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
+    clbg.add_baseline(parser)
     parser.add_argument("--runs", type=clbg.positive, default=10, help="most measured rounds")
     parser.add_argument("--budget", type=clbg.positive, default=15,
                         help="seconds of measured time after which "
@@ -373,6 +383,7 @@ def main():
     opts.toml_modules = opts.toml_modules.resolve(strict=True)
     if opts.compare_lyr:
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
+    clbg.take_baseline(parser, opts)
     names = opts.suites or list(SUITES)
     if set(names) - set(SUITES) or len(set(names)) != len(names):
         parser.error("choose distinct suites from " + ", ".join(SUITES))
