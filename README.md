@@ -13,11 +13,7 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 <!-- bench:begin -->
 ![The Lyren ports against C, Rust, Go and Blood](site/charts/00-lyren-rivals.png)
 
-Lyren at [`a59f2352f`](https://github.com/ubugeeei-prod/lyren/commit/a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d) on the [CLBG kernels](benches/clbg-kernels/lyren/), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).
-
-![The other Lyren ports against C, Rust and Go](site/charts/00-lyren-ports.png)
-
-Ports of [compile-time](benches/compile-time/), [smhasher3-hash](benches/smhasher3-hash/), [csv](benches/csv/) and [bvr41](benches/bvr41/), measured by [`harness/lyren_ports/`](harness/lyren_ports/run.py) in the same way. Directional as well.
+Lyren at [`a59f2352f`](https://github.com/ubugeeei-prod/lyren/commit/a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d) on the [CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of compile-time, smhasher3-hash, csv, bvr41 and float-url](harness/lyren_ports/), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).
 
 Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
