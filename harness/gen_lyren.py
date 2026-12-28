@@ -3,6 +3,10 @@
 
     python3 harness/gen_lyren.py            # write the chart
     python3 harness/gen_lyren.py --check    # exit 1 if the committed one is stale
+    nix run .#render -- SVG PNG             # the picture that the README shows
+
+SVG in a README fails in some GitHub apps. The SVG is the source that --check compares,
+and the PNG is rendered from it.
 
 The receipts are the unmodified artifacts of .github/workflows/lyren.yml, one folder for
 each runner. Every number in the chart comes from them.
@@ -19,11 +23,12 @@ from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHART = "site/charts/00-lyren-clbg.svg"
+PICTURE = "site/charts/00-lyren-clbg.png"
 HOSTS = ("linux-x86_64", "macos-arm64")
 KERNELS = ("binary-trees", "fannkuch-redux", "mandelbrot", "spectral-norm", "nbody")
 SERIES = (("lyren", "Lyren", "#3987e5"), ("blood-0.0.25", "Blood 0.0.25", "#d95926"))
 SANS = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
-MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+MONO = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 LEFT, PLOT, RIGHT = 72, 220, 1208
 BACK = "#0a0b0f"
 # A label may stand on the line for C.
@@ -142,7 +147,7 @@ def readme_lines(root: pathlib.Path) -> list[str]:
     hosts = load(root)
     revision = hosts[HOSTS[0]][KERNELS[0]]["tools"]["lyren"]
     link = f"https://github.com/ubugeeei-prod/lyren/commit/{revision}"
-    return [f"![{headline(hosts)}]({CHART})", "",
+    return [f"![{headline(hosts)}]({PICTURE})", "",
             f"[Lyren](benches/clbg-kernels/lyren/) at [`{revision[:9]}`]({link}), measured on shared "
             "CI runners. These numbers are directional and not a result under "
             "[METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).", ""]
@@ -158,6 +163,10 @@ def main() -> int:
     if opts.check:
         if not path.is_file() or path.read_text() != chart:
             print(f"{CHART} is stale: run python3 harness/gen_lyren.py", file=sys.stderr)
+            return 1
+        if not (opts.root / PICTURE).is_file():
+            print(f"{PICTURE} is missing: run nix run .#render -- {CHART} {PICTURE}",
+                  file=sys.stderr)
             return 1
         print(f"OK: {CHART} matches results/lyren/.")
         return 0
