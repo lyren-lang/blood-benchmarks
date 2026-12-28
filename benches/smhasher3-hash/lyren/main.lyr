@@ -4,7 +4,6 @@ let env.std.host.(argument, exit, failure, success, print_error, write_output)
 let env.std.num.(hexadecimal)
 let env.std.parse
 let env.std.num.u128.(low)
-let env.std.num.u64
 
 let secret0 : u64 := 0x2d358dccaa6c78a5
 
@@ -29,20 +28,12 @@ let mix : u64 -> u64 -> u64 :=
   )
 
 let word64 : u32 -> bytes -> u64 / fail bounds :=
-  | at d ->
-    u64.of_bytes_le [
-      d[at],
-      d[at + 1],
-      d[at + 2],
-      d[at + 3],
-      d[at + 4],
-      d[at + 5],
-      d[at + 6],
-      d[at + 7]
-    ]
+  | at d -> word32 at d + (word32 (at + 4) d << 32)
 
+// The lowest byte stands first.
 let word32 : u32 -> bytes -> u64 / fail bounds :=
-  | at d -> u64.of_bytes_le [d[at], d[at + 1], d[at + 2], d[at + 3], 0, 0, 0, 0]
+  | at d ->
+    u64 d[at] + (u64 d[at + 1] << 8) + (u64 d[at + 2] << 16) + (u64 d[at + 3] << 24)
 
 // One 16-byte step: a lane takes two words of the input.
 let lane : u64 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
