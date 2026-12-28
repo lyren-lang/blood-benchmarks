@@ -16,19 +16,18 @@ let entry : u64 -> u64 -> f64 / fail out_of_range :=
     1.0 / denominator
   )
 
-let row : ref (vector f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
-  | x i j sum when j < vector.len x -> row x i (j + 1) (sum + entry i (u64 j) * x[j])
+let row : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
+  | x i j sum when j < slice.len x -> row x i (j + 1) (sum + entry i (u64 j) * x[j])
   | _ _ _ sum -> sum
 
-let column :
-  ref (vector f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
-  | x i j sum when j < vector.len x -> column x i (j + 1) (sum + entry (u64 j) i * x[j])
+let column : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
+  | x i j sum when j < slice.len x -> column x i (j + 1) (sum + entry (u64 j) i * x[j])
   | _ _ _ sum -> sum
 
 let multiply :
-  ref (vector f64) -> mut (vector f64) -> bool -> u32 ->
+  ref (slice f64) -> mut (slice f64) -> bool -> u32 ->
     () / state, diverge, fail out_of_range :=
-  | x y transpose i when i < vector.len y -> (
+  | x y transpose i when i < slice.len y -> (
     y[i] := match transpose with
       | false -> row x (u64 i) 0 0.0
       | true  -> column x (u64 i) 0 0.0;
@@ -41,17 +40,17 @@ let power :
     () / state, diverge, fail out_of_range :=
   | _ _ _ 0 -> ()
   | u v tmp rounds -> (
-    multiply u   tmp false 0;
-    multiply tmp v   true  0;
-    multiply v   tmp false 0;
-    multiply tmp u   true  0;
+    multiply (vector.view u)   (mut tmp[0..vector.len tmp]) false 0;
+    multiply (vector.view tmp) (mut v[0..vector.len   v])   true  0;
+    multiply (vector.view v)   (mut tmp[0..vector.len tmp]) false 0;
+    multiply (vector.view tmp) (mut u[0..vector.len   u])   true  0;
     power u v tmp (rounds - 1)
   )
 
 let norm :
-  ref (vector f64) -> ref (vector f64) -> u32 -> f64 -> f64 ->
+  ref (slice f64) -> ref (slice f64) -> u32 -> f64 -> f64 ->
     f64 / diverge, fail bounds :=
-  | u v i vbv vv when i < vector.len v -> (
+  | u v i vbv vv when i < slice.len v -> (
     let vi := v[i];
     norm u v (i + 1) (vbv + u[i] * vi) (vv + vi * vi)
   )
@@ -71,5 +70,5 @@ let main :=
       vector.grow n (| _ -> 0.0) v;
       vector.grow n (| _ -> 0.0) tmp;
       power u v tmp 10;
-      emit "${nine (norm u v 0 0.0 0.0)}\n"
+      emit "${nine (norm (vector.view u) (vector.view v) 0 0.0 0.0)}\n"
     )
