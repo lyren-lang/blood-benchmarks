@@ -11,9 +11,17 @@ let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
     vector.grow words (| _ -> u64 0) a;
     vector.grow words (| _ -> u64 0) b;
     fill 0 bits (mut a[0..vector.len a]) (mut b[0..vector.len b]);
-    let c := mut (vector.empty_in memory ());
-    vector.append a[0..vector.len a] c;
-    and_with 0 (mut c[0..vector.len c]) b[0..vector.len b];
+    row a[0..vector.len a] b[0..vector.len b]
+  )
+
+let row :
+  ref (slice u64) -> ref (slice u64) ->
+    u64 / alloc, fail oom, fail bounds, state, diverge :=
+  | a b -> (
+    let memory := arena 2000000;
+    let c      := mut (vector.empty_in memory ());
+    vector.append a[0..slice.len a] c;
+    and_with 0 (mut c[0..vector.len c]) b;
     ones 0 0 c[0..vector.len c]
   )
 
