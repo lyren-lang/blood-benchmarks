@@ -27,13 +27,27 @@ let mix : u64 -> u64 -> u64 :=
     low product ^ low (product >> 64)
   )
 
+// One test covers all eight indexes, and the lowest byte stands first.
 let word64 : u32 -> bytes -> u64 / fail bounds :=
-  | at d -> word32 at d + (word32 (at + 4) d << 32)
+  | at d when at < slice.len d ∧ 7 < slice.len d - at -> (
+    let low := u32 d[at]
+      + (u32 d[at + 1] << 8)
+      + (u32 d[at + 2] << 16)
+      + (u32 d[at + 3] << 24);
+    let high := u32 d[at + 4]
+      + (u32 d[at + 5] << 8)
+      + (u32 d[at + 6] << 16)
+      + (u32 d[at + 7] << 24);
+    u64 low + (u64 high << 32)
+  )
+  | _ _ -> fail (bounds ())
 
-// The lowest byte stands first.
 let word32 : u32 -> bytes -> u64 / fail bounds :=
-  | at d ->
-    u64 d[at] + (u64 d[at + 1] << 8) + (u64 d[at + 2] << 16) + (u64 d[at + 3] << 24)
+  | at d when at < slice.len d ∧ 3 < slice.len d - at ->
+    u64 (
+      u32 d[at] + (u32 d[at + 1] << 8) + (u32 d[at + 2] << 16) + (u32 d[at + 3] << 24)
+    )
+  | _ _ -> fail (bounds ())
 
 // One 16-byte step: a lane takes two words of the input.
 let lane : u64 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
