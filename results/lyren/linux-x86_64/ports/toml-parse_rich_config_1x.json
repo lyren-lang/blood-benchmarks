@@ -1,7 +1,7 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1020-azure",
+  "release": "7.0.0-1018-aws",
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
@@ -11,7 +11,14 @@
       "next_coda": "166a9cde8c72b574b00be65d7c5fbdce1747de79b63d1781506003a935eaf1d3",
       "x64_linux": "e5ceeb4536a9c051161aa734868e03963e127c59f8b874efed17bbfe79558dc9"
     },
-    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "baseline_ports": "7faf27d9226192fd6b98f8a013b1890c09088374",
+    "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
+    "baseline_sha256": {
+      "lyr": "5ba6371fa322dda902dc08020aadac00c60060c8ded0382526e1c43594860877",
+      "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
+      "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
+    },
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
     "go": "go1.27.5"
@@ -20,8 +27,8 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "ddacafd37579db2b34eb6caf433b2f6c02971d41a6a873eac1cec2591f5cce0f",
-  "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
+  "driver_sha256": "6fe3279f88f34f77ecb5b54e50f478aa74a91dd136da518f1ee2cde4c3e16b15",
+  "clbg_driver_sha256": "6624cfab9411a1a78efdd55a36ad30e21b7e937251cfa7233c28f7b9c6c0e063",
   "suite": "toml",
   "program": "parse_rich_config_1x",
   "scope": "idiomatic-safe",
@@ -66,6 +73,16 @@
         "full"
       ]
     },
+    "lyren-baseline": {
+      "bytes": 97326,
+      "stripped_bytes": 97326,
+      "sha256": "857267e62df0308ef86007f85b90abdaa28d5fa3173a5aeac127e7e2aeb04966",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
     "rust": {
       "bytes": 723448,
       "stripped_bytes": 553856,
@@ -87,14 +104,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "7982d77a3647aaa33f022780bdab2beaf238e94918dd39b8da4703307904178c",
+      "sha256": "4e827be6d73b671f6b23f8af39de9ef7cc6f3ac0a409128bc9cd8b6478eaf5a6",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-28T06:51:29.496895+00:00",
+  "started": "2026-12-28T07:10:24.353692+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -102,28 +119,39 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 59.763549999999995,
-      "mad_ms": 0.5046749999999989,
-      "minimum_ms": 59.077081,
-      "maximum_ms": 65.199198
+      "median_ms": 51.384809000000004,
+      "mad_ms": 0.8386015000000029,
+      "minimum_ms": 50.473347,
+      "maximum_ms": 55.007726,
+      "instructions": 557805488
+    },
+    "lyren-baseline": {
+      "median_ms": 63.732886,
+      "mad_ms": 0.8402549999999991,
+      "minimum_ms": 61.62448,
+      "maximum_ms": 65.459148,
+      "instructions": 700176227
     },
     "rust": {
-      "median_ms": 100.20971349999999,
-      "mad_ms": 1.1572135000000046,
-      "minimum_ms": 97.726595,
-      "maximum_ms": 101.726325
+      "median_ms": 85.165498,
+      "mad_ms": 1.326998500000002,
+      "minimum_ms": 83.612688,
+      "maximum_ms": 88.871782,
+      "instructions": 539417768
     },
     "rust-owned": {
-      "median_ms": 126.466166,
-      "mad_ms": 0.983784,
-      "minimum_ms": 124.739741,
-      "maximum_ms": 144.971676
+      "median_ms": 103.3665,
+      "mad_ms": 0.5843125000000029,
+      "minimum_ms": 102.287325,
+      "maximum_ms": 107.667816,
+      "instructions": 783496747
     },
     "go": {
-      "median_ms": 343.378649,
-      "mad_ms": 1.4748375000000067,
-      "minimum_ms": 338.538779,
-      "maximum_ms": 376.6637
+      "median_ms": 275.29431850000003,
+      "mad_ms": 4.182671999999997,
+      "minimum_ms": 268.359927,
+      "maximum_ms": 282.696063,
+      "instructions": 3121442954
     }
   },
   "runs": 10

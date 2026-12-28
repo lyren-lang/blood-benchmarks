@@ -15,6 +15,44 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 
 Lyren at [`aa6578974`](https://github.com/ubugeeei-prod/lyren/commit/aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31) on the [CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of compile-time, smhasher3-hash, csv, bvr41 and float-url](harness/lyren_ports/), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Lyren and Blood follow their latest versions every day, and the receipts hold the exact ones. Raw samples: [`results/lyren/`](results/lyren/).
 
+Before ÷ now of Lyren, both measured in the same job and so on the same processor. Before is the compiler [`8cdedab86`](https://github.com/ubugeeei-prod/lyren/commit/8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d) with the ports of `7faf27d92` of this repository; now is the pinned compiler with the ports as they are, so a gain is that of both. Above 1.00×, now takes less time or retires fewer instructions. ≈ marks medians no further apart than their median absolute deviations together. – means not measured: the baseline does not build that port, or the runner counts no instructions.
+
+| Suite | Program | Linux x86-64: time | Linux x86-64: instructions | Linux x86-64: processor | macOS arm64: time | macOS arm64: instructions | macOS arm64: processor |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| clbg-kernels | binary-trees | ≈ 0.99× | 0.99× | Intel(R) Xeon(R) 6975P-C | ≈ 0.99× | – | Apple M1 (Virtual) |
+| clbg-kernels | fannkuch-redux | 1.02× | 1.01× | Intel(R) Xeon(R) 6975P-C | ≈ 0.95× | – | Apple M1 (Virtual) |
+| clbg-kernels | mandelbrot | 1.07× | 1.32× | Intel(R) Xeon(R) 6975P-C | ≈ 1.03× | – | Apple M1 (Virtual) |
+| clbg-kernels | spectral-norm | 2.11× | 1.82× | Intel(R) Xeon(R) 6975P-C | 1.71× | – | Apple M1 (Virtual) |
+| clbg-kernels | nbody | 1.29× | 1.26× | Intel(R) Xeon(R) 6975P-C | 1.40× | – | Apple M1 (Virtual) |
+| compile-time | heapsort | ≈ 1.03× | – | AMD EPYC 9V74 80-Core Processor | ≈ 1.08× | – | Apple M1 (Virtual) |
+| compile-time | mandelbrot | ≈ 0.99× | – | AMD EPYC 9V74 80-Core Processor | ≈ 0.97× | – | Apple M1 (Virtual) |
+| compile-time | nbody | 1.27× | – | AMD EPYC 9V74 80-Core Processor | 1.44× | – | Apple M1 (Virtual) |
+| compile-time | sieve | 1.26× | – | AMD EPYC 9V74 80-Core Processor | ≈ 1.10× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 16b | 1.95× | – | AMD EPYC 7763 64-Core Processor | 2.12× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 64b | 2.31× | – | AMD EPYC 7763 64-Core Processor | 2.28× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 256b | 2.54× | – | AMD EPYC 7763 64-Core Processor | 3.10× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 64mib | 2.62× | – | AMD EPYC 7763 64-Core Processor | 3.18× | – | Apple M1 (Virtual) |
+| csv | heavy_escapes | 1.39× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.07× | – | Apple M1 (Virtual) |
+| csv | mixed_quotes | 1.18× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.06× | – | Apple M1 (Virtual) |
+| csv | plain_ascii | 0.99× | – | AMD EPYC 7763 64-Core Processor | ≈ 0.98× | – | Apple M1 (Virtual) |
+| csv | unicode_utf8 | 1.12× | – | AMD EPYC 7763 64-Core Processor | ≈ 0.99× | – | Apple M1 (Virtual) |
+| csv | wide_50col | 1.04× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.01× | – | Apple M1 (Virtual) |
+| bvr41 | bitset_and | 1.20× | – | AMD EPYC 9V74 80-Core Processor | 1.21× | – | Apple M1 (Virtual) |
+| bvr41 | hashmap | 1.17× | – | AMD EPYC 9V74 80-Core Processor | ≈ 1.30× | – | Apple M1 (Virtual) |
+| bvr41 | heapsort | ≈ 1.01× | – | AMD EPYC 9V74 80-Core Processor | ≈ 0.88× | – | Apple M1 (Virtual) |
+| bvr41 | map_u64_lookup | 1.15× | – | AMD EPYC 9V74 80-Core Processor | ≈ 1.12× | – | Apple M1 (Virtual) |
+| bvr41 | str_split_lines | 3.33× | – | AMD EPYC 9V74 80-Core Processor | 1.24× | – | Apple M1 (Virtual) |
+| bvr41 | vec_index_write | 0.92× | – | AMD EPYC 9V74 80-Core Processor | ≈ 1.02× | – | Apple M1 (Virtual) |
+| bvr41 | vec_push_pop | 1.52× | – | AMD EPYC 9V74 80-Core Processor | 1.10× | – | Apple M1 (Virtual) |
+| bvr41 | vec_sum_i64 | 1.65× | – | AMD EPYC 9V74 80-Core Processor | 1.45× | – | Apple M1 (Virtual) |
+| float-url | float-parse | 1.13× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.06× | – | Apple M1 (Virtual) |
+| image | dec_photo_4k_png | 1.76× | 1.78× | Intel(R) Xeon(R) 6975P-C | 1.80× | – | Apple M1 (Virtual) |
+| image | dec_ui_4k_png | 1.88× | 1.94× | Intel(R) Xeon(R) 6975P-C | 1.66× | – | Apple M1 (Virtual) |
+| toml | parse_locks_batch_5x | 1.44× | 1.53× | Intel(R) Xeon(R) 6975P-C | 1.50× | – | Apple M1 (Virtual) |
+| toml | parse_manifests_batch_20x | 1.34× | 1.44× | Intel(R) Xeon(R) 6975P-C | 1.32× | – | Apple M1 (Virtual) |
+| toml | parse_rich_config_1x | 1.24× | 1.26× | Intel(R) Xeon(R) 6975P-C | 1.26× | – | Apple M1 (Virtual) |
+| toml | parse_zed_lock_10x | 1.41× | 1.51× | Intel(R) Xeon(R) 6975P-C | 1.49× | – | Apple M1 (Virtual) |
+
 Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
 ### Highlights
