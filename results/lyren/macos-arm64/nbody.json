@@ -5,12 +5,12 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "63b9ddd671d42d7476f2b7d64cde09f2c42dd6de64f5d9554053432ae7e921b0",
+    "lyren": "36ceab0d302064e8bf455f13c4c6b3dcbee186147002f8b8407852affdd11da4",
     "lyren_sha256": {
       "lyr": "12ea3ffbe357cb0a138d43d8cf0490b8354bf5267f40e4bfd7a5c01120e704e0",
-      "next_coda": "0aa721bd5a68a86709f82035a04798503458be9e5797ae0ff8130c7498c10e6f",
+      "next_coda": "05a3433746d0631dc706ee64f2f96d8bcaf1ae3cb47d015b570ed87a737fee69",
       "aarch64_macos": "2c4c446f1f57086aad8f8c3ef44c0b7b0e39006ce1edf189eb5fec1b3265b290",
-      "x64_linux": "b310cb7d88f5f95fba955b8bbaad47f25633513948b7bb5f2460e11e6b0168d0"
+      "x64_linux": "3004b214777e722259faa78fcdb5a92095e0e91c559ee49ca54f183a99f7d378"
     },
     "macos": "15.8.3",
     "cpu": "Apple M1 (Virtual)",
@@ -76,7 +76,7 @@
     "lyren": {
       "bytes": 50360,
       "stripped_bytes": 50376,
-      "sha256": "51767c1f3e6284ab8563a42bcb12e7e07732f5d8e4e50c26ab8a113d6e277aa6",
+      "sha256": "b45f10a2609363e8a7f544e8b25b0730ea8777195d3722e8364b426048eca3e4",
       "flags": [
         "build",
         "--dialect",
@@ -84,7 +84,7 @@
       ]
     }
   },
-  "started": "2026-12-28T05:52:06.616973+00:00",
+  "started": "2026-12-28T06:05:42.878605+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -92,24 +92,24 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 189.437417,
-      "mad_ms": 8.790063000000018,
-      "minimum_ms": 179.947792,
-      "maximum_ms": 221.933917,
+      "median_ms": 205.37172900000002,
+      "mad_ms": 8.519249999999985,
+      "minimum_ms": 180.843083,
+      "maximum_ms": 228.903792,
       "peak_rss_bytes": 1146880
     },
     "blood-0.0.25": {
-      "median_ms": 170.3720005,
-      "mad_ms": 7.756708500000016,
-      "minimum_ms": 162.383875,
-      "maximum_ms": 203.162333,
+      "median_ms": 207.4117085,
+      "mad_ms": 8.857020500000004,
+      "minimum_ms": 178.512708,
+      "maximum_ms": 244.723417,
       "peak_rss_bytes": 1376256
     },
     "lyren": {
-      "median_ms": 591.377521,
-      "mad_ms": 14.998980000000017,
-      "minimum_ms": 574.676166,
-      "maximum_ms": 748.9985,
+      "median_ms": 719.4726875,
+      "mad_ms": 55.97987500000005,
+      "minimum_ms": 639.005333,
+      "maximum_ms": 851.501833,
       "peak_rss_bytes": 1392640
     }
   },
