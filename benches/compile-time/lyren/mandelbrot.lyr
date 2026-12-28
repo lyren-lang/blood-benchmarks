@@ -1,3 +1,8 @@
+let env.core.effect.(diverge)
+let env.core.mem.(ref)
+let env.core.num.(f64, i64, u32, u64)
+let env.core.result.(err, ok)
+let env.core.text.(string)
 let env.std.host.(exit, failure, success, print)
 let env.std.num.f64
 

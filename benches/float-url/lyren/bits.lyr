@@ -1,5 +1,8 @@
 // The bits of each line of a file as float.lyr reads it, for check.py.
 let env.core.arith.(bits)
+let env.core.option.(none, some)
+let env.core.result.(err, ok)
+let env.core.text.(str, string)
 let env.std.fmt
 let env.std.fs
 let env.std.host.(argument, exit, failure, print, success)

@@ -5,6 +5,14 @@
 // An entry of a table has in its bits 0-3 the length of the code, 4-7 the number of
 // extra bits, 8-9 the kind and 16-31 a value. An entry of kind sub has the number of
 // bits of its second level and its place.
+let env.core.array.(array, slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, fail)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, mut)
+let env.core.num.(u8, u32)
+let env.core.result.(err, ok, result)
+let env.core.text.(bytes)
 let env.std.vec
 
 // The bits of the first level of the two codes.

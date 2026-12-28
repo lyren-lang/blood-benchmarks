@@ -1,4 +1,11 @@
 let env.cli.(size, emit)
+let env.core.array.(slice)
+let env.core.bool.(false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, out_of_range)
+let env.core.mem.(arena, mut, ref)
+let env.core.num.(i64, u32, u64)
+let env.core.option.(none, some)
 let env.std.host.(failure)
 let env.std.vec
 

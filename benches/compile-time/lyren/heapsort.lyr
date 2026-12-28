@@ -1,3 +1,11 @@
+let env.core.array.(slice)
+let env.core.bool.(false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds)
+let env.core.mem.(arena, mut, ref)
+let env.core.num.(u32, u64)
+let env.core.result.(err, ok)
+let env.core.text.(string)
 let env.std.host.(exit, failure, success, print)
 let env.std.vec
 

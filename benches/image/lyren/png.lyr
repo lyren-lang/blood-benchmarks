@@ -1,5 +1,14 @@
 // PNG of 8 bits a channel in RGB with alpha, which is what the corpus has: the chunks
 // with their CRC-32, the zlib stream with its Adler-32 and the five row filters.
+let env.core.arith.(mod)
+let env.core.array.(slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, mut)
+let env.core.num.(u8, u32)
+let env.core.result.(err, ok, result)
+let env.core.text.(bytes)
 let env.std.checksum.adler32
 let env.std.checksum.crc32
 let env.std.vec

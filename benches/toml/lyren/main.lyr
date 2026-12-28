@@ -1,5 +1,14 @@
 // The DOM parse tier of benches/toml: tomlbench parse|parse-batch FILE [ITERS], with
 // the walk and the output line of the Rust, Go and Blood drivers.
+let env.core.array.(array, slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(attempt, diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, arena, mut, ref)
+let env.core.num.(u8, u32, u64)
+let env.core.option.(none, some)
+let env.core.result.(err, ok)
+let env.core.text.(bytes, str, string)
 let env.std.fmt
 let env.std.fs
 let env.std.hash_map

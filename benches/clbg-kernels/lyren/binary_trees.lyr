@@ -1,4 +1,10 @@
 let env.cli.(size, emit)
+let env.core.effect.(diverge, fail)
+let env.core.failure.(oom)
+let env.core.mem.(alloc, ref)
+let env.core.num.(u32, u64)
+let env.core.option.(none, some)
+let env.core.text.(string)
 let env.std.host.(exit, failure, success)
 
 let tree := (

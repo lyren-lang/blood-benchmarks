@@ -1,7 +1,13 @@
 // The LZ4 Frame Format, with the settings of the reference program: independent
 // blocks of at most 4 MiB, the content size and a content checksum.
 let env.buffer.(add, low_byte, put)
+let env.core.array.(slice, vec)
+let env.core.bool.(false, true)
+let env.core.effect.(diverge, fail, state)
 let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, mut)
+let env.core.num.(u8, u32)
+let env.core.text.(bytes)
 let env.encoder
 let env.encoder.(job)
 let env.std.vec

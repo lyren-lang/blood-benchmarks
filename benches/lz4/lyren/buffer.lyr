@@ -1,5 +1,11 @@
 // Writing to a vec whose arena has no room left is a failure.
+let env.core.array.(vec)
+let env.core.effect.(fail, state)
 let env.core.failure.(oom)
+let env.core.mem.(alloc, mut)
+let env.core.num.(u8, u32)
+let env.core.result.(err, ok)
+let env.core.text.(bytes)
 let env.std.vec
 
 let {pub} put : u8 -> mut (vec u8) -> () / alloc, state, fail oom :=

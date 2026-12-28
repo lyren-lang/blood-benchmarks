@@ -1,3 +1,10 @@
+let env.core.array.(array)
+let env.core.effect.(diverge, state)
+let env.core.mem.(mut, ref)
+let env.core.num.(f64, i64, u32)
+let env.core.option.(option, some)
+let env.core.result.(err, ok)
+let env.core.text.(string)
 let env.std.host.(exit, failure, success, print)
 let env.std.math.(sqrt, truncate)
 let env.std.num.f64

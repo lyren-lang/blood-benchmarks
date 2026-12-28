@@ -1,3 +1,9 @@
+let env.core.arith.(rem)
+let env.core.array.(slice)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, arena, mut, ref)
+let env.core.num.(u32, u64)
 let env.std.vec
 
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=

@@ -1,5 +1,12 @@
 // The structure of TOML 1.0: keys, tables, arrays of tables, arrays and inline tables,
 // with the rules that say which of them may still grow.
+let env.core.array.(vec)
+let env.core.bool.(bool, decide_bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, mut)
+let env.core.num.(u8, u32, u64)
+let env.core.text.(bytes)
 let env.std.vec
 let env.dom
 let env.dom.(added, document, entered, found, linked, wrong, flaw)

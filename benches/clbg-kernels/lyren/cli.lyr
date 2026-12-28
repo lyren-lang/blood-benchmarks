@@ -1,3 +1,9 @@
+let env.core.effect.(diverge)
+let env.core.mem.(ref)
+let env.core.num.(u32, u64)
+let env.core.option.(none, option, some)
+let env.core.result.(err, ok)
+let env.core.text.(str, string)
 let env.std.host.(argument, exit, failure, success, print, print_error)
 let env.std.parse
 let env.std.parse.(outside)

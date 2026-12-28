@@ -1,3 +1,8 @@
+let env.core.array.(slice)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, arena, mut, ref)
+let env.core.num.(u32, u64)
 let env.mix.(mix)
 let env.std.vec
 

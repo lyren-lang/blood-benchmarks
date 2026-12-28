@@ -1,3 +1,8 @@
+let env.core.arith.(bits, div, mod)
+let env.core.effect.(fail)
+let env.core.failure.(out_of_range)
+let env.core.num.(f64, u32, u64, u128)
+let env.core.text.(string)
 let env.std.fmt.(zeros)
 
 // Scale the exact significand before rounding so that a product close to a

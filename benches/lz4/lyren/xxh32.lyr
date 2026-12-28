@@ -1,5 +1,9 @@
 // XXH32 with seed 0, the checksum of LZ4 frames.
+let env.core.array.(slice)
+let env.core.effect.(diverge, fail)
 let env.core.failure.(bounds)
+let env.core.num.(u32)
+let env.core.text.(bytes)
 let env.std.num.u32.(rotate_left)
 let env.words.(word32)
 

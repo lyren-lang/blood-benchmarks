@@ -1,6 +1,13 @@
 // The document that the parser builds: a row of nodes, a pool of bytes that starts with
 // the text and has the unescaped strings behind it, and an index of the keys of the
 // large tables. A table keeps its entries in the order of the text, as pkg/toml does.
+let env.core.array.(vec)
+let env.core.bool.(bool, decide_bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, mut, ref)
+let env.core.num.(u8, u32, u64)
+let env.core.option.(none, some)
 let env.std.hash
 let env.std.hash_map
 let env.std.hash_map.(hash_map)

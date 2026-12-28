@@ -1,3 +1,12 @@
+let env.core.array.(slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, arena, mut, provider, ref)
+let env.core.num.(u8, u32, u64)
+let env.core.option.(none, option, some)
+let env.core.result.(err, ok, result)
+let env.core.text.(bytes, str, string)
 let env.std.cmp.(equal, greater, less, ordering)
 let env.std.fs
 let env.std.host.(

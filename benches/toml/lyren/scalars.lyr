@@ -1,6 +1,14 @@
 // The values of TOML 1.0 that stand without quotes: booleans, integers, floating
 // numbers and the four kinds of dates and times.
 let env.core.arith.(bits, div, mod)
+let env.core.array.(slice, vec)
+let env.core.bool.(bool, decide_bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(oom)
+let env.core.mem.(alloc, arena, mut)
+let env.core.num.(u8, u32, u64)
+let env.core.result.(err, ok)
+let env.core.text.(bytes, str)
 let env.std.num.f64
 let env.std.text
 let env.std.vec

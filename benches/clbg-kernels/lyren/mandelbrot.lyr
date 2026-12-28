@@ -1,4 +1,11 @@
 let env.cli.(size, emit)
+let env.core.array.(vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, state)
+let env.core.mem.(alloc, arena, mut)
+let env.core.num.(f64, i64, u8, u32)
+let env.core.option.(none, some)
+let env.core.result.(err, ok)
 let env.std.host.(exit, failure, success, write_output)
 let env.std.num.f64
 

@@ -1,3 +1,9 @@
+let env.core.array.(slice)
+let env.core.bool.(false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, oom, out_of_range)
+let env.core.mem.(alloc, arena, mut, ref)
+let env.core.num.(i64, u32, u64)
 let env.std.vec
 
 let {pub} run :

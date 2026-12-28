@@ -2,7 +2,15 @@
 // standard library and walks all of it. The counters are those of the references.
 // Arguments are a mode, a file and the number of passes.
 let env.core.arith.(bits)
-let env.core.failure.(oom)
+let env.core.array.(array, slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(attempt, diverge, fail, state)
+let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, arena, mut, ref)
+let env.core.num.(u8, u32, u64)
+let env.core.option.(some)
+let env.core.result.(err, ok)
+let env.core.text.(bytes, str, string)
 let env.std.encoding.json
 let env.std.encoding.json.(flag, items, json, members, null, number, text, whole)
 let env.std.fmt

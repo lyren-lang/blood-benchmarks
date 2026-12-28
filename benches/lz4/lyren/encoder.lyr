@@ -2,7 +2,13 @@
 // output has the same bytes.
 let env.buffer.(add, low_byte, put)
 let env.core.arith.(div)
+let env.core.array.(slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, fail, state)
 let env.core.failure.(bounds, oom)
+let env.core.mem.(alloc, mut, ref)
+let env.core.num.(u8, u32, u64)
+let env.core.text.(bytes)
 let env.std.num.u64.(trailing_zeros)
 let env.std.vec
 let env.words.(word32, word64)

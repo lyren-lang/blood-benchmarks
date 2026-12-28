@@ -1,5 +1,13 @@
 // The decompression modes of the reference program and its check of linked frames.
 // Arguments are MODE ITERS DUMP FILE..., as it takes them.
+let env.core.array.(slice, vec)
+let env.core.bool.(bool, decide_bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.mem.(alloc, arena, mut, ref)
+let env.core.num.(u8, u32, u64)
+let env.core.option.(some)
+let env.core.result.(err, ok, result)
+let env.core.text.(bytes, str, string)
 let env.decoder
 let env.files.(count, largest, line, read_all, stop, total)
 let env.core.failure.(bounds, oom)

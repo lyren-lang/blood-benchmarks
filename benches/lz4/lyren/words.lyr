@@ -1,5 +1,9 @@
 // Little-endian words of a slice, which one test covers.
+let env.core.array.(slice)
+let env.core.effect.(fail)
 let env.core.failure.(bounds)
+let env.core.num.(u32, u64)
+let env.core.text.(bytes)
 
 let {pub} word32 : bytes -> u32 -> u32 / fail bounds :=
   | d at when at < slice.len d ∧ 3 < slice.len d - at ->

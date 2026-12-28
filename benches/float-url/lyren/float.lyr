@@ -1,4 +1,11 @@
 let env.core.arith.(bits, div, mod)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge)
+let env.core.mem.(ref)
+let env.core.num.(u8, u32, u64)
+let env.core.option.(none, option, some)
+let env.core.result.(err, ok)
+let env.core.text.(str, string)
 let env.std.fmt
 let env.std.fs
 let env.std.host.(
