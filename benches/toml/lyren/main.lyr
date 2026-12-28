@@ -101,6 +101,12 @@ let summed :
     () / state, fail bounds, diverge :=
   | nodes pool root sums -> walked (vector.view nodes) (vector.view pool) root 0 sums
 
+let seeded : bytes -> mut (vector u8) -> () / alloc, state :=
+  | data pool -> (
+    let _ := vector.append data pool;
+    ()
+  )
+
 // Parse one text into a document of its own, add up what it holds and let it go.
 let one :
   bytes -> mut (array u64 13) ->
@@ -116,6 +122,8 @@ let one :
           names := hash_map.empty_in desk
         )
       );
+      // Plain keys and strings are taken from this copy of the text.
+      seeded data doc.pool;
       let root := dom.added dom.table dom.headed 0 doc;
       parser.lines data 0 root doc;
       summed doc.nodes doc.pool root sums

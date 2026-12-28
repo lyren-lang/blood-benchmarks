@@ -6,17 +6,10 @@ let env.dom.(added, document, entered, found, linked, wrong, flaw)
 let env.scalars
 let env.scalars.(scalar)
 let env.strings
-let env.strings.(peek)
+let env.strings.(peek, span)
 
 // Arrays and inline tables lie in one another at most this deep.
 let deepest : u32 := 128
-
-// A key in the pool: where it starts, its length and the index behind it.
-let name := (
-  start  : u32,
-  length : u32,
-  end    : u32,
-)
 
 // A letter, a digit, a minus or a low line.
 let is_bare : u32 -> bool :=
@@ -35,32 +28,24 @@ let bare_end : bytes -> u32 -> u32 / diverge :=
   )
   | _ i -> i
 
-// One part of a key, whose bytes go behind those of the pool.
-let key : bytes -> u32 -> mut (document) -> name / alloc, state, fail flaw, diverge :=
+// One part of a key. A bare one stands in the pool as it stands in the text.
+let key : bytes -> u32 -> mut (document) -> span / alloc, state, fail flaw, diverge :=
   | data i doc when i < 4294967000 -> (
-    let start := vector.len doc.pool;
-    let c     := peek data i;
-    let end   := match 0 with
-      | _ when c = 34 -> strings.basic   data (i + 1) (i + 1) doc.pool
-      | _ when c = 39 -> strings.literal data (i + 1) (i + 1) doc.pool
-      | _             -> bare data i (bare_end data i) doc.pool;
+    let c := peek data i;
     match 0 with
-      | _ when start ≤ vector.len doc.pool ->
-        name (start := start, length := vector.len doc.pool - start, end := end)
-      | _                                  -> wrong i
+      | _ when c = 34 -> strings.basic data (i + 1) doc.pool
+      | _ when c = 39 -> strings.literal data (i + 1)
+      | _             -> bare i (bare_end data i)
   )
   | _ i _ -> wrong i
 
-let bare : bytes -> u32 -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw :=
-  | data a b out when a < b ∧ b ≤ slice.len data -> (
-    let _ := vector.append data[a..b] out;
-    b
-  )
-  | _ a _ _ -> wrong a
+let bare : u32 -> u32 -> span / fail flaw :=
+  | a b when a < b -> span (start := a, length := b - a, end := b)
+  | a _            -> wrong a
 
 // The table below a table that a part of a header names: made if it is not there.
 let below :
-  u32 -> name -> mut (document) ->
+  u32 -> span -> mut (document) ->
     u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
   | parent part doc -> (
     let here := found parent part.start part.length doc;
@@ -71,7 +56,6 @@ let below :
         made
       )
       | _ -> (
-        vector.truncate part.start doc.pool;
         let kind := doc.nodes[here].kind;
         let made := doc.nodes[here].made;
         let last := doc.nodes[here].last;
@@ -84,7 +68,7 @@ let below :
 
 // The table that a header [..] opens, under its last part.
 let opened :
-  u32 -> name -> mut (document) ->
+  u32 -> span -> mut (document) ->
     u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
   | parent part doc -> (
     let here := found parent part.start part.length doc;
@@ -95,7 +79,6 @@ let opened :
         made
       )
       | _ -> (
-        vector.truncate part.start doc.pool;
         let kind := doc.nodes[here].kind;
         let made := doc.nodes[here].made;
         match 0 with
@@ -109,7 +92,7 @@ let opened :
 
 // A new element of the array of tables that a header [[..]] names.
 let grown :
-  u32 -> name -> mut (document) ->
+  u32 -> span -> mut (document) ->
     u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
   | parent part doc -> (
     let here := found parent part.start part.length doc;
@@ -120,7 +103,6 @@ let grown :
         made
       )
       | _ -> (
-        vector.truncate part.start doc.pool;
         let kind := doc.nodes[here].kind;
         let made := doc.nodes[here].made;
         match 0 with
@@ -179,7 +161,7 @@ let header :
 
 // The table that a dotted part of a key names inside of a table.
 let inside :
-  u32 -> name -> mut (document) ->
+  u32 -> span -> mut (document) ->
     u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
   | parent part doc -> (
     let here := found parent part.start part.length doc;
@@ -190,7 +172,6 @@ let inside :
         made
       )
       | _ -> (
-        vector.truncate part.start doc.pool;
         let kind := doc.nodes[here].kind;
         let made := doc.nodes[here].made;
         match 0 with
@@ -258,26 +239,32 @@ let quoted :
   bytes -> u32 -> u32 -> mut (document) ->
     (u32, u32) / alloc, state, fail flaw, diverge :=
   | data i quote doc when i < 4294967000 -> (
-    let start  := vector.len doc.pool;
     let second := peek data (i + 1);
     let third  := peek data (i + 2);
     let many   := decide_bool ((second = quote) ∧ (third = quote));
-    let end    := match many with
-      | true  -> (
-        let from := strings.skipped data (i + 3);
-        strings.long data quote from from doc.pool
-      )
+    let said   := match many with
+      | true  -> long_text data i quote doc.pool
       | false -> (
         match 0 with
-          | _ when quote = 34 -> strings.basic   data (i + 1) (i + 1) doc.pool
-          | _                 -> strings.literal data (i + 1) (i + 1) doc.pool
+          | _ when quote = 34 -> strings.basic data (i + 1) doc.pool
+          | _                 -> strings.literal data (i + 1)
       );
+    let packed := (u64 said.start << 32) | u64 said.length;
+    (added dom.text 0 packed doc, said.end)
+  )
+  | _ i _ _ -> wrong i
+
+// A string in three quotes, whose bytes always go to the end of the pool.
+let long_text :
+  bytes -> u32 -> u32 -> mut (vector u8) -> span / alloc, state, fail flaw, diverge :=
+  | data i quote pool when i < 4294967000 -> (
+    let start := vector.len pool;
+    let from  := strings.skipped data (i + 3);
+    let end   := strings.long data quote from from pool;
     match 0 with
-      | _ when start ≤ vector.len doc.pool -> (
-        let size := vector.len doc.pool - start;
-        (added dom.text 0 ((u64 start << 32) | u64 size) doc, end)
-      )
-      | _                                  -> wrong i
+      | _ when start ≤ vector.len pool ->
+        span (start := start, length := vector.len pool - start, end := end)
+      | _                              -> wrong i
   )
   | _ i _ _ -> wrong i
 
