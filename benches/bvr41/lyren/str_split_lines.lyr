@@ -1,0 +1,47 @@
+let env.std.text
+let env.std.vector
+
+let {pub} run :
+  u32 -> u64 / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  | n -> (
+    let memory := arena 100000000;
+    let bytes  := mut (vector.empty_in memory ());
+    generate 0 n 12345 0 bytes;
+    match str.from_utf8 bytes[0..vector.len bytes] with
+      | ok text -> (
+        let lens  := mut (vector.empty_in memory ());
+        let count := lengths text lens;
+        fold_all 0 count lens[0..vector.len lens]
+      )
+      | err _   -> 0
+  )
+
+let lengths : str -> mut (vector u64) -> u64 / alloc, fail oom, state, diverge :=
+  | text lens -> text.lines (
+    | (count : u64) (line : str) -> (
+      vector.push (u64 (str.len line)) lens;
+      count + 1
+    )
+  ) 0 text
+
+let generate :
+  u32 -> u32 -> u64 -> u64 -> mut (vector u8) ->
+    () / alloc, fail oom, fail out_of_range, state, diverge :=
+  | i n x line bytes when i < n -> (
+    let y := x * 6364136223846793005 + 1442695040888963407;
+    match line with
+      | 0 -> (
+        vector.push 10 bytes;
+        generate (i + 1) n y (20 + (y >> 58)) bytes
+      )
+      | _ -> (
+        vector.push (u8 (97 + (y >> 60))) bytes;
+        generate (i + 1) n y (line - 1) bytes
+      )
+  )
+  | _ _ _ _ _ -> ()
+
+let fold_all : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i acc lens when i < slice.len lens ->
+    fold_all (i + 1) ((acc ^ lens[i]) * 0x100000001b3) lens
+  | _ acc _ -> acc
