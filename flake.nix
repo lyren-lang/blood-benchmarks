@@ -100,6 +100,7 @@
           ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
             set -eu
             export LYREN_REVISION=${rev}
+            export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
             export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.cargo pkgs.go pkgs.b3sum ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
               pkgs.clang
               pkgs.coreutils

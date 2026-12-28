@@ -378,8 +378,10 @@ def main():
     # The inputs of csv are large and generated, so they stay outside of the repository.
     with tempfile.TemporaryDirectory(prefix="lyren-ports-") as root:
         work = Path(root).resolve()
+        # The Python of Nix finds no certificates on macOS by itself.
+        kept = {key: os.environ[key] for key in ("SSL_CERT_FILE",) if key in os.environ}
         os.environ.clear()
-        os.environ.update(LYREN_REVISION=revision, PATH=path, HOME=str(work),
+        os.environ.update(kept, LYREN_REVISION=revision, PATH=path, HOME=str(work),
                           TMPDIR=str(work), LC_ALL="C", BLOOD_CPU=clbg.CPU, BLOOD_JOBS="3")
         context = dict(
             system=platform.system(), machine=platform.machine(), release=platform.release(),
