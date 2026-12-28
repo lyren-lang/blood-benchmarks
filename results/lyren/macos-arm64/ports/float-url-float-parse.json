@@ -5,10 +5,10 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "6eff551b0596352d0974af8782042642f7f3b46f3b1a4711d349b2a0739029dc",
+    "lyren": "a97dfae82e2049c9cfdca2d7bb370d7acfb8ec31d0ba7d06e802439855ab6697",
     "lyren_sha256": {
-      "lyr": "12ea3ffbe357cb0a138d43d8cf0490b8354bf5267f40e4bfd7a5c01120e704e0",
-      "next_coda": "03b343d629e181ed13e830458e323f5a9d4f4716df3711818b012fb251a48a81",
+      "lyr": "f6b815c6c81baad56c87d08a807480afa36e6d6f94b9060cac36ec23b4f0b503",
+      "next_coda": "63e3769c2140ec485e391863f9a949d5da89aec462a8e192578aa3547f177161",
       "aarch64_macos": "8e0485fe317d7337504bc3a87bc83ba9163c63dde5c5d308fdaf3051abdd53ab",
       "x64_linux": "26d4249965848da93a455bab04d1ba1d1a0438662ac2efd479140c2da69cab9c"
     },
@@ -51,7 +51,7 @@
     "lyren": {
       "bytes": 100040,
       "stripped_bytes": 100072,
-      "sha256": "1b4a9794170961b25cebf00c766d61c04b61bd701ec1ebf6b5d76a25e8f97549",
+      "sha256": "124805b76af6573ab5050e9d103db7aa94ad7bf5fea7d1e60bd2e3e54f28bf08",
       "flags": [
         "build",
         "--dialect",
@@ -79,7 +79,7 @@
       ]
     }
   },
-  "started": "2026-12-28T06:18:16.189386+00:00",
+  "started": "2026-12-28T06:24:36.257100+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -87,24 +87,24 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 192.344083,
-      "mad_ms": 20.049999999999997,
-      "minimum_ms": 162.585041,
-      "maximum_ms": 223.241208,
+      "median_ms": 169.374625,
+      "mad_ms": 18.81064599999999,
+      "minimum_ms": 148.586167,
+      "maximum_ms": 202.36025,
       "peak_rss_bytes": 34160640
     },
     "blood-0.0.25": {
-      "median_ms": 40.1804375,
-      "mad_ms": 2.8519169999999967,
-      "minimum_ms": 36.461,
-      "maximum_ms": 70.145875,
+      "median_ms": 44.24325,
+      "mad_ms": 4.299666500000001,
+      "minimum_ms": 38.463667,
+      "maximum_ms": 55.224709,
       "peak_rss_bytes": 34177024
     },
     "cpp": {
-      "median_ms": 66.86043749999999,
-      "mad_ms": 9.532396000000002,
-      "minimum_ms": 50.6945,
-      "maximum_ms": 81.700542,
+      "median_ms": 62.413208,
+      "mad_ms": 6.426646500000004,
+      "minimum_ms": 52.112875,
+      "maximum_ms": 74.55575,
       "peak_rss_bytes": 33914880
     }
   },

@@ -1,17 +1,17 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1020-azure",
+  "release": "7.0.0-1018-aws",
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "6eff551b0596352d0974af8782042642f7f3b46f3b1a4711d349b2a0739029dc",
+    "lyren": "a97dfae82e2049c9cfdca2d7bb370d7acfb8ec31d0ba7d06e802439855ab6697",
     "lyren_sha256": {
-      "lyr": "417f792fb17cafdd758e88a1e90bd9d31dc2394633cf4754ec4912973af1a116",
-      "next_coda": "d6899c1c2a89310f057c1da103d551cd6b069ac628d2170af461ad83d312f94f",
+      "lyr": "0762f898c3089bdf01bd86fe642341592947f511516550dae2e7379b8cafc762",
+      "next_coda": "697624ec8eeedb8cd43f3500ce07e700d13c19d3da350a9a5f06eec5c26d5ef9",
       "x64_linux": "4eb7ba0c579a03c944571cd5f8de9653fa7e985300cf009cfc5fce70cb4098c7"
     },
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
     "go": "go1.27.5"
@@ -57,9 +57,9 @@
   "stdout_bytes": 221,
   "programs": {
     "lyren": {
-      "bytes": 97134,
-      "stripped_bytes": 97134,
-      "sha256": "c39dcc7d089e506dc28ef8f4e6dea8888c82260b363d2de41c8a1d0731c5db80",
+      "bytes": 96942,
+      "stripped_bytes": 96942,
+      "sha256": "dfbf7749e0dd199787723f5862b2961d4b22875e9a6aa987e66c3d627a23b8a7",
       "flags": [
         "build",
         "--dialect",
@@ -69,7 +69,7 @@
     "rust": {
       "bytes": 723448,
       "stripped_bytes": 553856,
-      "sha256": "7d0f7e01d2ad2e9875a580b385e86708d44d11c7a6699af1334042c247a4fbb8",
+      "sha256": "bce778b08661ecabc6c769b76db238004afd9441a7d4eb5efadac32d263dc055",
       "flags": [
         "-C",
         "target-cpu=x86-64-v3"
@@ -78,7 +78,7 @@
     "rust-owned": {
       "bytes": 798328,
       "stripped_bytes": 615296,
-      "sha256": "1b72aaace546942c8cc283468808af601d0804449e2e9688840c9cafb7f867e3",
+      "sha256": "22b61a6c59b5e219e4e0b46cc9165a8efba8c58d4b51c7d0ccf437cb2a9cebff",
       "flags": [
         "-C",
         "target-cpu=x86-64-v3"
@@ -87,14 +87,14 @@
     "go": {
       "bytes": 3204345,
       "stripped_bytes": 2106104,
-      "sha256": "6dd71be846186bb02c1990360469512db003b633518e4d7effe89bfdce7fbae2",
+      "sha256": "2dfe5a552c66615308578771d7fb8e81b955ca318cb9a1ec8451b7a9c4fe12c6",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-28T06:15:32.548489+00:00",
+  "started": "2026-12-28T06:21:52.288181+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -102,28 +102,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 44.5837505,
-      "mad_ms": 0.48021500000000117,
-      "minimum_ms": 42.658501,
-      "maximum_ms": 45.435556
+      "median_ms": 53.5944035,
+      "mad_ms": 0.33813400000000016,
+      "minimum_ms": 51.841089,
+      "maximum_ms": 55.009857
     },
     "rust": {
-      "median_ms": 98.7391505,
-      "mad_ms": 1.0255170000000007,
-      "minimum_ms": 96.881238,
-      "maximum_ms": 100.945319
+      "median_ms": 89.9140195,
+      "mad_ms": 0.7198330000000013,
+      "minimum_ms": 88.271119,
+      "maximum_ms": 92.287514
     },
     "rust-owned": {
-      "median_ms": 124.32421400000001,
-      "mad_ms": 1.0200644999999966,
-      "minimum_ms": 121.774302,
-      "maximum_ms": 128.649234
+      "median_ms": 113.0968205,
+      "mad_ms": 0.9514134999999868,
+      "minimum_ms": 110.792899,
+      "maximum_ms": 115.423326
     },
     "go": {
-      "median_ms": 290.10931,
-      "mad_ms": 4.409069499999987,
-      "minimum_ms": 278.53735,
-      "maximum_ms": 298.063683
+      "median_ms": 289.08867799999996,
+      "mad_ms": 2.147201000000024,
+      "minimum_ms": 286.515685,
+      "maximum_ms": 295.936872
     }
   },
   "runs": 10
