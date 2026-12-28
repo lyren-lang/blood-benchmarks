@@ -1,0 +1,176 @@
+// The document that the parser builds: a row of nodes, the bytes of their keys and
+// strings behind each other, and an index of the keys of all tables. A table keeps its
+// entries in the order of the text, as pkg/toml does.
+let env.std.hash
+let env.std.hash_map
+let env.std.hash_map.(hash_map)
+let env.std.vector
+
+// The kinds of a node.
+let {pub} table : u32 := 0
+
+let {pub} array_of : u32 := 1
+
+let {pub} text : u32 := 2
+
+let {pub} integer : u32 := 3
+
+let {pub} float : u32 := 4
+
+let {pub} boolean : u32 := 5
+
+let {pub} datetime : u32 := 6
+
+// How a table or an array came to be, which decides what may still change it.
+// A table that only a header of a table below it made.
+let {pub} implied : u32 := 0
+
+// A table of its own header, or an element of an array of tables.
+let {pub} headed : u32 := 1
+
+// A table that a dotted key made.
+let {pub} dotted : u32 := 2
+
+// An inline table or a written array, which nothing may extend.
+let {pub} closed : u32 := 3
+
+// The array of tables that headers [[...]] fill.
+let {pub} grown : u32 := 4
+
+let {pub} absent : u32 := 4294967295
+
+let {pub} node := (
+  kind  : u32,
+  made  : u32,
+  key   : u32,
+  size  : u32,
+  first : u32,
+  last  : u32,
+  next  : u32,
+  chain : u32,
+  up    : u32,
+  value : u64,
+)
+
+let {pub} document := (
+  nodes : vector node,
+  pool  : vector u8,
+  names : hash_map u64 u32,
+)
+
+// Why a text is not TOML: the byte at which it stops to be.
+let {pub} flaw := (place : u32,)
+
+let {pub} wrong : u32 -> a / fail flaw :=
+  | place -> fail (flaw (place := place,))
+
+let {pub} put : u8 -> mut (vector u8) -> () / alloc, state :=
+  | byte pool -> (
+    let _ := vector.push byte pool;
+    ()
+  )
+
+// A new node without a place in a table.
+let {pub} added : u32 -> u32 -> u64 -> mut (document) -> u32 / alloc, state :=
+  | kind made value doc -> (
+    let index := vector.len doc.nodes;
+    let _     := vector.push (
+      node (
+        kind  := kind,
+        made  := made,
+        key   := 0,
+        size  := 0,
+        first := absent,
+        last  := absent,
+        next  := absent,
+        chain := absent,
+        up    := absent,
+        value := value
+      )
+    ) doc.nodes;
+    index
+  )
+
+// The node becomes the last child of the parent.
+let {pub} linked : u32 -> u32 -> mut (document) -> () / state, fail bounds :=
+  | parent child doc -> (
+    let tail := doc.nodes[parent].last;
+    match 0 with
+      | _ when tail = absent -> (
+        doc.nodes[parent].first := child;
+        doc.nodes[parent].last := child;
+      )
+      | _ -> (
+        doc.nodes[tail].next := child;
+        doc.nodes[parent].last := child;
+      )
+  )
+
+let mixed : u32 -> u64 -> u64 :=
+  | parent h -> (h ^ u64 parent) * 0x9e3779b97f4a7c15
+
+let folded : ref (vector u8) -> u32 -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | pool i stop h when i < stop ->
+    folded pool (i + 1) stop ((h ^ u64 pool[i]) * 0x100000001b3)
+  | _ _ _ h -> h
+
+let hashed : u32 -> u32 -> u32 -> ref (document) -> u64 / fail bounds, diverge :=
+  | parent start length doc ->
+    mixed parent (folded doc.pool start (start + length) 0xcbf29ce484222325)
+
+let same_bytes : ref (vector u8) -> u32 -> u32 -> u32 -> bool / fail bounds, diverge :=
+  | pool a b n when 0 < n ∧ a < vector.len pool ∧ b < vector.len pool -> (
+    match 0 with
+      | _ when pool[a] = pool[b] -> same_bytes pool (a + 1) (b + 1) (n - 1)
+      | _                        -> false
+  )
+  | _ _ _ n -> decide_bool (n = 0)
+
+let itself : ref u64 -> u64 :=
+  | x -> x + 0
+
+let equal : ref u64 -> ref u64 -> bool :=
+  | x y -> decide_bool (x = y)
+
+// The first node of the chain of those that share a hash.
+let head : u64 -> ref (hash_map u64 u32) -> u32 / diverge :=
+  | h names -> (
+    match hash_map.get itself equal h names with
+      | some at_node -> at_node + 0
+      | none         -> absent
+  )
+
+let among : u32 -> u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, diverge :=
+  | child parent start length doc when child < vector.len doc.nodes -> (
+    let size := doc.nodes[child].size;
+    let key  := doc.nodes[child].key;
+    let up   := doc.nodes[child].up;
+    let same := match 0 with
+      | _ when (up = parent) ∧ (size = length) -> same_bytes doc.pool key start length
+      | _                                      -> false;
+    match same with
+      | true  -> child
+      | false -> among doc.nodes[child].chain parent start length doc
+  )
+  | _ _ _ _ _ -> absent
+
+// The entry of a table whose key is these bytes of the pool, or absent.
+let {pub} found : u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, diverge :=
+  | parent start length doc -> (
+    let h := hashed parent start length doc;
+    among (head h doc.names) parent start length doc
+  )
+
+// The node becomes the entry of the table under the key.
+let {pub} entered :
+  u32 -> u32 -> u32 -> u32 -> mut (document) ->
+    () / alloc, fail oom, state, fail bounds, diverge :=
+  | parent start length child doc -> (
+    let h := hashed parent start length doc;
+    doc.nodes[child].key := start;
+    doc.nodes[child].size := length;
+    doc.nodes[child].up := parent;
+    doc.nodes[child].chain := head h doc.names;
+    let _ := hash_map.insert itself equal h child doc.names;
+    linked parent child doc
+  )

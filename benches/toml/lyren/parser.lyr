@@ -1,0 +1,348 @@
+// The structure of TOML 1.0: keys, tables, arrays of tables, arrays and inline tables,
+// with the rules that say which of them may still grow.
+let env.std.vector
+let env.dom
+let env.dom.(added, document, entered, found, linked, wrong, flaw)
+let env.scalars
+let env.scalars.(scalar)
+let env.strings
+let env.strings.(peek)
+
+// Arrays and inline tables lie in one another at most this deep.
+let deepest : u32 := 128
+
+// A key in the pool: where it starts, its length and the index behind it.
+let name := (
+  start  : u32,
+  length : u32,
+  end    : u32,
+)
+
+// A letter, a digit, a minus or a low line.
+let is_bare : u32 -> bool :=
+  | c when 48 ≤ c ∧ c ≤ 57  -> true
+  | c when 65 ≤ c ∧ c ≤ 90  -> true
+  | c when 97 ≤ c ∧ c ≤ 122 -> true
+  | 45 -> true
+  | 95 -> true
+  | _  -> false
+
+let bare_end : bytes -> u32 -> u32 / diverge :=
+  | data i when i < 4294967295 -> (
+    match 0 with
+      | _ when is_bare (peek data i) -> bare_end data (i + 1)
+      | _                            -> i
+  )
+  | _ i -> i
+
+// One part of a key, whose bytes go behind those of the pool.
+let key : bytes -> u32 -> mut (document) -> name / alloc, state, fail flaw, diverge :=
+  | data i doc when i < 4294967000 -> (
+    let start := vector.len doc.pool;
+    let c     := peek data i;
+    let end   := match 0 with
+      | _ when c = 34 -> strings.basic   data (i + 1) (i + 1) doc.pool
+      | _ when c = 39 -> strings.literal data (i + 1) (i + 1) doc.pool
+      | _             -> bare data i (bare_end data i) doc.pool;
+    match 0 with
+      | _ when start ≤ vector.len doc.pool ->
+        name (start := start, length := vector.len doc.pool - start, end := end)
+      | _                                  -> wrong i
+  )
+  | _ i _ -> wrong i
+
+let bare : bytes -> u32 -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw :=
+  | data a b out when a < b ∧ b ≤ slice.len data -> (
+    let _ := vector.append data[a..b] out;
+    b
+  )
+  | _ a _ _ -> wrong a
+
+// The table below a table that a part of a header names: made if it is not there.
+let below :
+  u32 -> name -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | parent part doc -> (
+    let here := found parent part.start part.length doc;
+    match 0 with
+      | _ when here = dom.absent -> (
+        let made := added dom.table dom.implied 0 doc;
+        entered parent part.start part.length made doc;
+        made
+      )
+      | _ -> (
+        vector.truncate part.start doc.pool;
+        let kind := doc.nodes[here].kind;
+        let made := doc.nodes[here].made;
+        let last := doc.nodes[here].last;
+        match 0 with
+          | _ when (kind = dom.table) ∧ 0 < (made ^ dom.closed) -> here
+          | _ when (kind = dom.array_of) ∧ (made = dom.grown)   -> last
+          | _                                                   -> wrong part.end
+      )
+  )
+
+// The table that a header [..] opens, under its last part.
+let opened :
+  u32 -> name -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | parent part doc -> (
+    let here := found parent part.start part.length doc;
+    match 0 with
+      | _ when here = dom.absent -> (
+        let made := added dom.table dom.headed 0 doc;
+        entered parent part.start part.length made doc;
+        made
+      )
+      | _ -> (
+        vector.truncate part.start doc.pool;
+        let kind := doc.nodes[here].kind;
+        let made := doc.nodes[here].made;
+        match 0 with
+          | _ when (kind = dom.table) ∧ (made = dom.implied) -> (
+            doc.nodes[here].made := dom.headed;
+            here
+          )
+          | _                                                -> wrong part.end
+      )
+  )
+
+// A new element of the array of tables that a header [[..]] names.
+let grown :
+  u32 -> name -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | parent part doc -> (
+    let here := found parent part.start part.length doc;
+    let list := match 0 with
+      | _ when here = dom.absent -> (
+        let made := added dom.array_of dom.grown 0 doc;
+        entered parent part.start part.length made doc;
+        made
+      )
+      | _ -> (
+        vector.truncate part.start doc.pool;
+        let kind := doc.nodes[here].kind;
+        let made := doc.nodes[here].made;
+        match 0 with
+          | _ when (kind = dom.array_of) ∧ (made = dom.grown) -> here
+          | _                                                 -> wrong part.end
+      );
+    let element := added dom.table dom.headed 0 doc;
+    linked list element doc;
+    element
+  )
+
+// The parts of a header from the root, and then what the last one opens. The answer
+// is the table and the index behind the key.
+let header_path :
+  bytes -> u32 -> u32 -> bool -> mut (document) ->
+    (u32, u32) / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i parent many doc -> (
+    let part := key data (strings.blanks data i) doc;
+    let next := strings.blanks data part.end;
+    match 0 with
+      | _ when (peek data next = 46) ∧ next < 4294967295 ->
+        header_path data (next + 1) (below parent part doc) many doc
+      | _ -> (
+        match many with
+          | true  -> (grown  parent part doc, next)
+          | false -> (opened parent part doc, next)
+      )
+  )
+
+// A header from its bracket to the end of its line.
+let header :
+  bytes -> u32 -> mut (document) ->
+    (u32, u32) / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i doc when i < 4294967000 -> (
+    let many := decide_bool (peek data (i + 1) = 91);
+    let from := match many with
+      | true  -> i + 2
+      | false -> i + 1;
+    let (table, end) := header_path data from 0 many doc;
+    match 0 with
+      | _ when (peek data end = 93) ∧ end < 4294967000 -> (
+        match many with
+          | false -> (table, strings.finished data (end + 1))
+          | true  -> (
+            match 0 with
+              | _ when peek data (end + 1) = 93 -> (
+                table,
+                strings.finished data (end + 2)
+              )
+              | _                               -> wrong end
+          )
+      )
+      | _                                              -> wrong end
+  )
+  | _ i _ -> wrong i
+
+// The table that a dotted part of a key names inside of a table.
+let inside :
+  u32 -> name -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | parent part doc -> (
+    let here := found parent part.start part.length doc;
+    match 0 with
+      | _ when here = dom.absent -> (
+        let made := added dom.table dom.dotted 0 doc;
+        entered parent part.start part.length made doc;
+        made
+      )
+      | _ -> (
+        vector.truncate part.start doc.pool;
+        let kind := doc.nodes[here].kind;
+        let made := doc.nodes[here].made;
+        match 0 with
+          | _ when (kind = dom.table) ∧ (made = dom.dotted) -> here
+          | _                                               -> wrong part.end
+      )
+  )
+
+// A key, the equals sign and a value, as an entry of the table. The answer is the
+// index behind the value.
+let {pub} pair :
+  bytes -> u32 -> u32 -> u32 -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i parent deep doc -> (
+    let part := key data (strings.blanks data i) doc;
+    let next := strings.blanks data part.end;
+    let c    := peek data next;
+    match 0 with
+      | _ when (c = 46) ∧ next < 4294967295 ->
+        pair data (next + 1) (inside parent part doc) deep doc
+      | _ when (c = 61) ∧ next < 4294967295 -> (
+        let before := found parent part.start part.length doc;
+        match 0 with
+          | _ when before = dom.absent -> (
+            let (made, end) := value data (strings.blanks data (next + 1)) deep doc;
+            entered parent part.start part.length made doc;
+            end
+          )
+          | _                          -> wrong i
+      )
+      | _                                   -> wrong next
+  )
+
+// A value and the index behind it. The node has no place yet.
+let value :
+  bytes -> u32 -> u32 -> mut (document) ->
+    (u32, u32) / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i deep doc when i < 4294967000 ∧ deep < 4294967295 -> (
+    let c := peek data i;
+    match 0 with
+      | _ when (c = 34) ∨ (c = 39) -> quoted data i c doc
+      | _ when (c = 91) ∧ deep < deepest  -> (
+        let list := added dom.array_of dom.closed 0 doc;
+        (list, elements data (i + 1) list (deep + 1) doc)
+      )
+      | _ when (c = 123) ∧ deep < deepest -> (
+        let made  := added dom.table dom.dotted 0 doc;
+        let first := strings.blanks data (i + 1);
+        let end   := match 0 with
+          | _ when (peek data first = 125) ∧ first < 4294967295 -> first + 1
+          | _ -> members data first made (deep + 1) doc;
+        doc.nodes[made].made := dom.closed;
+        (made, end)
+      )
+      | _ when (c = 91) ∨ (c = 123) -> wrong i
+      | _ -> (
+        let end  := scalars.value_end data i;
+        let said := scalars.scalar_of data i end;
+        (added said.kind 0 said.value doc, end)
+      )
+  )
+  | _ i _ _ -> wrong i
+
+let quoted :
+  bytes -> u32 -> u32 -> mut (document) ->
+    (u32, u32) / alloc, state, fail flaw, diverge :=
+  | data i quote doc when i < 4294967000 -> (
+    let start  := vector.len doc.pool;
+    let second := peek data (i + 1);
+    let third  := peek data (i + 2);
+    let many   := decide_bool ((second = quote) ∧ (third = quote));
+    let end    := match many with
+      | true  -> (
+        let from := strings.skipped data (i + 3);
+        strings.long data quote from from doc.pool
+      )
+      | false -> (
+        match 0 with
+          | _ when quote = 34 -> strings.basic   data (i + 1) (i + 1) doc.pool
+          | _                 -> strings.literal data (i + 1) (i + 1) doc.pool
+      );
+    match 0 with
+      | _ when start ≤ vector.len doc.pool -> (
+        let size := vector.len doc.pool - start;
+        (added dom.text 0 ((u64 start << 32) | u64 size) doc, end)
+      )
+      | _                                  -> wrong i
+  )
+  | _ i _ _ -> wrong i
+
+// Behind blanks, comments and line ends, which may stand between the values of an
+// array.
+let gap : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i -> (
+    let j := strings.comment data (strings.blanks data i);
+    let c := peek data j;
+    match 0 with
+      | _ when (c = 10) ∨ (c = 13) -> gap data (strings.line_end data j)
+      | _                          -> j
+  )
+
+// The values of an array up to its bracket, which may have a comma behind the last.
+let elements :
+  bytes -> u32 -> u32 -> u32 -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i list deep doc -> (
+    let first := gap data i;
+    match 0 with
+      | _ when (peek data first = 93) ∧ first < 4294967295 -> first + 1
+      | _ -> (
+        let (made, end) := value data first deep doc;
+        linked list made doc;
+        let next := gap data end;
+        let c    := peek data next;
+        match 0 with
+          | _ when (c = 44) ∧ next < 4294967295 ->
+            elements data (next + 1) list deep doc
+          | _ when (c = 93) ∧ next < 4294967295 -> next + 1
+          | _                                   -> wrong next
+      )
+  )
+
+// The pairs of an inline table, on one line and with no comma behind the last.
+let members :
+  bytes -> u32 -> u32 -> u32 -> mut (document) ->
+    u32 / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i into deep doc -> (
+    let end := strings.blanks data (pair data i into deep doc);
+    let c   := peek data end;
+    match 0 with
+      | _ when (c = 44) ∧ end < 4294967295  -> members data (end + 1) into deep doc
+      | _ when (c = 125) ∧ end < 4294967295 -> end + 1
+      | _                                   -> wrong end
+  )
+
+// The lines of a document from an index, with the table that their pairs go into.
+let {pub} lines :
+  bytes -> u32 -> u32 -> mut (document) ->
+    () / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data i into doc -> (
+    let first := strings.blanks data i;
+    let c     := peek data first;
+    match 0 with
+      | _ when c = 256 -> ()
+      | _ when (c = 10) ∨ (c = 13) ∨ (c = 35) ->
+        lines data (strings.finished data first) into doc
+      | _ when c = 91 -> (
+        let (table, next) := header data first doc;
+        lines data next table doc
+      )
+      | _ -> (
+        let end := pair data first into 0 doc;
+        lines data (strings.finished data end) into doc
+      )
+  )

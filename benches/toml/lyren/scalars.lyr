@@ -1,0 +1,369 @@
+// The values of TOML 1.0 that stand without quotes: booleans, integers, floating
+// numbers and the four kinds of dates and times.
+let env.core.arith.(bits, div, mod)
+let env.std.num.f64
+let env.std.text
+let env.std.vector
+let env.dom
+let env.dom.(flaw, put, wrong)
+let env.strings.(peek)
+
+// The kind of a value and its bits: a number, 1 for true or 0.
+let {pub} scalar := (
+  kind  : u32,
+  value : u64,
+)
+
+let is_digit : u32 -> bool :=
+  | c -> 48 ≤ c ∧ c ≤ 57
+
+// The end of the characters that may belong to one value.
+let {pub} token_end : bytes -> u32 -> u32 / diverge :=
+  | data i when i < slice.len data ∧ i < 4294967295 -> (
+    let c := u32 data[i];
+    match 0 with
+      | _ when (c = 32) ∨ (c = 9) ∨ (c = 10) ∨ (c = 13)   -> i
+      | _ when (c = 44) ∨ (c = 93) ∨ (c = 125) ∨ (c = 35) -> i
+      | _                                                 -> token_end data (i + 1)
+  )
+  | _ i -> i
+
+// Whether two digits and a colon stand at i, as at the start of a time.
+let timed : bytes -> u32 -> bool :=
+  | data i when i < 4294967000 -> (
+    let first  := is_digit (peek data i);
+    let second := is_digit (peek data (i + 1));
+    match first with
+      | false -> false
+      | true  -> match second with
+        | false -> false
+        | true  -> decide_bool (peek data (i + 2) = 58)
+  )
+  | _ _ -> false
+
+// A date may have a time behind one blank.
+let {pub} value_end : bytes -> u32 -> u32 / diverge :=
+  | data i -> (
+    let end := token_end data i;
+    match 0 with
+      | _
+        when i < 4294967000
+          ∧ (end = i + 10)
+          ∧ (peek data (i + 4) = 45)
+          ∧ (peek data end = 32) -> (
+            match timed data (end + 1) with
+              | true  -> token_end data (end + 1)
+              | false -> end
+          )
+      | _ -> end
+  )
+
+// Whether the token is these bytes.
+let is_word : bytes -> u32 -> u32 -> bytes -> u32 -> bool / diverge :=
+  | data a b word k when k < slice.len word -> (
+    match 0 with
+      | _ when a < b ∧ (peek data a = u32 word[k]) ∧ a < 4294967295 ->
+        is_word data (a + 1) b word (k + 1)
+      | _                                                           -> false
+  )
+  | _ a b _ _ -> decide_bool (a = b)
+
+// The number that so many digits say.
+let digits : bytes -> u32 -> u32 -> u32 -> u32 / fail flaw, diverge :=
+  | data i n sum when 0 < n ∧ i < 4294967295 ∧ sum < 100000 -> (
+    let c := peek data i;
+    match 0 with
+      | _ when 48 ≤ c ∧ c ≤ 57 -> digits data (i + 1) (n - 1) (sum * 10 + c - 48)
+      | _                      -> wrong i
+  )
+  | _ _ _ sum -> sum
+
+let mark : bytes -> u32 -> u32 -> () / fail flaw :=
+  | data i c -> (
+    match 0 with
+      | _ when peek data i = c -> ()
+      | _                      -> wrong i
+  )
+
+let days : u32 -> u32 -> u32 :=
+  | year month -> (
+    match month with
+      | 4  -> 30
+      | 6  -> 30
+      | 9  -> 30
+      | 11 -> 30
+      | 2  -> (
+        match 0 with
+          | _ when (mod year 4 = 0) ∧ (0 < mod year 100 ∨ (mod year 400 = 0)) -> 29
+          | _                                                                 -> 28
+      )
+      | _  -> 31
+  )
+
+let date : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i when i < 4294967000 -> (
+    let year := digits data i 4 0;
+    mark data (i + 4) 45;
+    let month := digits data (i + 5) 2 0;
+    mark data (i + 7) 45;
+    let day  := digits data (i + 8) 2 0;
+    let last := days year month;
+    match 0 with
+      | _ when 0 < month ∧ month ≤ 12 ∧ 0 < day ∧ day ≤ last -> i + 10
+      | _                                                    -> wrong i
+  )
+  | _ i -> wrong i
+
+let fraction_end : bytes -> u32 -> u32 / diverge :=
+  | data i when i < 4294967295 -> (
+    match 0 with
+      | _ when is_digit (peek data i) -> fraction_end data (i + 1)
+      | _                             -> i
+  )
+  | _ i -> i
+
+let time : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i when i < 4294967000 -> (
+    let hour := digits data i 2 0;
+    mark data (i + 2) 58;
+    let minute := digits data (i + 3) 2 0;
+    mark data (i + 5) 58;
+    let second := digits data (i + 6) 2 0;
+    match 0 with
+      | _ when 23 < hour ∨ 59 < minute ∨ 60 < second -> wrong i
+      | _ when (peek data (i + 8) = 46) -> (
+        match 0 with
+          | _ when is_digit (peek data (i + 9)) -> fraction_end data (i + 9)
+          | _                                   -> wrong i
+      )
+      | _                               -> i + 8
+  )
+  | _ i -> wrong i
+
+let offset : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i when i < 4294967000 -> (
+    let c := peek data i;
+    match 0 with
+      | _ when (c = 90) ∨ (c = 122) -> i + 1
+      | _ when (c = 43) ∨ (c = 45)  -> (
+        let hour := digits data (i + 1) 2 0;
+        mark data (i + 3) 58;
+        let minute := digits data (i + 4) 2 0;
+        match 0 with
+          | _ when 23 < hour ∨ 59 < minute -> wrong i
+          | _                              -> i + 6
+      )
+      | _                           -> i
+  )
+  | _ i -> wrong i
+
+// The end of the date or time that starts at a.
+let moment : bytes -> u32 -> u32 -> u32 / fail flaw, diverge :=
+  | data a b when a < 4294967000 -> (
+    match 0 with
+      | _ when peek data (a + 2) = 58 -> time data a
+      | _ -> (
+        let day := date data a;
+        let c   := peek data day;
+        let at  := day + 1;
+        match 0 with
+          | _ when day = b -> day
+          | _ when (c = 84) ∨ (c = 116) ∨ (c = 32) -> offset data (time data at)
+          | _                                      -> wrong day
+      )
+  )
+  | _ a _ -> wrong a
+
+// Digits of a base with one low line between two of them. The answer is the end.
+let run : bytes -> u32 -> u32 -> u32 -> u32 / fail flaw, diverge :=
+  | data i base seen when i < 4294967295 -> (
+    let c := peek data i;
+    match 0 with
+      | _ when worth c < base -> run data (i + 1) base 1
+      | _ when (c = 95) ∧ (seen = 1) ∧ (worth (peek data (i + 1)) < base) ->
+        run data (i + 1) base 0
+      | _ when seen = 1 -> i
+      | _               -> wrong i
+  )
+  | _ i _ _ -> wrong i
+
+let worth : u32 -> u32 :=
+  | c when 48 ≤ c ∧ c ≤ 57  -> c - 48
+  | c when 65 ≤ c ∧ c ≤ 70  -> c - 55
+  | c when 97 ≤ c ∧ c ≤ 102 -> c - 87
+  | _                       -> 16
+
+// The number of the digits from a to b, which may be no more than most.
+let amount : bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> u64 / fail flaw, diverge :=
+  | data a b base most value when a < b ∧ a < 4294967295 -> (
+    let c := peek data a;
+    match 0 with
+      | _ when c = 95 -> amount data (a + 1) b base most value
+      | _ -> (
+        let d := u64 (worth c);
+        match 0 with
+          | _ when d ≤ most ∧ 1 < base -> (
+            match 0 with
+              | _ when value ≤ div (most - d) base ->
+                amount data (a + 1) b base most (value * base + d)
+              | _                                  -> wrong a
+          )
+          | _                          -> wrong a
+      )
+  )
+  | _ _ _ _ _ value -> value
+
+let highest : u64 := 9223372036854775807
+
+// An integer in another base, which has no sign.
+let based : bytes -> u32 -> u32 -> u32 -> scalar / fail flaw, diverge :=
+  | data a b base when a < 4294967000 -> (
+    let end := run data (a + 2) base 0;
+    match 0 with
+      | _ when end = b ->
+        scalar (
+          kind  := dom.integer,
+          value := amount data (a + 2) b (u64 base) highest 0
+        )
+      | _              -> wrong end
+  )
+  | _ a _ _ -> wrong a
+
+// Put the bytes of a numeral without its low lines behind the others.
+let plain : bytes -> u32 -> u32 -> mut (vector u8) -> () / alloc, state, diverge :=
+  | data a b out when a < b ∧ a < slice.len data -> (
+    let c := data[a];
+    match c with
+      | 95 -> ()
+      | _  -> put c out;
+    plain data (a + 1) b out
+  )
+  | _ _ _ _ -> ()
+
+// The bits of the nearest f64, with one pattern for all NaNs and one for both zeros.
+let canonical : u64 -> u64 :=
+  | word -> (
+    let size := word & 9223372036854775807;
+    match 0 with
+      | _ when 9218868437227405312 < size -> 9221120237041090560
+      | _ when size = 0 -> 0
+      | _               -> word
+  )
+
+let floating :
+  bytes -> u32 -> u32 -> scalar / alloc, state, fail flaw, fail oom, diverge :=
+  | data a b -> (
+    let desk := arena 4294967295;
+    let out  := mut (vector.empty_in desk ());
+    plain data a b out;
+    match str.from_utf8 (vector.view out) with
+      | err _ -> wrong a
+      | ok numeral -> (
+        match f64.parse numeral with
+          | err _ -> wrong a
+          | ok v  -> scalar (kind := dom.float, value := canonical (bits.u64 v))
+      )
+  )
+
+// The end of the exponent, if one stands at i, or i.
+let exponent : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i when i < 4294967000 -> (
+    let c := peek data i;
+    match 0 with
+      | _ when (c = 101) ∨ (c = 69) -> (
+        let sign := peek data (i + 1);
+        match 0 with
+          | _ when (sign = 43) ∨ (sign = 45) -> run data (i + 2) 10 0
+          | _                                -> run data (i + 1) 10 0
+      )
+      | _                           -> i
+  )
+  | _ i -> i
+
+// A decimal integer or a floating number behind its sign at from.
+let decimal :
+  bytes -> u32 -> u32 -> u32 -> bool ->
+    scalar / alloc, state, fail flaw, fail oom, diverge :=
+  | data a from b minus when from < 4294967000 -> (
+    let whole := run data from 10 0;
+    let zero  := decide_bool ((peek data from = 48) ∧ from + 1 < whole);
+    let part  := match peek data whole with
+      | 46 -> run data (whole + 1) 10 0
+      | _  -> whole;
+    let end := exponent data part;
+    match 0 with
+      | _ when zero          -> wrong from
+      | _ when 0 < (end ^ b) -> wrong end
+      | _ when whole < end   -> floating data a b
+      | _                    -> signed data from b minus
+  )
+  | _ a _ _ _ -> wrong a
+
+let signed : bytes -> u32 -> u32 -> bool -> scalar / fail flaw, diverge :=
+  | data from b true  -> (
+    let size := amount data from b 10 (highest + 1) 0;
+    match 0 with
+      | _ when size = 0 -> scalar (kind := dom.integer, value := 0)
+      | _ -> scalar (kind := dom.integer, value := 18446744073709551615 - (size - 1))
+  )
+  | data from b false ->
+    scalar (kind := dom.integer, value := amount data from b 10 highest 0)
+
+// A number: after a sign come inf, nan or digits.
+let number :
+  bytes -> u32 -> u32 -> scalar / alloc, state, fail flaw, fail oom, diverge :=
+  | data a b when a < 4294967000 -> (
+    let sign := peek data a;
+    let from := match 0 with
+      | _ when (sign = 43) ∨ (sign = 45) -> a + 1
+      | _                                -> a;
+    let minus   := decide_bool (sign = 45);
+    let lead    := peek data from;
+    let next    := peek data (from + 1);
+    let endless := is_word data from b (str.bytes "inf") 0;
+    let unknown := is_word data from b (str.bytes "nan") 0;
+    match 0 with
+      | _ when endless -> scalar (kind := dom.float, value := infinity minus)
+      | _ when unknown -> scalar (kind := dom.float, value := 9221120237041090560)
+      | _ when (from = a) ∧ (lead = 48) ∧ (next = 120) -> based data a b 16
+      | _ when (from = a) ∧ (lead = 48) ∧ (next = 111) -> based data a b 8
+      | _ when (from = a) ∧ (lead = 48) ∧ (next = 98)  -> based data a b 2
+      | _                                              -> decimal data a from b minus
+  )
+  | _ a _ -> wrong a
+
+let infinity : bool -> u64 :=
+  | true  -> 18442240474082181120
+  | false -> 9218868437227405312
+
+// The value that the token from a to b says.
+let {pub} scalar_of :
+  bytes -> u32 -> u32 -> scalar / alloc, state, fail flaw, fail oom, diverge :=
+  | data a b when a < 4294967000 -> (
+    let lead := peek data a;
+    match 0 with
+      | _ when lead = 116 -> (
+        match is_word data a b (str.bytes "true") 0 with
+          | true  -> scalar (kind := dom.boolean, value := 1)
+          | false -> wrong a
+      )
+      | _ when lead = 102 -> (
+        match is_word data a b (str.bytes "false") 0 with
+          | true  -> scalar (kind := dom.boolean, value := 0)
+          | false -> wrong a
+      )
+      | _
+        when 48 ≤ lead
+          ∧ lead ≤ 57
+          ∧ (
+            (a + 2 < b ∧ (peek data (a + 2) = 58))
+              ∨ (a + 4 < b ∧ (peek data (a + 4) = 45))
+          ) -> (
+            let end := moment data a b;
+            match 0 with
+              | _ when end = b -> scalar (kind := dom.datetime, value := 0)
+              | _              -> wrong end
+          )
+      | _ -> number data a b
+  )
+  | _ a _ -> wrong a

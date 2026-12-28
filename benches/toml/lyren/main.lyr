@@ -1,0 +1,290 @@
+// The DOM parse tier of benches/toml: tomlbench parse|parse-batch FILE [ITERS], with
+// the walk and the output line of the Rust, Go and Blood drivers.
+let env.std.fmt
+let env.std.fs
+let env.std.hash_map
+let env.std.host.(argument, exit, failure, print, print_error, success)
+let env.std.num
+let env.std.parse
+let env.std.vector
+let env.dom
+let env.dom.(document, flaw, node)
+let env.parser
+
+let memory := arena 4294967295
+
+// What a walk adds up, in the order of the line: tables, arrays, strings, integers,
+// floats, booleans, true ones, dates and times, the bytes of keys and of strings, the
+// sum of the integers, that of the bits of the floats and the hash.
+let empty : () -> array u64 13 :=
+  | () -> [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+let fnv : bytes -> u32 -> u32 -> u64 -> u64 / diverge :=
+  | pool i stop h when i < stop ∧ i < slice.len pool ->
+    fnv pool (i + 1) stop ((h ^ u64 pool[i]) * 0x100000001b3)
+  | _ _ _ h -> h
+
+let mixed : u64 -> u64 :=
+  | z0 -> (
+    let z := z0 + 0x9e3779b97f4a7c15;
+    let y := (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9;
+    let x := (y ^ (y >> 27)) * 0x94d049bb133111eb;
+    x ^ (x >> 31)
+  )
+
+let walked :
+  slice node -> bytes -> u32 -> u64 -> mut (array u64 13) ->
+    () / state, fail bounds, diverge :=
+  | nodes pool here depth sums -> (
+    let kind  := nodes[here].kind;
+    let value := nodes[here].value;
+    let first := nodes[here].first;
+    match 0 with
+      | _ when kind = dom.table    -> (
+        sums[0] := sums[0] + 1;
+        entries nodes pool first depth sums
+      )
+      | _ when kind = dom.array_of -> (
+        sums[1] := sums[1] + 1;
+        items nodes pool first depth sums
+      )
+      | _ when kind = dom.text     -> (
+        let start := u32 (value >> 32);
+        let size  := u32 (value & 4294967295);
+        let h     := fnv pool start (start + size) 0xcbf29ce484222325;
+        sums[2] := sums[2] + 1;
+        sums[9] := sums[9] + u64 size;
+        sums[12] := sums[12] + mixed (h ^ (depth * 0xbf58476d1ce4e5b9) ^ 1);
+      )
+      | _ when kind = dom.integer  -> (
+        sums[3] := sums[3] + 1;
+        sums[10] := sums[10] + value;
+      )
+      | _ when kind = dom.float    -> (
+        sums[4] := sums[4] + 1;
+        sums[11] := sums[11] + value;
+      )
+      | _ when kind = dom.boolean  -> (
+        sums[5] := sums[5] + 1;
+        sums[6] := sums[6] + value;
+      )
+      | _ -> (
+        sums[7] := sums[7] + 1;
+      )
+  )
+
+let entries :
+  slice node -> bytes -> u32 -> u64 -> mut (array u64 13) ->
+    () / state, fail bounds, diverge :=
+  | nodes pool child depth sums when child < slice.len nodes -> (
+    let start := nodes[child].key;
+    let size  := nodes[child].size;
+    let h     := fnv pool start (start + size) 0xcbf29ce484222325;
+    sums[8] := sums[8] + u64 size;
+    sums[12] := sums[12] + mixed (h ^ (depth * 0x9e3779b97f4a7c15));
+    walked nodes pool child (depth + 1) sums;
+    entries nodes pool nodes[child].next depth sums
+  )
+  | _ _ _ _ _ -> ()
+
+let items :
+  slice node -> bytes -> u32 -> u64 -> mut (array u64 13) ->
+    () / state, fail bounds, diverge :=
+  | nodes pool child depth sums when child < slice.len nodes -> (
+    walked nodes pool child (depth + 1) sums;
+    items nodes pool nodes[child].next depth sums
+  )
+  | _ _ _ _ _ -> ()
+
+let summed :
+  ref (vector node) -> ref (vector u8) -> u32 -> mut (array u64 13) ->
+    () / state, fail bounds, diverge :=
+  | nodes pool root sums -> walked (vector.view nodes) (vector.view pool) root 0 sums
+
+// Parse one text into a document of its own, add up what it holds and let it go.
+let one :
+  bytes -> mut (array u64 13) ->
+    () / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data sums -> match str.from_utf8 data with
+    | err at_byte -> dom.wrong at_byte
+    | ok _ -> (
+      let desk := arena 4294967295;
+      let doc  := mut (
+        document (
+          nodes := vector.empty_in desk (),
+          pool  := vector.empty_in desk (),
+          names := hash_map.empty_in desk
+        )
+      );
+      let root := dom.added dom.table dom.headed 0 doc;
+      parser.lines data 0 root doc;
+      summed doc.nodes doc.pool root sums
+    )
+
+let stop : u8 -> ref string -> exit / io :=
+  | status message -> (
+    let _ := print_error "${message}\n";
+    failure status
+  )
+
+let hex : u64 -> string / alloc, fail oom :=
+  | word ->
+    word
+      |> fmt.based num.hexadecimal
+      |> fmt.zeros 16
+
+let report : str -> u64 -> ref (array u64 13) -> exit / alloc, io, fail oom :=
+  | files iters s -> (
+    let nodes := counted s;
+    let sizes := sized s;
+    let sums  := hashes s;
+    match print "ok${files} iters=${iters} ${nodes} ${sizes} ${sums}\n" with
+      | ok () -> success
+      | err _ -> failure 1
+  )
+
+let counted : ref (array u64 13) -> string / alloc, fail oom :=
+  | s -> (
+    let first := "tables=${s[0]} arrays=${s[1]} strings=${s[2]} ints=${s[3]}";
+    "${first} floats=${s[4]} bools=${s[5]} true=${s[6]}"
+  )
+
+let sized : ref (array u64 13) -> string / alloc, fail oom :=
+  | s -> "datetimes=${s[7]} key_bytes=${s[8]} str_bytes=${s[9]}"
+
+let hashes : ref (array u64 13) -> string / alloc, fail oom :=
+  | s -> (
+    let first := "int_sum=${hex s[10]} float_bits=${hex s[11]}";
+    "${first} hash=${hex s[12]}"
+  )
+
+// A file read into its own vector, or status 2.
+let read : ref string -> mut (vector u8) -> bool / alloc, fs.read, state, fail oom :=
+  | path data -> (
+    match fs.read_into path data with
+      | err _ -> false
+      | ok _  -> true
+  )
+
+// All files stand behind each other in one vector, and ends has where each ends.
+let loaded :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u32) ->
+    bool / alloc, fs.read, state, fail oom, fail bounds, diverge :=
+  | list from i data ends when i < slice.len list -> (
+    match list[i] with
+      | 10 -> (
+        match added_file list from i data ends with
+          | false -> false
+          | true  -> loaded list (i + 1) (i + 1) data ends
+      )
+      | _  -> loaded list from (i + 1) data ends
+  )
+  | list from i data ends -> added_file list from i data ends
+
+let added_file :
+  bytes -> u32 -> u32 -> mut (vector u8) -> mut (vector u32) ->
+    bool / alloc, fs.read, state, fail oom, fail bounds, diverge :=
+  | list from to data ends when from < to ∧ to ≤ slice.len list -> (
+    let last := match list[to - 1] with
+      | 13 -> to - 1
+      | _  -> to;
+    match 0 with
+      | _ when from < last -> (
+        match str.from_utf8 list[from..last] with
+          | err _   -> false
+          | ok name -> (
+            let path := "${name}";
+            match read path data with
+              | false -> false
+              | true  -> (
+                let _ := vector.push (vector.len data) ends;
+                true
+              )
+          )
+      )
+      | _                  -> true
+  )
+  | _ _ _ _ _ -> true
+
+let each :
+  ref (vector u8) -> ref (vector u32) -> u32 -> u32 -> mut (array u64 13) ->
+    () / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data ends i from sums when i < vector.len ends -> (
+    let to := ends[i];
+    match 0 with
+      | _ when from ≤ to ∧ to ≤ vector.len data -> (
+        one (vector.view data)[from..to] sums;
+        each data ends (i + 1) to sums
+      )
+      | _                                       -> ()
+  )
+  | _ _ _ _ _ -> ()
+
+let passes :
+  ref (vector u8) -> ref (vector u32) -> u64 -> mut (array u64 13) ->
+    () / alloc, state, fail flaw, fail oom, fail bounds, diverge :=
+  | data ends left sums when 0 < left -> (
+    each data ends 0 0 sums;
+    passes data ends (left - 1) sums
+  )
+  | _ _ _ _ -> ()
+
+let measured :
+  ref (vector u8) -> ref (vector u32) -> str -> u64 ->
+    exit / alloc, io, state, fail oom, fail bounds, diverge :=
+  | data ends files iters -> (
+    let sums := mut (empty ());
+    match with (attempt flaw) (passes data ends iters sums) with
+      | err why -> stop 1 "parse error at byte ${why.place}"
+      | ok ()   -> report files iters sums
+  )
+
+let run :
+  bool -> ref string -> u64 ->
+    exit / alloc, fs.read, io, state, fail oom, fail bounds, diverge :=
+  | batch path iters -> (
+    let data := mut (vector.empty_in memory ());
+    let ends := mut (vector.empty_in memory ());
+    match batch with
+      | false -> (
+        match read path data with
+          | false -> stop 2 "cannot read the file"
+          | true  -> (
+            let _    := vector.push (vector.len data) ends;
+            let none := "";
+            measured data ends none iters
+          )
+      )
+      | true  -> (
+        let list := mut (vector.empty_in memory ());
+        match read path list with
+          | false -> stop 2 "cannot read the list"
+          | true  -> (
+            match loaded (vector.view list) 0 0 data ends with
+              | false -> stop 2 "cannot read a file of the list"
+              | true  -> (
+                let files := " files=${vector.len ends}";
+                measured data ends (string.view files) iters
+              )
+          )
+      )
+  )
+
+let main :=
+  | () -> (
+    match (argument 0, argument 1) with
+      | (some command, some path) -> (
+        let iters := match argument 2 with
+          | none -> 1
+          | some text -> (
+            match parse.natural 18446744073709551615 (string.view text) with
+              | ok n  -> u64 n
+              | err _ -> 1
+          );
+        match string.view command with
+          | "parse"       -> run false path iters
+          | "parse-batch" -> run true  path iters
+          | _             -> stop 2 "unknown command"
+      )
+      | _ -> stop 2 "usage: tomlbench parse|parse-batch FILE [ITERS]"
+  )
