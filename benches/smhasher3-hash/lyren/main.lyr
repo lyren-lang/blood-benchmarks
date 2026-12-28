@@ -49,9 +49,30 @@ let word32 : u32 -> bytes -> u64 / fail bounds :=
     )
   | _ _ -> fail (bounds ())
 
-// One 16-byte step: a lane takes two words of the input.
+// One 16-byte step: a lane takes two words of the input, and one test covers both.
 let lane : u64 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
-  | secret seed at d -> mix (word64 at d ^ secret) (word64 (at + 8) d ^ seed)
+  | secret seed at d when at < slice.len d ∧ 15 < slice.len d - at -> (
+    let a0 := u32 d[at]
+      + (u32 d[at + 1] << 8)
+      + (u32 d[at + 2] << 16)
+      + (u32 d[at + 3] << 24);
+    let a1 := u32 d[at + 4]
+      + (u32 d[at + 5] << 8)
+      + (u32 d[at + 6] << 16)
+      + (u32 d[at + 7] << 24);
+    let b0 := u32 d[at + 8]
+      + (u32 d[at + 9] << 8)
+      + (u32 d[at + 10] << 16)
+      + (u32 d[at + 11] << 24);
+    let b1 := u32 d[at + 12]
+      + (u32 d[at + 13] << 8)
+      + (u32 d[at + 14] << 16)
+      + (u32 d[at + 15] << 24);
+    let a := u64 a0 + (u64 a1 << 32);
+    let b := u64 b0 + (u64 b1 << 32);
+    mix (a ^ secret) (b ^ seed)
+  )
+  | _ _ _ _ -> fail (bounds ())
 
 let {pub} rapidhash : bytes -> u64 -> u64 / fail bounds, diverge :=
   | key seed_in -> (
