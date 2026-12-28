@@ -33,5 +33,5 @@ is no timing inside of the program.
 ## Checked
 
 On `aarch64-darwin`, `verify` has the expected hash, and `bench` prints what the C program of
-[`c/`](../c/main.c) prints for the four workloads of `bench.toml`. It has not been checked on
-Linux. Nothing here runs it in CI, and no time is recorded.
+[`c/`](../c/main.c) prints for the four workloads of `bench.toml`. CI checks and times it on
+Linux and macOS with [`harness/lyren_ports/`](../../../harness/lyren_ports/README.md).

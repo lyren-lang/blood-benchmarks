@@ -26,11 +26,12 @@ lyr build --dialect full main.lyr --out csv_lyren
 - A field is a vector of bytes whose UTF-8 is checked, not a `String`.
 - An `io error` line names the cause in the words of Lyren, without the system's number.
 - The clock of Lyren gave whole microseconds on macOS.
-- `run.sh` does not build or check this port.
+- `run.sh` does not build or check this port;
+  [`harness/lyren_ports/`](../../../harness/lyren_ports/README.md) does.
 
 ## Checked
 
 On `aarch64-darwin`, all five workloads in all three modes and the `edge_cases` fixture give
 the values of `sums.tsv`. Small inputs, rejected inputs and arguments give the same result,
-message and status as `rust_naive`, apart from the times and the `io error` line. It has not
-been checked on Linux, and no time is recorded.
+message and status as `rust_naive`, apart from the times and the `io error` line. CI checks
+it on Linux and macOS, and times the `parse` mode.

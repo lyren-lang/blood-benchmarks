@@ -1,5 +1,5 @@
 {
-  description = "Lyren, Blood and C on the single-threaded CLBG kernels";
+  description = "Lyren against Blood, C, Rust and Go on the ported benchmarks";
 
   inputs.lyren.url =
     "tarball+https://github.com/ubugeeei-prod/lyren/archive/a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d.tar.gz";
@@ -64,11 +64,36 @@
               --lyr ${compiler}/bin/lyr \
               --blood ${current}/blood --pinned ${pinned}/blood "$@"
           '';
+          # The other ports of Lyren, next to their reference programs in C, Rust and Go.
+          sources = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./harness/lyren_ports
+              ./benches/clbg-kernels/lyren
+              ./benches/compile-time
+              ./benches/smhasher3-hash
+              ./benches/csv
+              ./benches/bvr41
+            ];
+          };
+          ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
+            set -eu
+            export LYREN_REVISION=${rev}
+            export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.go ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
+              pkgs.clang
+              pkgs.coreutils
+              pkgs.binutils
+            ]}
+            exec ${pkgs.python3}/bin/python3 -I ${sources}/harness/lyren_ports/run.py ${mode} \
+              --lyr ${compiler}/bin/lyr "$@"
+          '';
         in
         rec {
           inherit compiler current pinned;
           verify = command "verify";
           bench = command "bench";
+          verify-ports = ports "verify";
+          bench-ports = ports "bench";
           # Only the fonts given here, so that the picture does not depend on the host.
           render = pkgs.writeShellScriptBin "lyren-render" ''
             exec ${pkgs.resvg}/bin/resvg --zoom 2 --skip-system-fonts \
