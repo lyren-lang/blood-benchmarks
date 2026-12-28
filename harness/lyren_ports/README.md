@@ -3,8 +3,9 @@
 [`run.py`](run.py) builds the Lyren ports of [compile-time](../../benches/compile-time/)
 (heapsort, sieve, mandelbrot and nbody), [smhasher3-hash](../../benches/smhasher3-hash/),
 [csv](../../benches/csv/), [bvr41](../../benches/bvr41/), the float half of
-[float-url](../../benches/float-url/) and the PNG decoding of
-[image](../../benches/image/) next to their reference programs, checks them and times
+[float-url](../../benches/float-url/), the PNG decoding of
+[image](../../benches/image/) and the DOM parsing of [toml](../../benches/toml/) next to
+their reference programs, checks them and times
 whole processes. It uses the helpers of the
 [CLBG runner](../../benches/clbg-kernels/lyren/run.py).
 
@@ -18,6 +19,7 @@ whole processes. It uses the helpers of the
 | bvr41 | Rust (standard library) | The Blood half is `bench/bvr` of anomalyco/blood, which is not in this repository. The Rust half with crates needs them. |
 | float-url | C++ (`fast_float`), Blood | |
 | image | C (libpng), Blood | |
+| toml | Rust (`toml` 1.2.3), Go | The Blood driver names a commit of `pkg/toml` that anomalyco/blood does not have, and later ones rename its types, so it does not load. The other Rust parsers are not measured. |
 
 Blood is the release of the CLBG runner, built with `build --release`. It is the latest one
 of anomalyco/blood; see [the pins](../../benches/clbg-kernels/lyren/README.md#the-latest-lyren-and-blood). The
@@ -54,6 +56,12 @@ nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
   pictures that use all five row filters alike, and to refuse a damaged one. The C driver
   generates the corpus on each host. Blood takes `pkg/image` of the commit that
   `flake.nix` names, and libpng, libjpeg-turbo and libwebp are those of its nixpkgs.
+- toml ports the DOM parse tier, not the CST edits. The port is a full TOML 1.0 parser:
+  before timing it has to accept every valid and refuse every invalid case of TOML 1.0 in
+  `toml-test`, and each workload has to print what `bench.toml` publishes by its BLAKE3
+  digest, as every program does. The files come from the commits that `run.sh` names and
+  have to match `corpus.sha256`. The chart shows `toml::de::DeTable`, the receipts also
+  hold the owned `toml::Table`.
 - float-url takes `fast_float.h` of the release that its
   [`BUILD.md`](../../benches/float-url/BUILD.md) names, pinned by its digest. The input comes
   from `data/gen.py` into a temporary folder and has to have the SHA-256 of `bench.toml`.
@@ -85,4 +93,6 @@ and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes t
 | bvr41 | str_split_lines | Rust | reserves the input text at once; the port grows it in an arena |
 | float-url | float-parse | Blood, C++ | parses bytes with Eisel-Lemire; the port checks that the file is UTF-8 first and takes the parser of the standard library of its revision |
 | image | all | C, Blood | decodes every kind of PNG with a library; the port has its own inflate and reads the 8-bit RGBA of the corpus |
+| toml | all | Rust | builds toml::de::DeTable in BTreeMaps and borrows from the input; the port copies keys and strings and keeps the order of the text |
+| toml | all | Go | decodes into a map[string]any; the port keeps the entries in the order of the text |
 <!-- /designs -->

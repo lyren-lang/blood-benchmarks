@@ -60,6 +60,11 @@
             rev = "427981f4d5a53da52eaa1f70b75170bd23c2de46"; # v0.0.25
             hash = "sha256-2u4qny62ikTgKrgdQzO0ZXVj7nXwHL4GJCtEB6c1bFE=";
           };
+          # The conformance cases of benches/toml, pinned by the digest of its bench.toml.
+          tomlTest = pkgs.fetchurl {
+            url = "https://github.com/toml-lang/toml-test/archive/refs/tags/v1.6.0.tar.gz";
+            sha256 = "79ee1f9edef786e28cc54504179672071dbc7bad24d73348e8e7d7e766068abc";
+          };
           lock = builtins.fromJSON (builtins.readFile ./flake.lock);
           rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
           suite = ./benches/clbg-kernels;
@@ -89,12 +94,13 @@
               ./benches/bvr41
               ./benches/float-url
               ./benches/image
+              ./benches/toml
             ];
           };
           ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
             set -eu
             export LYREN_REVISION=${rev}
-            export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.go ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
+            export PATH=${lib.makeBinPath [ pkgs.rustc pkgs.cargo pkgs.go pkgs.b3sum ]}:${if darwin then "/usr/bin:/bin:/usr/sbin:/sbin" else lib.makeBinPath [
               pkgs.clang
               pkgs.coreutils
               pkgs.binutils
@@ -104,7 +110,7 @@
               --lyr ${compiler}/bin/lyr \
               --blood ${blood}/blood --fast-float ${fastFloat} \
               --image-libs ${lib.escapeShellArg imageLibs} \
-              --blood-source ${bloodSource} "$@"
+              --blood-source ${bloodSource} --toml-test ${tomlTest} "$@"
           '';
         in
         rec {
