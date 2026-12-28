@@ -1,0 +1,14 @@
+let env.mix.(mix)
+let env.std.vector
+
+let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
+  | n -> (
+    let memory := arena 67108864;
+    let words  := mut (vector.empty_in memory ());
+    vector.grow n (| i -> mix (u64 i)) words;
+    sum 0 0 words[0..vector.len words]
+  )
+
+let sum : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i total words when i < slice.len words -> sum (i + 1) (total + words[i]) words
+  | _ total _ -> total

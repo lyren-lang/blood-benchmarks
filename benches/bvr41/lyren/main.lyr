@@ -1,0 +1,19 @@
+let env.cli.(emit, size)
+let env.std.host.(argument, exit, failure, print_error)
+let env.std.text
+let env.vec_sum_i64
+
+let main :=
+  | () -> match argument 0 with
+    | some name -> run (string.view name)
+    | none      -> usage ()
+
+let run : str -> exit / io, alloc, fail oom, fail bounds, state, diverge :=
+  | name when text.equal name "vec_sum_i64" -> emit (vec_sum_i64.run (size 4000000))
+  | _                                       -> usage ()
+
+let usage : () -> exit / io :=
+  | () -> (
+    let _ := print_error "usage: bvr KERNEL [SIZE]\n";
+    failure 2
+  )
