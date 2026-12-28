@@ -1,0 +1,80 @@
+let env.std.vector
+
+let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
+  | n -> (
+    let memory := arena 33554432;
+    let inputs := mut (vector.empty_in memory ());
+    let keys   := mut (vector.empty_in memory ());
+    let values := mut (vector.empty_in memory ());
+    vector.grow n       (| _ -> u64 0) inputs;
+    vector.grow 1048576 (| _ -> u64 0) keys;
+    vector.grow 1048576 (| _ -> u64 0) values;
+    draw 0 3 (mut inputs[0..vector.len inputs]);
+    fill 0 inputs[0..vector.len inputs] (mut keys[0..vector.len keys]) (
+      mut values[0..vector.len values]
+    );
+    probe 0 (2 * n) 14695981039346656037 inputs[0..vector.len inputs] (
+      keys[0..vector.len keys]
+    ) values[0..vector.len values]
+  )
+
+let draw : u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | i seed inputs when i < slice.len inputs -> (
+    let next := seed * 6364136223846793005 + 1442695040888963407;
+    inputs[i] := next | 1;
+    draw (i + 1) next inputs
+  )
+  | _ _ _ -> ()
+
+let slot_of : u64 -> u32 -> u32 :=
+  | key mask -> u32 ((key * 11400714819323198485) >> 44) & mask
+
+let fill :
+  u32 -> ref (slice u64) -> mut (slice u64) -> mut (slice u64) ->
+    () / state, diverge, fail bounds :=
+  | i inputs keys values when i < slice.len inputs -> (
+    let mask := slice.len keys - 1;
+    insert (slot_of inputs[i] mask) mask inputs[i] (u64 i) keys values;
+    fill (i + 1) inputs keys values
+  )
+  | _ _ _ _ -> ()
+
+let insert :
+  u32 -> u32 -> u64 -> u64 -> mut (slice u64) -> mut (slice u64) ->
+    () / state, diverge, fail bounds :=
+  | i mask key value keys values -> (
+    match keys[i] with
+      | 0 -> (
+        keys[i] := key;
+        values[i] := value;
+      )
+      | there when there = key -> (
+        values[i] := value;
+      )
+      | _                      -> insert ((i + 1) & mask) mask key value keys values
+  )
+
+let lookup :
+  u32 -> u32 -> u64 -> ref (slice u64) -> ref (slice u64) ->
+    u64 / diverge, fail bounds :=
+  | i mask key keys values -> (
+    match keys[i] with
+      | 0 -> 0
+      | there when there = key -> values[i] + 1
+      | _                      -> lookup ((i + 1) & mask) mask key keys values
+  )
+
+let probe :
+  u32 -> u32 -> u64 -> ref (slice u64) -> ref (slice u64) -> ref (slice u64) ->
+    u64 / diverge, fail bounds :=
+  | j end h inputs keys values when j < end ∧ 0 < slice.len inputs -> (
+    let count := slice.len inputs;
+    let flip : u64 := match j & 1 with
+      | 1 -> 2
+      | _ -> 0;
+    let key   := inputs[rem (j * 7) count] ^ flip;
+    let mask  := slice.len keys - 1;
+    let found := lookup (slot_of key mask) mask key keys values;
+    probe (j + 1) end ((h ^ found) * 1099511628211) inputs keys values
+  )
+  | _ _ h _ _ _ -> h
