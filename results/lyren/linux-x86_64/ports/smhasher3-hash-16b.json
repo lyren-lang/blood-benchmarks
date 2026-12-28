@@ -5,21 +5,22 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d",
+    "lyren": "3b62cebfbe70e0d75c01005aa99bb0da598e81ea0a850a68964b694424d976cc",
     "lyren_sha256": {
       "lyr": "a8af295bbe6f72039673789505cbc168f038e606ed7c20ce2bb1cbe5d82e3c24",
-      "next_coda": "a1ee9da12ec15ecfb960458b696b2859142df251a0284036e3778e065139479f",
-      "x64_linux": "69aec0be1f00d605dd6dae4074436a0cc1cb6748b0ed33b733a170212993b4b2"
+      "next_coda": "71aee0b4283ff2323da249005a70befdb751f8eb0ff15020e9c1dd74cda35c1c",
+      "x64_linux": "384009a1e6ac8c9e2324f68ca6c40b55d2d532f7fa3b028d54c8c78a11f414c9"
     },
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
-    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
-    "go": "go1.27.5"
+    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "blood-0.0.25": "blood 0.0.25 (store vintage #e480e909)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
   "mode": "bench",
   "locked": false,
   "publishable": false,
-  "driver_sha256": "5e13df004ee50941328001a21f45dc547ba77ab761df65577916ca52cd245c05",
-  "clbg_driver_sha256": "a60244dea1e7d66e68d0b79ea90bbbae44ff364c4314df8317a9d1ce9f6ab8a7",
+  "blood_cpu": "x86-64-v3",
+  "driver_sha256": "f5beceb042d49480bae33cbd250c7e0e441873f4eb7fae56cb858f8a774b0099",
+  "clbg_driver_sha256": "95ae9573f90947c73b46601976de573a7fee3a02216efbfd2e9eaead5e7c987d",
   "suite": "smhasher3-hash",
   "program": "16b",
   "scope": "idiomatic-safe",
@@ -39,18 +40,20 @@
     "bench 4097 1000"
   ],
   "source_sha256": {
-    "benches/smhasher3-hash/lyren/main.lyr": "39fc83471e80c1eaa9c9de67ba3d6e24957eef22bb51c1531a7790805d505b37",
+    "benches/smhasher3-hash/lyren/main.lyr": "7e1f64ebb0a151ee329a168b38c823ded457f7f95dfcbf12216141f9a5e85479",
     "benches/smhasher3-hash/c/main.c": "3c818895ea78caf8e2459faf359f19ae7b4e539a609c6f35fb06f9ff9b896ba0",
-    "benches/smhasher3-hash/c/rapidhash.h": "de0a6acd5e7901470f348c6de4634be076f39c4dc190e02e724eaff52040baac"
+    "benches/smhasher3-hash/c/rapidhash.h": "de0a6acd5e7901470f348c6de4634be076f39c4dc190e02e724eaff52040baac",
+    "benches/smhasher3-hash/blood/main.blood": "d983c816341843f67ab980fc0e25b09d79d7722aff427f8417b3a90d00496cb4",
+    "benches/smhasher3-hash/blood/package.blood": "1399699a9d63eb16353c453eb6d3a447e5fe3dc263e46543073a031b04886264"
   },
   "manifest_sha256": "9fa164959d8316c5912af39b05febfc96a22db88abb551cbc65903314d4aba2a",
   "stdout_sha256": "5b9d108bf31ec0ed52aa776087bb6dff591c362989ecab14036ff11305ad1aca",
   "stdout_bytes": 17,
   "programs": {
     "lyren": {
-      "bytes": 35398,
-      "stripped_bytes": 35398,
-      "sha256": "5feb1edc9a1507068bf63671208b935fda0613c7873d097fe3310c14b969f870",
+      "bytes": 34278,
+      "stripped_bytes": 34278,
+      "sha256": "cbf914d58a4cbae4309cc2969bdc079ae9aa1cdccd57f020701beef0f8546f0a",
       "flags": [
         "build",
         "--dialect",
@@ -67,25 +70,42 @@
         "-O3",
         "-march=x86-64-v3"
       ]
+    },
+    "blood-0.0.25": {
+      "bytes": 166792,
+      "stripped_bytes": 166784,
+      "sha256": "d875b6d190137cb86c0801e21ef2bbba35f76257a3620fefcb34daee49ff4f85",
+      "flags": [
+        "build",
+        "--release"
+      ]
     }
   },
-  "started": "2026-12-28T01:22:25.165384+00:00",
-  "runs": 5,
+  "started": "2026-12-28T01:45:57.499909+00:00",
+  "max_runs": 10,
+  "budget_s": 15,
   "warmup": 1,
   "timer": "perf_counter_ns",
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 869.667301,
-      "mad_ms": 1.037149999999997,
-      "minimum_ms": 855.877772,
-      "maximum_ms": 870.704451
+      "median_ms": 892.0554529999999,
+      "mad_ms": 0.844760000000008,
+      "minimum_ms": 891.114366,
+      "maximum_ms": 894.884594
     },
     "c": {
-      "median_ms": 210.043357,
-      "mad_ms": 1.733632,
-      "minimum_ms": 202.318965,
-      "maximum_ms": 213.008104
+      "median_ms": 232.451725,
+      "mad_ms": 0.06687500000001023,
+      "minimum_ms": 232.384824,
+      "maximum_ms": 232.833043
+    },
+    "blood-0.0.25": {
+      "median_ms": 244.3550735,
+      "mad_ms": 0.08572049999999365,
+      "minimum_ms": 244.18072,
+      "maximum_ms": 244.526012
     }
-  }
+  },
+  "runs": 10
 }
