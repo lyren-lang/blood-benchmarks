@@ -2,7 +2,7 @@
   description = "Lyren, Blood and C on the single-threaded CLBG kernels";
 
   inputs.lyren.url =
-    "tarball+https://github.com/ubugeeei-prod/lyren/archive/8cf5b1bdcbeca71bbc23d31ee80248392cb929f835e6785ca358167f5a2da3ef.tar.gz";
+    "tarball+https://github.com/ubugeeei-prod/lyren/archive/a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d.tar.gz";
 
   outputs =
     { lyren, ... }:
