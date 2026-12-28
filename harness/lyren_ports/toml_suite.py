@@ -94,11 +94,17 @@ def large_tables(suite, built, agree):
     return made
 
 
-def rust(suite, clbg, built, native):
-    copy = suite.work / "rust-toml"
-    shutil.copytree(suite.folder / "rust", copy, copy_function=shutil.copyfile)
+def writable(source, copy):
+    """A copy that may be written into: the folders of the Nix store are read-only, and
+    so are copies that keep their modes."""
+    shutil.copytree(source, copy, copy_function=shutil.copyfile)
     for folder, _, _ in os.walk(copy):
         os.chmod(folder, 0o755)
+
+
+def rust(suite, clbg, built, native):
+    copy = suite.work / "rust-toml"
+    writable(suite.folder / "rust", copy)
     flags = native(["-C", "target-cpu=x86-64-v3"])
     home = suite.work / "cargo"
     home.mkdir()
@@ -120,9 +126,8 @@ def rust(suite, clbg, built, native):
 def go(suite, clbg):
     exe = suite.out("tomlbench", "go")
     copy = suite.work / "go-toml"
-    shutil.copytree(suite.folder / "go", copy, copy_function=shutil.copyfile)
-    shutil.copytree(suite.opts.toml_modules, copy / "vendor",
-                    copy_function=shutil.copyfile)
+    writable(suite.folder / "go", copy)
+    writable(suite.opts.toml_modules, copy / "vendor")
     env = dict(os.environ, GOTOOLCHAIN="local", GOTELEMETRY="off", GOPROXY="off",
                GOCACHE=str(suite.work / "go-cache"), GOPATH=str(suite.work / "go-path"),
                GOFLAGS="-mod=vendor")
