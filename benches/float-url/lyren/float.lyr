@@ -1,0 +1,173 @@
+let env.core.arith.(bits, div, mod)
+let env.std.fmt
+let env.std.fs
+let env.std.host.(argument, exit, failure, now, print, print_error, success)
+let env.std.num
+let env.std.num.f64
+let env.std.parse
+let env.std.text
+
+let {pub} options := (
+  parse_only : bool,
+  iters      : u64,
+  path       : option string,
+)
+
+let {pub} tally := (
+  count : u64,
+  xor   : u64,
+  sum   : u64,
+  errs  : u64,
+)
+
+let usage : string := "usage: float_bench [--parse-only] [--iters N] <file>\n"
+
+let empty : () -> tally :=
+  | () -> tally (count := 0, xor := 0, sum := 0, errs := 0)
+
+let main :=
+  | () -> (
+    let start := options (parse_only := false, iters := 1, path := none);
+    read_options 0 start
+  )
+
+let read_options : u32 -> options -> exit / io, fs.read, clock, diverge :=
+  | at made -> match argument at with
+    | none   -> run made
+    | some a -> match string.view a with
+      | "--parse-only" ->
+        read_options (at + 1) (
+          options (parse_only := true, iters := made.iters, path := made.path)
+        )
+      | "--iters" -> (
+        match argument (at + 1) with
+          | none   -> stop 2 usage
+          | some v -> read_iters (at + 2) v made
+      )
+      | _ -> (
+        match made.path with
+          | none   ->
+            read_options (at + 1) (
+              options (
+                parse_only := made.parse_only,
+                iters      := made.iters,
+                path       := some a
+              )
+            )
+          | some _ -> stop 2 usage
+      )
+
+let read_iters : u32 -> ref string -> options -> exit / io, fs.read, clock, diverge :=
+  | at v made -> match parse.natural 0xffffffffffffffff (string.view v) with
+    | ok 0 -> stop 2 "error: --iters must be >= 1\n"
+    | ok n ->
+      read_options at (
+        options (parse_only := made.parse_only, iters := n, path := made.path)
+      )
+    | err (num.outside _) -> stop 2 "error: --iters out of range: ${v}\n"
+    | err _               -> stop 2 "error: invalid --iters: ${v}\n"
+
+let stop : u8 -> ref string -> exit / io :=
+  | status message -> (
+    let _ := print_error message;
+    failure status
+  )
+
+let run : options -> exit / io, fs.read, clock, diverge :=
+  | o -> match o.path with
+    | none -> stop 2 usage
+    | some path -> match fs.read_to_string path with
+      | err _   -> stop 1 "float_bench: ${path}: cannot read\n"
+      | ok data -> report o.parse_only o.iters (string.view data)
+
+// Only the loop over the loaded text is timed.
+let report : bool -> u64 -> str -> exit / io, clock, diverge :=
+  | parse_only iters data -> (
+    let start := reading parse_only;
+    let total := repeated iters data (empty ());
+    let taken := reading parse_only - start;
+    match total.errs with
+      | 0 -> (
+        let _ := timing parse_only iters (u64 (str.len data) * iters) total.count taken;
+        written total
+      )
+      | n -> stop 1 "float_bench: ${n} parse errors\n"
+  )
+
+let reading : bool -> u64 / clock :=
+  | true  -> now ()
+  | false -> 0
+
+let repeated : u64 -> str -> tally -> tally / diverge :=
+  | left data total -> match left with
+    | 0 -> total
+    | _ -> (
+      let one  := parse_all data;
+      let next := tally (
+        count := total.count + one.count,
+        xor   := total.xor ^ one.xor,
+        sum   := total.sum  + one.sum,
+        errs  := total.errs + one.errs
+      );
+      repeated (left - 1) data next
+    )
+
+let parse_all : str -> tally :=
+  | data -> text.lines took (empty ()) data
+
+let took : tally -> str -> tally :=
+  | total line -> match str.len line with
+    | 0 -> total
+    | _ -> match f64.parse line with
+      | ok v  -> (
+        let word := bits.u64 v;
+        tally (
+          count := total.count + 1,
+          xor   := total.xor ^ word,
+          sum   := total.sum + word,
+          errs  := total.errs
+        )
+      )
+      | err _ ->
+        tally (
+          count := total.count,
+          xor   := total.xor,
+          sum   := total.sum,
+          errs  := total.errs + 1
+        )
+
+let written : tally -> exit / io :=
+  | t -> match print "count=${t.count} xor=${hex t.xor} sum=${hex t.sum}\n" with
+    | ok () -> success
+    | err _ -> stop 1 "float_bench: stdout: cannot write\n"
+
+let hex : u64 -> string :=
+  | word ->
+    word
+      |> fmt.based num.hexadecimal
+      |> fmt.zeros 16
+
+// The numbers of --parse-only, with three and two places, from whole numbers.
+let timing : bool -> u64 -> u64 -> u64 -> u64 -> () / io :=
+  | false _ _ _ _ -> ()
+  | true iters bytes floats taken -> (
+    let per   := thousandths taken floats;
+    let speed := thousandths (bytes * 100) taken;
+    let _     :=
+      print_error
+        "parse_only iters=${iters} floats=${floats} bytes=${bytes} elapsed_ns=${taken} ns_per_float=${placed 3 1000 per} mb_per_s=${placed 2 100 speed}\n";
+    ()
+  )
+
+let thousandths : u64 -> u64 -> u64 :=
+  | n m -> match m with
+    | 0 -> 0
+    | _ -> div (n * 1000 + (m >> 1)) m
+
+let placed : u32 -> u64 -> u64 -> string :=
+  | places unit n -> match unit with
+    | 0 -> "${n}"
+    | u -> (
+      let rest := "${mod n u}" |> fmt.zeros places;
+      "${div n u}.${rest}"
+    )
