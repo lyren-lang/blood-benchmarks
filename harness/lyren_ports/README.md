@@ -2,8 +2,9 @@
 
 [`run.py`](run.py) builds the Lyren ports of [compile-time](../../benches/compile-time/)
 (heapsort, sieve, mandelbrot and nbody), [smhasher3-hash](../../benches/smhasher3-hash/),
-[csv](../../benches/csv/), [bvr41](../../benches/bvr41/) and the float half of
-[float-url](../../benches/float-url/) next to their reference programs, checks them and times
+[csv](../../benches/csv/), [bvr41](../../benches/bvr41/), the float half of
+[float-url](../../benches/float-url/) and the PNG decoding of
+[image](../../benches/image/) next to their reference programs, checks them and times
 whole processes. It uses the helpers of the
 [CLBG runner](../../benches/clbg-kernels/lyren/run.py).
 
@@ -16,6 +17,7 @@ whole processes. It uses the helpers of the
 | csv | Rust (`rust_naive`) | The Blood drivers need `pkg/csv` of [anomalyco/blood](https://github.com/anomalyco/blood) and are written for an older standard library than that of current releases, so they do not load. The other Rust parsers need crates. |
 | bvr41 | Rust (standard library) | The Blood half is `bench/bvr` of anomalyco/blood, which is not in this repository. The Rust half with crates needs them. |
 | float-url | C++ (`fast_float`), Blood | |
+| image | C (libpng), Blood | |
 
 Blood is the release of the CLBG runner, built with `build --release`. It is the latest one
 of anomalyco/blood; see [the pins](../../benches/clbg-kernels/lyren/README.md#the-latest-lyren-and-blood). The
@@ -45,6 +47,13 @@ nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
 - compile-time mandelbrot prints a digest of every pixel. Its C program is built with
   `-ffp-contract=off` and its Go program with `-gcflags=-d=fmahash=n`, since a fused
   multiply-add changes the digest and clang and Go fuse by default. Rust does not fuse.
+- image ports the two PNG decodes of `run.sh`, the only rows with an exact check against
+  both rivals. JPEG, VP8, VP8L and the encoders have no Lyren port. Lyren has no inflate
+  module for its full dialect, so the port brings its own. It reads 8-bit RGBA alone,
+  which is what the corpus has. Before timing, every program also has to decode small
+  pictures that use all five row filters alike, and to refuse a damaged one. The C driver
+  generates the corpus on each host. Blood takes `pkg/image` of the commit that
+  `flake.nix` names, and libpng, libjpeg-turbo and libwebp are those of its nixpkgs.
 - float-url takes `fast_float.h` of the release that its
   [`BUILD.md`](../../benches/float-url/BUILD.md) names, pinned by its digest. The input comes
   from `data/gen.py` into a temporary folder and has to have the SHA-256 of `bench.toml`.
@@ -75,4 +84,5 @@ and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes t
 | bvr41 | vec_push_pop | Rust | its Vec reallocates; the arena of the port keeps the buffers it outgrew |
 | bvr41 | str_split_lines | Rust | reserves the input text at once; the port grows it in an arena |
 | float-url | float-parse | Blood, C++ | parses bytes with Eisel-Lemire; the port checks that the file is UTF-8 first and takes the parser of the standard library of its revision |
+| image | all | C, Blood | decodes every kind of PNG with a library; the port has its own inflate and reads the 8-bit RGBA of the corpus |
 <!-- /designs -->

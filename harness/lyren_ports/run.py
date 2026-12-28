@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 BENCHES = ROOT / "benches"
-SUITES = ("compile-time", "smhasher3-hash", "csv", "bvr41", "float-url")
+SUITES = ("compile-time", "smhasher3-hash", "csv", "bvr41", "float-url", "image")
 # The sizes below the reference size at which both programs of a kernel have to agree. A
 # kernel that the port gets later is checked against sums.tsv alone until it is listed
 # here, since its size may not mean the same in both.
@@ -43,6 +43,7 @@ def load(name, path):
 
 clbg = load("clbg", BENCHES / "clbg-kernels" / "lyren" / "run.py")
 BLOOD = clbg.BLOOD
+image_suite = load("image_suite", HERE / "image_suite.py")
 
 
 def toml(path):
@@ -338,6 +339,10 @@ def main():
                         help=f"Blood {clbg.BLOOD_PIN} driver")
     parser.add_argument("--fast-float", required=True, type=Path,
                         help="fast_float.h of the release that float-url names")
+    parser.add_argument("--image-libs", required=True,
+                        help="compiler flags that find libpng, libjpeg and libwebp")
+    parser.add_argument("--blood-source", required=True, type=Path,
+                        help="checkout of anomalyco/blood with the pkg/ that image takes")
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     parser.add_argument("--runs", type=clbg.positive, default=10, help="most measured rounds")
@@ -353,6 +358,7 @@ def main():
     opts.lyr = opts.lyr.resolve(strict=True)
     opts.blood = opts.blood.resolve(strict=True)
     opts.fast_float = opts.fast_float.resolve(strict=True)
+    opts.blood_source = opts.blood_source.resolve(strict=True)
     if opts.compare_lyr:
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
     names = opts.suites or list(SUITES)
@@ -362,7 +368,8 @@ def main():
     folder = clbg.evidence_folder(opts.output, "lyren-ports-")
     print(f"Local evidence: {folder}", flush=True)
     run_suite = {"compile-time": compile_time, "smhasher3-hash": smhasher,
-                 "csv": csv, "bvr41": bvr41, "float-url": float_url}
+                 "csv": csv, "bvr41": bvr41, "float-url": float_url,
+                 "image": lambda suite: image_suite.image(suite, clbg, agree, native)}
     # The inputs of csv are large and generated, so they stay outside of the repository.
     with tempfile.TemporaryDirectory(prefix="lyren-ports-") as root:
         work = Path(root).resolve()
