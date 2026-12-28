@@ -5,12 +5,12 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "a97dfae82e2049c9cfdca2d7bb370d7acfb8ec31d0ba7d06e802439855ab6697",
+    "lyren": "aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31",
     "lyren_sha256": {
-      "lyr": "f6b815c6c81baad56c87d08a807480afa36e6d6f94b9060cac36ec23b4f0b503",
-      "next_coda": "63e3769c2140ec485e391863f9a949d5da89aec462a8e192578aa3547f177161",
-      "aarch64_macos": "8e0485fe317d7337504bc3a87bc83ba9163c63dde5c5d308fdaf3051abdd53ab",
-      "x64_linux": "26d4249965848da93a455bab04d1ba1d1a0438662ac2efd479140c2da69cab9c"
+      "lyr": "5f66a1724ab07b9943bca8fcf2bfa3cb6f9d3fc8aca283ad1ada8a8ec5f5860f",
+      "next_coda": "25456d3da7a4fa79d0ae98af991ad5008dbc9991ed1808ac08d1a19aa26bc75b",
+      "aarch64_macos": "e1053e68b96ae1aba2ccc3928794cf43c9cbebc101593a78224dc8db98d1e153",
+      "x64_linux": "8b15e12a31d2ace8f8b10a62ede3ac50b921c01d5233d04be17eea11246e79fb"
     },
     "macos": "15.8.3",
     "cpu": "Apple M1 (Virtual)",
@@ -56,9 +56,9 @@
     "damaged.png"
   ],
   "source_sha256": {
-    "benches/image/lyren/inflate.lyr": "9f997cd5e7dc872cac0e73295a29cfb336bee3d75b1c8aa0a255ad3a46273ea1",
-    "benches/image/lyren/main.lyr": "bf385dde797b34d4fe1afce61884e6b3c07a00d465a265fdb15727fdc67ad79f",
-    "benches/image/lyren/png.lyr": "35f3d2bf307dee1676108404cfa99a3e0b9382e4c61ff50040f23c1256a4f82f",
+    "benches/image/lyren/inflate.lyr": "f7c52698b242b3436695c884aace68ade41ad798b4c78b8f8f5064415f219f35",
+    "benches/image/lyren/main.lyr": "d4d41ae65eb650c6409879ffe45a607c040d21fdaf26fa923b5dfae317d6b8cf",
+    "benches/image/lyren/png.lyr": "0b2ea60bed5ab4ebe62d55cdc44f86690f62885aa81ce58cf2d2b40844940f4a",
     "benches/image/c/main.c": "7db0d6b00cc797b8ecf4b338bdf6a92ff9a3227adfa7659c82dc082a88c5c605",
     "benches/image/blood/main.blood": "b1fbb3234745561f8e8b9c26f397887919388169430bb2f4ab356262b4d0d385",
     "benches/image/blood/package.blood": "9d2a040cdc696f60a8d4cea81a1f056a97af0a0d72ca91666a6c6bef4f6f94fc",
@@ -71,7 +71,7 @@
     "lyren": {
       "bytes": 99976,
       "stripped_bytes": 100000,
-      "sha256": "4ba6b199d9387e7a09c07ae6e86f9e2df3e0852972f6d736d9ec4b5ef724c5ae",
+      "sha256": "970ceaaeb8fbc13aa15c68d7ca6f3377131b2c51c9b3656d6de6197793a24332",
       "flags": [
         "build",
         "--dialect",
@@ -114,7 +114,7 @@
       ]
     }
   },
-  "started": "2026-12-28T06:34:24.814615+00:00",
+  "started": "2026-12-28T06:52:26.334587+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,25 +122,25 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 803.675979,
-      "mad_ms": 25.29060400000003,
-      "minimum_ms": 776.8725,
-      "maximum_ms": 967.821,
+      "median_ms": 856.2487289999999,
+      "mad_ms": 16.368541499999935,
+      "minimum_ms": 838.222958,
+      "maximum_ms": 947.73375,
       "peak_rss_bytes": 68747264
     },
     "c": {
-      "median_ms": 431.01829150000003,
-      "mad_ms": 27.091250000000002,
-      "minimum_ms": 395.096459,
-      "maximum_ms": 491.232041,
-      "peak_rss_bytes": 69271552
+      "median_ms": 508.13895849999994,
+      "mad_ms": 25.95245849999995,
+      "minimum_ms": 454.050667,
+      "maximum_ms": 604.567708,
+      "peak_rss_bytes": 69140480
     },
     "blood-0.0.25": {
-      "median_ms": 104.791875,
-      "mad_ms": 7.801645999999998,
-      "minimum_ms": 91.8375,
-      "maximum_ms": 139.835125,
-      "peak_rss_bytes": 69320704
+      "median_ms": 112.828833,
+      "mad_ms": 9.081146000000004,
+      "minimum_ms": 91.656209,
+      "maximum_ms": 135.859,
+      "peak_rss_bytes": 69517312
     }
   },
   "runs": 10

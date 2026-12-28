@@ -5,11 +5,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "a97dfae82e2049c9cfdca2d7bb370d7acfb8ec31d0ba7d06e802439855ab6697",
+    "lyren": "aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31",
     "lyren_sha256": {
-      "lyr": "0762f898c3089bdf01bd86fe642341592947f511516550dae2e7379b8cafc762",
-      "next_coda": "697624ec8eeedb8cd43f3500ce07e700d13c19d3da350a9a5f06eec5c26d5ef9",
-      "x64_linux": "4eb7ba0c579a03c944571cd5f8de9653fa7e985300cf009cfc5fce70cb4098c7"
+      "lyr": "86e3eb2ca94d46233f3453c81e37869b3f1bd729523d5323b4a535ae399c579c",
+      "next_coda": "166a9cde8c72b574b00be65d7c5fbdce1747de79b63d1781506003a935eaf1d3",
+      "x64_linux": "e5ceeb4536a9c051161aa734868e03963e127c59f8b874efed17bbfe79558dc9"
     },
     "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "current": "blood 0.0.25 (store vintage #e480e909)"
@@ -27,10 +27,10 @@
     "binary_trees.lyr": "08b85aaaf35a4eac441eaa160ece50a7ca92f3b04558e1a58adc5ee12300f6ee",
     "cli.lyr": "db7143aff50428a8e9be641281504517ac04e50a4d54e53d84617661b20442aa",
     "decimal.lyr": "5230d2add10c55caab1d8fe0c3698b4701b63905708dd9127951e92a4514fd72",
-    "fannkuch_redux.lyr": "aedeac61347badd0404cb7cb07130e52bfebbdfbe6b57ce1458c4f55385dd8c0",
-    "mandelbrot.lyr": "25d12b19801d658a8ba96fc57f70007962c66d3a15981a1e7ef5ba55cf547275",
+    "fannkuch_redux.lyr": "c8a7af30fc0976a4b1554aac019f4cc229967d787110e89c33e1978a6490b536",
+    "mandelbrot.lyr": "0b85956a673183aa0fe758fd48b09810058168b2c8fef38f41c6ff29a008e01b",
     "nbody.lyr": "3f5b5beca1fa53dd14d2005396b56b4129478c1c97e4a7167c956e14ff7238c4",
-    "spectral_norm.lyr": "13c30e20af3a7bb8979ebbc45c135cea2c097667804dd367ccac249b43776d2f"
+    "spectral_norm.lyr": "133a5958e172dd469f786d1e24fbaacb2736f99dc4e825d13399a0d80481864a"
   },
   "kernel": "fannkuch-redux",
   "n": 10,
@@ -84,7 +84,7 @@
       ]
     }
   },
-  "started": "2026-12-28T06:32:10.397294+00:00",
+  "started": "2026-12-28T06:50:08.199365+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -92,22 +92,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 246.22330749999998,
-      "mad_ms": 0.07586850000002698,
-      "minimum_ms": 245.094923,
-      "maximum_ms": 247.885259
+      "median_ms": 224.9075905,
+      "mad_ms": 1.139450999999994,
+      "minimum_ms": 223.181173,
+      "maximum_ms": 229.685809
     },
     "blood-0.0.25": {
-      "median_ms": 261.76640299999997,
-      "mad_ms": 0.4561495000000093,
-      "minimum_ms": 260.686371,
-      "maximum_ms": 262.794989
+      "median_ms": 243.470825,
+      "mad_ms": 1.9103284999999914,
+      "minimum_ms": 240.596721,
+      "maximum_ms": 248.488949
     },
     "lyren": {
-      "median_ms": 343.87908000000004,
-      "mad_ms": 0.31028000000006273,
-      "minimum_ms": 343.324261,
-      "maximum_ms": 345.937395
+      "median_ms": 309.9602905,
+      "mad_ms": 0.9093440000000044,
+      "minimum_ms": 306.675138,
+      "maximum_ms": 313.853945
     }
   },
   "runs": 10
