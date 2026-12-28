@@ -2,7 +2,7 @@
   description = "Lyren against Blood, C, Rust and Go on the ported benchmarks";
 
   inputs.lyren.url =
-    "tarball+https://github.com/ubugeeei-prod/lyren/archive/8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d.tar.gz";
+    "tarball+https://github.com/ubugeeei-prod/lyren/archive/1938ba34274feaa114abb156bb280e2132249ecd07cdba2985ecc9d9425908d1.tar.gz";
 
   outputs =
     { lyren, ... }:
