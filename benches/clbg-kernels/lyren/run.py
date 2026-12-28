@@ -33,6 +33,8 @@ LIMITS = {
     "fannkuch-redux": 20, "nbody": 4294967295, "spectral-norm": 1000000000,
     "mandelbrot": 16000, "binary-trees": 30,
 }
+# The rounds that every program gets, however long they take.
+MIN_RUNS = 3
 INVALID = ("", "2x", "-1", "-0", "+", "++1", " 1", "1_0", "18446744073709551616")
 
 
@@ -78,16 +80,10 @@ def host_tools(opts):
 
 
 def tools(opts):
-    versions = host_tools(opts)
-    for name, path, pin in (
-        ("current", opts.blood, "0.0.25"),
-        ("pinned", opts.pinned, "0.0.19"),
-    ):
-        version = command([path, "--version"]).decode().strip()
-        if version.split()[:2] != ["blood", pin]:
-            raise ValueError(f"expected Blood {pin}, found {version}")
-        versions[name] = version
-    return versions
+    version = command([opts.blood, "--version"]).decode().strip()
+    if version.split()[:2] != ["blood", "0.0.25"]:
+        raise ValueError(f"expected Blood 0.0.25, found {version}")
+    return dict(host_tools(opts), current=version)
 
 
 def build(row, opts, work):
@@ -106,18 +102,15 @@ def build(row, opts, work):
         flags.append("-ffp-contract=off")
     c = SUITE / row["source_c"]
     command(["clang", *flags, c, "-lm", "-o", target("c")])
-    if name in ("nbody", "spectral-norm"):
-        command(["clang", *flags, "-ffp-contract=off", c, "-lm", "-o", target("c-off")])
 
-    for version, compiler in (("0.0.25", opts.blood), ("0.0.19", opts.pinned)):
-        blood = [compiler, "--db", work / f"{name}-{version}.db"]
-        command([*blood, "load", "."], cwd=package)
-        command([*blood, "check", "."], cwd=package)
-        command([*blood, "lint", "."], cwd=package)
-        release = [*blood, "build", "--release", row["entry"]]
-        command([*release, "-o", target(f"blood-{version}")], cwd=package)
-        if opts.thin:
-            command([*release, "--lto=thin", "-o", target(f"thin-{version}")], cwd=package)
+    blood = [opts.blood, "--db", work / f"{name}.db"]
+    command([*blood, "load", "."], cwd=package)
+    command([*blood, "check", "."], cwd=package)
+    command([*blood, "lint", "."], cwd=package)
+    release = [*blood, "build", "--release", row["entry"]]
+    command([*release, "-o", target("blood-0.0.25")], cwd=package)
+    if opts.thin:
+        command([*release, "--lto=thin", "-o", target("thin-0.0.25")], cwd=package)
 
     source = HERE / (name.replace("-", "_") + ".lyr")
     drivers = {"lyren": opts.lyr}
@@ -149,15 +142,16 @@ def checked(exe, args, expected=None, *, scrub=False, canon=None):
 
 
 def verify(row, programs):
+    """Run each program once at each size. Without an argument it has the default size; the
+    default as an argument is what the measurement runs and compares."""
     name, default, scrub = row["name"], row["n"], row["scrub_n"]
-    _, expected = checked(programs["c"], [default])
+    _, expected = checked(programs["c"], [])
     if digest(expected) != row["stdout_sha256"]:
         raise ValueError(f"{name}: C differs from the upstream SHA-256: {digest(expected)}")
     for label, exe in programs.items():
-        checked(exe, [], expected)
-        checked(exe, [default], expected)
-        if label in ("c", "c-off"):
+        if label == "c":
             continue
+        checked(exe, [], expected)
         if name == "spectral-norm":
             checked(exe, [0], b"NaN\n")
         rejected = list(INVALID)
@@ -170,11 +164,10 @@ def verify(row, programs):
                 raise ValueError(f"{exe.name} did not reject {arg!r} with status 2")
     if name == "spectral-norm":
         # C's printf spelling of 0/0 is implementation-dependent.
-        for key in ("c", "c-off"):
-            _, nan = checked(programs[key], [0])
-            if nan.lower() not in (b"nan\n", b"-nan\n"):
-                raise ValueError(f"{key} 0: expected a NaN, got {nan!r}")
-            print(f"  zero input: {key} {nan!r}, Blood and Lyren b'NaN\\n'", flush=True)
+        _, nan = checked(programs["c"], [0])
+        if nan.lower() not in (b"nan\n", b"-nan\n"):
+            raise ValueError(f"c 0: expected a NaN, got {nan!r}")
+        print(f"  zero input: c {nan!r}, Blood and Lyren b'NaN\\n'", flush=True)
     for n in [*CASES[name], "+01", scrub]:
         _, control = checked(programs["c"], [int(n)])
         for label, exe in programs.items():
@@ -186,9 +179,8 @@ def verify(row, programs):
 
 
 def program_flags(label, flags):
-    if label in ("c", "c-off"):
-        extra = ["-ffp-contract=off"] if label == "c-off" else []
-        return flags + extra + ["-lm"]
+    if label == "c":
+        return flags + ["-lm"]
     if label.startswith(("blood-", "thin-")):
         return ["--release"] + (["--lto=thin"] if label.startswith("thin-") else [])
     return ["build", "--dialect", "full"]
@@ -228,12 +220,25 @@ def counters(exe, args, expected, canon=None):
 
 
 def measure(programs, args, expected, opts, log, canon=None):
+    """Time rounds of all programs in alternating order: at most opts.runs, and none more
+    once MIN_RUNS of them have taken opts.budget seconds together. Returns the summary and
+    the number of rounds."""
     samples = {label: [] for label in programs}
+    counted = {}
     order = list(programs)
+    spent = 0.0
     for index in range(-opts.warmup, opts.runs):
+        if index >= MIN_RUNS and spent >= opts.budget:
+            break
         for label in order if index % 2 == 0 else reversed(order):
             before = os.getloadavg()[0]
-            ns, data = checked(programs[label], args, expected, canon=canon)
+            # The last warmup round is not timed, so it can carry the counting wrapper.
+            if index == -1 and DARWIN:
+                start = time.perf_counter_ns()
+                counted[label] = counters(programs[label], args, expected, canon)
+                ns, data = time.perf_counter_ns() - start, expected
+            else:
+                ns, data = checked(programs[label], args, expected, canon=canon)
             record = {
                 "round": index, "warmup": index < 0, "implementation": label,
                 "wall_ns": ns, "stdout_sha256": digest(data),
@@ -242,15 +247,18 @@ def measure(programs, args, expected, opts, log, canon=None):
             print(json.dumps(record), file=log, flush=True)
             if index >= 0:
                 samples[label].append(ns / 1e6)
+                spent += ns / 1e9
     summary = {}
     for label, values in samples.items():
         median = statistics.median(values)
         mad = statistics.median(abs(x - median) for x in values)
         summary[label] = dict(median_ms=median, mad_ms=mad,
                               minimum_ms=min(values), maximum_ms=max(values),
-                              **counters(programs[label], args, expected, canon))
+                              **counted.get(label, {}))
         print(f"  {label:18} {median:10.3f} ms   MAD {mad:.3f} ms", flush=True)
-    return summary
+    rounds = len(samples[order[0]])
+    print(f"  {rounds} rounds", flush=True)
+    return summary, rounds
 
 
 def positive(arg):
@@ -274,12 +282,13 @@ def main():
     parser.add_argument("mode", choices=("verify", "bench"))
     parser.add_argument("--lyr", required=True, type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--blood", required=True, type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--pinned", required=True, type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     parser.add_argument("--thin", action="store_true", help="add separate ThinLTO rows")
-    parser.add_argument("--runs", type=positive, default=10)
-    parser.add_argument("--warmup", type=positive, default=3)
+    parser.add_argument("--runs", type=positive, default=10, help="most measured rounds")
+    parser.add_argument("--budget", type=positive, default=15,
+                        help=f"seconds of measured time after which {MIN_RUNS} rounds are enough")
+    parser.add_argument("--warmup", type=positive, default=1)
     parser.add_argument("--keep-binaries", action="store_true", help="retain verified programs")
     parser.add_argument("--output", type=Path, help="new directory for raw results")
     parser.add_argument("kernels", nargs="*", metavar="KERNEL", help=", ".join(CASES))
@@ -334,10 +343,11 @@ def main():
                     shutil.copy2(exe, dest)
             if opts.mode == "bench":
                 details.update(started=datetime.now(timezone.utc).isoformat(),
-                               runs=opts.runs, warmup=opts.warmup,
+                               max_runs=opts.runs, budget_s=opts.budget, warmup=opts.warmup,
                                timer="perf_counter_ns", order="alternating forward/reverse")
                 with (folder / f"{name}.jsonl").open("x") as log:
-                    details["summary"] = measure(programs, [row["n"]], expected, opts, log)
+                    details["summary"], details["runs"] = measure(
+                        programs, [row["n"]], expected, opts, log)
             (folder / f"{name}.json").write_text(json.dumps(details, indent=2) + "\n")
 
 

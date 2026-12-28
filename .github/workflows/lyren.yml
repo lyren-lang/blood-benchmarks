@@ -20,7 +20,7 @@ on:
         description: Commit of ubugeeei-prod/lyren to measure next to the pinned one
         type: string
       runs:
-        description: Measured rounds
+        description: Most measured rounds of a program
         default: "10"
         type: string
 
@@ -36,13 +36,23 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-15]
+        # A program and all its rivals stay in one job, since every job may get another
+        # processor. The groups take about the same time.
+        group: [clbg, compile-bvr41, hash-csv-float]
+        include:
+          - group: compile-bvr41
+            suites: compile-time bvr41
+          - group: hash-csv-float
+            suites: smhasher3-hash csv float-url
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
       - name: Build the pinned compilers
-        run: nix build --no-link --print-out-paths .#verify .#bench .#bench-ports
+        env:
+          APP: ${{ matrix.group == 'clbg' && 'bench' || 'bench-ports' }}
+        run: nix build --no-link --print-out-paths ".#$APP"
       - name: Build the candidate
         if: inputs.candidate != ''
         env:
@@ -55,15 +65,19 @@ jobs:
         env:
           CANDIDATE: ${{ inputs.candidate }}
           RUNS: ${{ inputs.runs || '10' }}
+          SUITES: ${{ matrix.suites }}
         run: |
           extra=()
           if [[ -n $CANDIDATE ]]; then
             extra=(--compare-lyr "$PWD/candidate/bin/lyr" --compare-revision "$CANDIDATE")
           fi
-          nix run .#bench -- --runs "$RUNS" --warmup 2 --output "$PWD/results-ci" "${extra[@]}"
-          # Fewer rounds than the kernels: the slowest ports take most of a round, and a
-          # runner has to be done in about 20 minutes.
-          nix run .#bench-ports -- --runs 5 --warmup 1 --output "$PWD/results-ci/ports" "${extra[@]}"
+          if [[ -z $SUITES ]]; then
+            nix run .#bench -- --runs "$RUNS" --output "$PWD/results-ci" "${extra[@]}"
+          else
+            read -ra suites <<< "$SUITES"
+            nix run .#bench-ports -- --runs "$RUNS" --output "$PWD/results-ci/ports" \
+              "${extra[@]}" "${suites[@]}"
+          fi
       - name: Summarise
         if: always()
         run: |
@@ -83,7 +97,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: clbg-${{ matrix.os }}
+          name: lyren-${{ matrix.os }}-${{ matrix.group }}
           path: results-ci
 
   # Put the numbers of the pinned compiler into the README and its charts. A push with this
@@ -105,8 +119,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf results/lyren
-          gh run download "$GITHUB_RUN_ID" -n clbg-ubuntu-24.04 -D results/lyren/linux-x86_64
-          gh run download "$GITHUB_RUN_ID" -n clbg-macos-15 -D results/lyren/macos-arm64
+          for group in clbg compile-bvr41 hash-csv-float; do
+            gh run download "$GITHUB_RUN_ID" -n "lyren-ubuntu-24.04-$group" \
+              -D results/lyren/linux-x86_64
+            gh run download "$GITHUB_RUN_ID" -n "lyren-macos-15-$group" \
+              -D results/lyren/macos-arm64
+          done
       - name: Draw the charts and write the README
         run: |
           python3 -B harness/gen_lyren.py

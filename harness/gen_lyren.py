@@ -16,7 +16,8 @@ of the other ports, and a column for each of C, Rust, Go and Blood. The other po
 out until both hosts have receipts for them.
 
 The receipts are the unmodified artifacts of .github/workflows/lyren.yml, one folder for
-each runner. Every number in the chart comes from them.
+each runner. Every number in the chart comes from them. The workflow measures each group of
+suites in a job of its own, which may run on another processor.
 """
 
 from __future__ import annotations
@@ -84,7 +85,7 @@ LEFT, RIGHT = 56, 1224
 BACK = "#0a0b0f"
 # A row has the name first and then one column for each rival: the bar, and behind it the
 # value, where neither the baseline nor the line for Lyren reaches.
-NAMES, COLUMN, BAR, ROW = 260, 227, 140, 20
+NAMES, COLUMN, BAR, ROW = 240, 220, 140, 20
 # A longer bar is cut and marked, so that one program does not flatten all the others.
 CAP = 4.0
 
@@ -104,7 +105,7 @@ def load(root: pathlib.Path) -> dict[str, Docs]:
         for name, doc in docs.items():
             if doc["mode"] != "bench" or doc["kernel"] != name:
                 raise ValueError(f"{host}/{name}: not a measurement of this kernel")
-            if doc["tools"] != first["tools"] or doc["runs"] != first["runs"]:
+            if doc["tools"] != first["tools"]:
                 raise ValueError(f"{host}/{name}: from another run than {KERNELS[0]}")
         hosts[host] = docs
     if len({docs[KERNELS[0]]["tools"]["lyren"] for docs in hosts.values()}) != 1:
@@ -132,14 +133,15 @@ def load_ports(root: pathlib.Path, clbg: dict[str, Docs]) -> dict[str, Docs] | N
         if not found:
             raise ValueError(f"{host}: no receipt of the ports, but another host has them")
         docs = dict(sorted(found.items(), key=port_order))
-        first = next(iter(docs.values()))
+        suites: dict[str, dict[str, Any]] = {}
         for name, doc in docs.items():
             if doc["mode"] != "bench" or name != f"{doc['suite']}-{doc['program']}":
                 raise ValueError(f"{host}/{name}: not a measurement of this program")
-            if doc["tools"] != first["tools"] or doc["runs"] != first["runs"]:
-                raise ValueError(f"{host}/{name}: from another run than the other ports")
-        if first["tools"]["lyren"] != revision:
-            raise ValueError(f"{host}: the ports and the kernels measured different revisions")
+            # A suite is measured in one job.
+            if doc["tools"] != suites.setdefault(doc["suite"], doc["tools"]):
+                raise ValueError(f"{host}/{name}: from another run than its suite")
+            if doc["tools"]["lyren"] != revision:
+                raise ValueError(f"{host}/{name}: another revision than the kernels")
         hosts[host] = docs
     if len({tuple(docs) for docs in hosts.values()}) != 1:
         raise ValueError("the hosts measured different ports")
@@ -186,13 +188,25 @@ def lyren_link(revision: str) -> str:
     return f"[`{revision[:9]}`](https://github.com/ubugeeei-prod/lyren/commit/{revision})"
 
 
-def toolchain(tools: dict[str, Any]) -> str:
-    found = [tools["cpu"], tools["clang"]]
-    if "rustc" in tools:
-        found.append(" ".join(tools["rustc"].split()[:2]))
-    if "go" in tools:
-        found.append(tools["go"].replace("go", "go ", 1))
+def compilers(docs: list[dict[str, Any]]) -> str:
+    """The C, Rust and Go compilers of the receipts, each version once."""
+    found: dict[str, None] = {}
+    for tools in (doc["tools"] for doc in docs):
+        found[tools["clang"]] = None
+        if "rustc" in tools:
+            found[" ".join(tools["rustc"].split()[:2])] = None
+        if "go" in tools:
+            found[tools["go"].replace("go", "go ", 1)] = None
     return " · ".join(found)
+
+
+def processors(groups: list[tuple[str, list[Row]]]) -> str:
+    """Which suites ran on which processor."""
+    found: dict[str, dict[str, None]] = {}
+    for _, rows in groups:
+        for suite, *_, doc in rows:
+            found.setdefault(doc["tools"]["cpu"], {})[suite] = None
+    return "; ".join(f"{', '.join(suites)} on {cpu}" for cpu, suites in found.items())
 
 
 Row = tuple[str, str, str, dict[str, Any]]  # suite, name, note on the tier, receipt
@@ -234,9 +248,11 @@ def panel(heading: str, tools: str, groups: list[tuple[str, list[Row]]], top: fl
                    f'fill="{colour}"/>')
         out.append(text(x + 18, y, name, 14, "#e4e4e7", font_weight="600"))
         out.append(text(x + scale, y + 18, "1.0×", 11, "#d4d4d8", text_anchor="middle"))
+    out.append(text(RIGHT, y, "rounds", 11, "#a1a1aa", text_anchor="end"))
     y += 26
     for title, rows in groups:
-        out.append(text(LEFT, y + 14, title, 12, "#a1a1aa", font_family=MONO))
+        out.append(text(LEFT, y + 14, f"{title} · {rows[0][3]['tools']['cpu']}", 12,
+                        "#a1a1aa", font_family=MONO))
         y += 22
         start = y
         for suite, name, note, doc in rows:
@@ -258,6 +274,8 @@ def panel(heading: str, tools: str, groups: list[tuple[str, list[Row]]], top: fl
                 out.append(text(x + BAR + 10, y + 14,
                                 times(value) + ("†" if label in marked else ""), 13,
                                 "#f4f4f5", font_family=MONO))
+            out.append(text(RIGHT, y + 14, str(doc["runs"]), 11, "#a1a1aa",
+                            text_anchor="end"))
             y += ROW
         # Beside the rows only, so that no line runs through a heading.
         for index in range(len(RIVALS)):
@@ -276,24 +294,24 @@ def draw(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
               for *_, doc in rows for label, _, _ in RIVALS if label in doc["summary"]]
     domain = min(max(max(values), 1.25), CAP)
     first = hosts[HOSTS[0]][KERNELS[0]]
-    runs = f"{first['runs']} runs of each CLBG kernel"
-    if ports is not None:
-        runs += f" and {next(iter(ports[HOSTS[0]].values()))['runs']} of each other port"
+    measured = [doc["runs"] for found in groups.values() for _, rows in found
+                for *_, doc in rows]
+    least, most = min(measured), max(measured)
+    runs = f"{least}" if least == most else f"{least} to {most}"
     out = [text(LEFT, 60, f"LYREN BENCHMARKS · LYREN {first['tools']['lyren'][:9].upper()}",
                 13, "#a1a1aa", font_family=MONO, letter_spacing="1.5"),
            text(LEFT, 104, TITLE, 32, "#fafafa", font_weight="600"),
            text(LEFT, 136, "Median time of the rival ÷ median time of Lyren, for whole "
                 "processes. Past a dashed line, Lyren takes less time.", 15, "#d4d4d8"),
-           text(LEFT, 158, f"Directional: shared CI runners, no lock, {runs}. Each program "
-                "does its work on one thread.", 15, "#d4d4d8"),
+           text(LEFT, 158, f"Directional: shared CI runners, no lock, {runs} measured rounds. "
+                "Each program does its work on one thread.", 15, "#d4d4d8"),
            text(LEFT, 180, "† The program differs in design from the Lyren port, so the "
                 f"number compares more than the two languages: see {RUNNER_README}.", 15,
                 "#d4d4d8")]
     top = 224.0
     for host in HOSTS:
-        docs = hosts[host] if ports is None else ports[host]
-        tools = next(iter(docs.values()))["tools"]
-        elements, bottom = panel(system_name(hosts[host][KERNELS[0]]), toolchain(tools),
+        docs = list((hosts[host] if ports is None else ports[host]).values())
+        elements, bottom = panel(system_name(hosts[host][KERNELS[0]]), compilers(docs),
                                  groups[host], top, domain)
         out += elements
         top = bottom + 46
@@ -399,26 +417,26 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
         docs = hosts[host]
         doc = docs[KERNELS[0]]
         rivals = present(list(docs.values()))
+        found = row_groups(docs, None if ports is None else ports[host])
         out += ["", f"#### {system_name(doc)}", "",
-                f"{toolchain(doc['tools'])} · {doc['runs']} runs", ""]
+                compilers([row[3] for _, rows in found for row in rows]), "",
+                f"Processors: {processors(found)}.", ""]
         rows = []
         for kernel in KERNELS:
             measured.update({(KERNEL_SUITE, kernel), (KERNEL_SUITE, "*")})
-            rows.append([kernel, docs[kernel]["scope"],
+            rows.append([kernel, docs[kernel]["scope"], str(docs[kernel]["runs"]),
                          *cells(docs[kernel], rivals, differs(KERNEL_SUITE, kernel))])
-        out += table(["Kernel", "Tier", *columns(rivals)], 2, rows)
+        out += table(["Kernel", "Tier", "Rounds", *columns(rivals)], 2, rows)
         if ports is None:
             continue
         docs = ports[host]
-        doc = next(iter(docs.values()))
         rivals = present(list(docs.values()))
         rows = []
         for d in docs.values():
             measured.update({(d["suite"], d["program"]), (d["suite"], "*")})
-            rows.append([d["suite"], d["program"], d["scope"],
+            rows.append([d["suite"], d["program"], d["scope"], str(d["runs"]),
                          *cells(d, rivals, differs(d["suite"], d["program"]))])
-        out += ["", f"{toolchain(doc['tools'])} · {doc['runs']} runs", "",
-                *table(["Suite", "Program", "Tier", *columns(rivals)], 3, rows)]
+        out += ["", *table(["Suite", "Program", "Tier", "Rounds", *columns(rivals)], 3, rows)]
     out += ["", "† The design differs from that of the Lyren port:", "",
             *designs_table({key for key in DIFFERS if key in measured})]
     return "\n".join(out) + "\n"

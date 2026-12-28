@@ -27,10 +27,13 @@ From the root of the repository:
 nix run .#verify-ports                            # outputs only, no timing
 nix run .#bench-ports -- --output "$PWD/results"  # one receipt for each program
 nix run .#verify-ports -- csv bvr41               # some suites only
+nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
 ```
 
 ## Conventions
 
+- After a warmup round come 3 to 10 measured ones: no new round starts once 3 of them have
+  taken 15 seconds together. Each receipt holds how many there were.
 - Every program gives the published values of its suite before anything is timed: the
   golden output of compile-time, the SHA-256 of `verify` of the hash, `sums.tsv` of csv and
   bvr41, `parity_stdout` of float-url. The benchmark workloads of the hash have no published
