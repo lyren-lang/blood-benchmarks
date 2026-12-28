@@ -2,7 +2,7 @@
 
 The checks, the timing and the receipt fields are those of the CLBG runner, which this
 imports. Every program has to give the published values of its suite before anything is
-timed. rustc, go and clang are those on PATH.
+timed. rustc, go, clang and clang++ are those on PATH.
 """
 
 import argparse
@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -23,7 +24,10 @@ from datetime import datetime, timezone
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 BENCHES = ROOT / "benches"
-SUITES = ("compile-time", "smhasher3-hash", "csv", "bvr41")
+SUITES = ("compile-time", "smhasher3-hash", "csv", "bvr41", "float-url")
+# The release of the CLBG chart.
+BLOOD_PIN = "0.0.25"
+BLOOD = f"blood-{BLOOD_PIN}"
 # The sizes below the reference size at which both programs of a kernel have to agree. A
 # kernel that the port gets later is checked against sums.tsv alone until it is listed
 # here, since its size may not mean the same in both.
@@ -32,16 +36,15 @@ BVR_SIZED = ("vec_sum_i64", "vec_index_write", "vec_push_pop", "bitset_and",
 BVR_SIZES = [1, 7, 1000, 65537]
 
 
-def load_clbg():
+def load(name, path):
     sys.dont_write_bytecode = True
-    path = BENCHES / "clbg-kernels" / "lyren" / "run.py"
-    spec = importlib.util.spec_from_file_location("clbg", path)
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-clbg = load_clbg()
+clbg = load("clbg", BENCHES / "clbg-kernels" / "lyren" / "run.py")
 
 
 def toml(path):
@@ -64,7 +67,8 @@ class Suite:
         self.name, self.opts, self.work = name, opts, work
         self.folder = BENCHES / name
         self.manifest = toml(self.folder / "bench.toml")
-        self.scope = self.manifest["benchmark"]["tier"]
+        # float-url has its keys at the top of the file.
+        self.scope = self.manifest.get("benchmark", self.manifest)["tier"]
         self.sources = {}
 
     def out(self, program, label):
@@ -95,13 +99,29 @@ class Suite:
         self.uses(source)
         return exe, flags
 
+    def cpp(self, program, source, flags, include):
+        exe = self.out(program, "cpp")
+        clbg.command(["clang++", *flags, f"-I{include}", source, "-o", exe])
+        self.uses(source)
+        return exe, flags
+
+    def blood(self, program, package, entry):
+        exe = self.out(program, "blood")
+        copy = self.work / f"blood-{self.name}-{program}"
+        shutil.copytree(package, copy)
+        blood = [self.opts.blood, "--db", f"{copy}.db"]
+        clbg.command([*blood, "load", "."], cwd=copy)
+        clbg.command([*blood, "build", "--release", entry, "-o", exe], cwd=copy)
+        self.uses(*sorted(package.glob("*.blood")))
+        return exe, ["build", "--release"]
+
     def rust(self, program, source, flags, label="rust", extra=()):
         exe = self.out(program, label)
         clbg.command(["rustc", *flags, *extra, source, "-o", exe])
         self.uses(source)
         return exe, flags
 
-    def go(self, program, folder):
+    def go(self, program, folder, extra=()):
         exe = self.out(program, "go")
         copy = self.work / f"go-{program}"
         shutil.copytree(folder, copy)
@@ -110,10 +130,11 @@ class Suite:
         rival = self.manifest["rivals"]["go"]
         if platform.machine() == "x86_64":
             env.update(rival["release_env"])
-        clbg.command(["go", *rival["release_flags"], "-o", exe, "."], cwd=copy, env=env)
+        flags = [*rival["release_flags"], *extra]
+        clbg.command(["go", *flags, "-o", exe, "."], cwd=copy, env=env)
         self.uses(folder / "main.go", folder / "go.mod")
         level = [f"GOAMD64={env['GOAMD64']}"] if "GOAMD64" in env else []
-        return exe, level + rival["release_flags"]
+        return exe, level + flags
 
     def case(self, program, built, args, expected, controls=(), canon=None):
         return dict(suite=self.name, program=program, scope=self.scope, built=built,
@@ -144,13 +165,19 @@ def compile_time(suite):
     c_flags = native(suite.manifest["rivals"]["clang"]["release_flags"])
     rust_flags = native(suite.manifest["rivals"]["rustc"]["release_flags"])
     langs = suite.folder / "langs"
-    for program in ("heapsort", "sieve"):
+    for program in ("heapsort", "sieve", "mandelbrot", "nbody"):
         suite.sources = {}
         built = suite.lyren(program, suite.folder / "lyren" / f"{program}.lyr")
-        built["c"] = suite.c(program, langs / "c" / f"{program}.c", c_flags)
+        # mandelbrot prints a digest of every pixel, which a fused multiply-add changes.
+        # clang and Go fuse unless they are told not to.
+        exact = program == "mandelbrot"
+        built["c"] = suite.c(program, langs / "c" / f"{program}.c",
+                             c_flags + (["-ffp-contract=off"] if exact else []))
         built["rust"] = suite.rust(program, langs / "rust" / program / "src" / "main.rs",
                                    rust_flags)
-        built["go"] = suite.go(program, langs / "go" / program)
+        built["go"] = suite.go(program, langs / "go" / program,
+                               ["-gcflags=-d=fmahash=n"] if exact else [])
+        built[BLOOD] = suite.blood(program, langs / "blood" / program, f"{program}.main")
         expected = agree(built, [], f"{golden[program]}\n".encode())
         yield suite.case(program, built, [], expected)
 
@@ -161,6 +188,7 @@ def smhasher(suite):
     built = suite.lyren("rapidhash", folder / "lyren" / "main.lyr", ["--memory", "512"])
     built["c"] = suite.c("rapidhash", folder / "c" / "main.c", flags)
     suite.uses(folder / "c" / "rapidhash.h")
+    built[BLOOD] = suite.blood("rapidhash", folder / "blood", "smhasher3_hash.main")
     published = suite.manifest["verify"]["expected_stdout_sha256"]
     for label, (exe, _) in built.items():
         _, data = clbg.checked(exe, suite.manifest["verify"]["args"])
@@ -257,8 +285,50 @@ def bvr41(suite):
         yield suite.case(name, built, [name], expected, controls)
 
 
+def float_url(suite):
+    """The float half. The URL half has no Lyren port."""
+    folder = suite.folder
+    data = next(f for f in suite.manifest["data"]["files"] if f["name"] == "floats")
+    parse = next(b for b in suite.manifest["benchmarks"] if b["id"] == "float-parse")
+    rival = next(v for v in parse["variants"] if v["name"].endswith("(memchr)"))
+    words = shlex.split(rival["build"])[1:]
+    flags = native([w for w in words
+                    if w.startswith("-") and w != "-o" and not w.startswith("-I")])
+
+    floats = suite.work / "float-data" / "floats.txt"
+    load("float_gen", folder / "data" / "gen.py").gen_floats(str(floats))
+    content = floats.read_bytes()
+    if clbg.digest(content) != data["sha256"]:
+        raise ValueError("gen.py made another input than the one of bench.toml")
+    include = suite.work / "fast-float"
+    (include / "fast_float").mkdir(parents=True)
+    shutil.copyfile(suite.opts.fast_float, include / "fast_float" / "fast_float.h")
+
+    suite.sources = {}
+    built = suite.lyren("float-parse", folder / "lyren" / "float.lyr")
+    built[BLOOD] = suite.blood("float-parse", folder / "float" / "blood",
+                               "float_bench.main")
+    built["cpp"] = suite.cpp("float-parse", folder / "float" / "cpp" / "main.cpp", flags,
+                             include)
+    rejects(built, [])
+    lines = content.splitlines(keepends=True)
+    sizes = (0, 1, 7, 1000)
+    for size in sizes:
+        head = suite.work / "float-data" / f"head-{size}.txt"
+        head.write_bytes(b"".join(lines[:size]))
+        agree(built, [head])
+    expected = agree(built, [floats], f"{parse['parity_stdout']}\n".encode())
+    case = suite.case("float-parse", built, [floats], expected, sizes)
+    case["source_sha256"]["fast_float.h"] = clbg.digest(suite.opts.fast_float.read_bytes())
+    yield case
+
+
 def versions(opts, names):
     found = clbg.host_tools(opts)
+    version = clbg.command([opts.blood, "--version"]).decode().strip()
+    if version.split()[:2] != ["blood", BLOOD_PIN]:
+        raise ValueError(f"expected Blood {BLOOD_PIN}, found {version}")
+    found[BLOOD] = version
     found["rustc"] = clbg.command(["rustc", "--version"]).decode().strip()
     if "compile-time" in names:
         found["go"] = clbg.command(["go", "env", "GOVERSION"]).decode().strip()
@@ -269,6 +339,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("verify", "bench"))
     parser.add_argument("--lyr", required=True, type=Path, help="Lyren driver")
+    parser.add_argument("--blood", required=True, type=Path,
+                        help=f"Blood {BLOOD_PIN} driver")
+    parser.add_argument("--fast-float", required=True, type=Path,
+                        help="fast_float.h of the release that float-url names")
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     parser.add_argument("--runs", type=clbg.positive, default=10)
@@ -279,6 +353,8 @@ def main():
     if bool(opts.compare_lyr) != bool(opts.compare_revision):
         parser.error("supply --compare-lyr and --compare-revision together")
     opts.lyr = opts.lyr.resolve(strict=True)
+    opts.blood = opts.blood.resolve(strict=True)
+    opts.fast_float = opts.fast_float.resolve(strict=True)
     if opts.compare_lyr:
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
     names = opts.suites or list(SUITES)
@@ -288,16 +364,17 @@ def main():
     folder = clbg.evidence_folder(opts.output, "lyren-ports-")
     print(f"Local evidence: {folder}", flush=True)
     run_suite = {"compile-time": compile_time, "smhasher3-hash": smhasher,
-                 "csv": csv, "bvr41": bvr41}
+                 "csv": csv, "bvr41": bvr41, "float-url": float_url}
     # The inputs of csv are large and generated, so they stay outside of the repository.
     with tempfile.TemporaryDirectory(prefix="lyren-ports-") as root:
         work = Path(root).resolve()
         os.environ.clear()
         os.environ.update(LYREN_REVISION=revision, PATH=path, HOME=str(work),
-                          TMPDIR=str(work), LC_ALL="C")
+                          TMPDIR=str(work), LC_ALL="C", BLOOD_CPU=clbg.CPU, BLOOD_JOBS="3")
         context = dict(
             system=platform.system(), machine=platform.machine(), release=platform.release(),
             tools=versions(opts, names), mode=opts.mode, locked=False, publishable=False,
+            blood_cpu=clbg.CPU,
             driver_sha256=clbg.digest(Path(__file__).read_bytes()),
             clbg_driver_sha256=clbg.digest(Path(clbg.__file__).read_bytes()),
         )

@@ -48,6 +48,11 @@
             mkdir -p "$out/bin"
             ln -s ${pkgs.lld}/bin/ld.lld "$out/bin/ld.lld-18"
           '';
+          # The header of float-url, pinned by the digest of its BUILD.md.
+          fastFloat = pkgs.fetchurl {
+            url = "https://github.com/fastfloat/fast_float/releases/download/v9.0.1/fast_float.h";
+            sha256 = "2ddd7c80bd601c65a55d4dff9a82791f030df877311af2c56d12fe21603ba97e";
+          };
           lock = builtins.fromJSON (builtins.readFile ./flake.lock);
           rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
           suite = ./benches/clbg-kernels;
@@ -64,7 +69,8 @@
               --lyr ${compiler}/bin/lyr \
               --blood ${current}/blood --pinned ${pinned}/blood "$@"
           '';
-          # The other ports of Lyren, next to their reference programs in C, Rust and Go.
+          # The other ports of Lyren, next to their reference programs in C, C++, Rust, Go
+          # and Blood.
           sources = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
@@ -74,6 +80,7 @@
               ./benches/smhasher3-hash
               ./benches/csv
               ./benches/bvr41
+              ./benches/float-url
             ];
           };
           ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
@@ -83,9 +90,11 @@
               pkgs.clang
               pkgs.coreutils
               pkgs.binutils
+              linker
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${sources}/harness/lyren_ports/run.py ${mode} \
-              --lyr ${compiler}/bin/lyr "$@"
+              --lyr ${compiler}/bin/lyr \
+              --blood ${current}/blood --fast-float ${fastFloat} "$@"
           '';
         in
         rec {
