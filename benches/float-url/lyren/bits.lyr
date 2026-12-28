@@ -1,0 +1,32 @@
+// The bits of each line of a file as float.lyr reads it, for check.py.
+let env.core.arith.(bits)
+let env.std.fmt
+let env.std.fs
+let env.std.host.(argument, exit, failure, print, success)
+let env.std.num
+let env.std.num.f64
+let env.std.text
+
+let main :=
+  | () -> match argument 0 with
+    | none -> failure 2
+    | some path -> match fs.read_to_string path with
+      | err _   -> failure 1
+      | ok data -> (
+        let _ := text.lines shown () (string.view data);
+        success
+      )
+
+let shown : () -> str -> () / io :=
+  | _ line -> (
+    let _ := print "${said line}\n";
+    ()
+  )
+
+let said : str -> string :=
+  | line -> match f64.parse line with
+    | ok v  ->
+      bits.u64 v
+        |> fmt.based num.hexadecimal
+        |> fmt.zeros 16
+    | err _ -> "error"
