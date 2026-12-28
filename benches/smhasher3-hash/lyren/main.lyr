@@ -1,0 +1,240 @@
+let env.core.failure.(bounds, oom)
+let env.std.fmt
+let env.std.host.(argument, exit, failure, success, print_error, write_output)
+let env.std.num.(hexadecimal)
+let env.std.num.u128.(low)
+let env.std.num.u64
+
+let secret0 : u64 := 0x2d358dccaa6c78a5
+
+let secret1 : u64 := 0x8bb84b93962eacc9
+
+let secret2 : u64 := 0x4b33a62ed433d4a3
+
+let secret3 : u64 := 0x4d5a2da51de1aa47
+
+let secret4 : u64 := 0xa0761d6478bd642f
+
+let secret5 : u64 := 0xe7037ed1a0b428db
+
+let secret6 : u64 := 0x90ed1765281c388c
+
+let secret7 : u64 := 0xaaaaaaaaaaaaaaaa
+
+let mix : u64 -> u64 -> u64 :=
+  | a b -> (
+    let product := u128 a * u128 b;
+    low product ^ low (product >> 64)
+  )
+
+let word64 : u32 -> bytes -> u64 / fail bounds :=
+  | at d ->
+    u64.of_bytes_le [
+      d[at],
+      d[at + 1],
+      d[at + 2],
+      d[at + 3],
+      d[at + 4],
+      d[at + 5],
+      d[at + 6],
+      d[at + 7]
+    ]
+
+let word32 : u32 -> bytes -> u64 / fail bounds :=
+  | at d -> u64.of_bytes_le [d[at], d[at + 1], d[at + 2], d[at + 3], 0, 0, 0, 0]
+
+// One 16-byte step: a lane takes two words of the input.
+let lane : u64 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
+  | secret seed at d -> mix (word64 at d ^ secret) (word64 (at + 8) d ^ seed)
+
+let {pub} rapidhash : bytes -> u64 -> u64 / fail bounds, diverge :=
+  | key seed_in -> (
+    let len  := slice.len key;
+    let seed := seed_in ^ mix secret1 (seed_in ^ secret2);
+    match len with
+      | n when 16 < n -> long key seed
+      | n when 8 ≤ n  -> (
+        let a := word64 0 key;
+        let b := word64 (len - 8) key;
+        finish a b (seed ^ u64 len) (u64 len)
+      )
+      | n when 4 ≤ n  -> (
+        let a := word32 0 key;
+        let b := word32 (len - 4) key;
+        finish a b (seed ^ u64 len) (u64 len)
+      )
+      | 0 -> finish 0 0 seed 0
+      | _ -> (
+        let a := (u64 key[0] << 45) | u64 key[len - 1];
+        let b := u64 key[len >> 1];
+        finish a b seed (u64 len)
+      )
+  )
+
+let finish : u64 -> u64 -> u64 -> u64 -> u64 :=
+  | a b seed i -> (
+    let product := u128 (a ^ secret1) * u128 (b ^ seed);
+    mix (low product ^ secret7) (low (product >> 64) ^ secret1 ^ i)
+  )
+
+// Inputs longer than 16 bytes.
+let long : bytes -> u64 -> u64 / fail bounds, diverge :=
+  | key seed when 112 < slice.len key -> blocks key 0 seed seed seed seed seed seed seed
+  | key seed -> tail key 0 seed
+
+// The seven lanes, 112 bytes at a time, while more than 112 are left.
+let blocks :
+  bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 ->
+    u64 / fail bounds, diverge :=
+  | key at see0 see1 see2 see3 see4 see5 see6 when 112 < slice.len key - at ->
+    blocks key (at + 112) (lane secret0 see0 at key) (lane secret1 see1 (at + 16) key) (
+      lane secret2 see2 (at + 32) key
+    ) (lane secret3 see3 (at + 48) key) (lane secret4 see4 (at + 64) key) (
+      lane secret5 see5 (at + 80) key
+    ) (lane secret6 see6 (at + 96) key)
+  | key at see0 see1 see2 see3 see4 see5 see6 ->
+    tail key at (see0 ^ see1 ^ see6 ^ ((see2 ^ see3) ^ (see4 ^ see5)))
+
+// The last 1 to 112 bytes, from at on.
+let tail : bytes -> u32 -> u64 -> u64 / fail bounds :=
+  | key at seed -> (
+    let len := slice.len key;
+    let i   := len - at;
+    let s1  := round secret2 16 0  i seed at key;
+    let s2  := round secret2 32 16 i s1   at key;
+    let s3  := round secret1 48 32 i s2   at key;
+    let s4  := round secret1 64 48 i s3   at key;
+    let s5  := round secret2 80 64 i s4   at key;
+    let s6  := round secret1 96 80 i s5   at key;
+    let a   := word64 (len - 16) key ^ u64 i;
+    let b   := word64 (len - 8) key;
+    finish a b s6 (u64 i)
+  )
+
+// The lane at offset into the tail, if more than bound bytes are left.
+let round : u64 -> u32 -> u32 -> u32 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
+  | secret bound offset i seed at key when bound < i ->
+    lane secret seed (at + offset) key
+  | _ _ _ _ seed _ _ -> seed
+
+// The bytes (j * 131 + 17) mod 256 in tiles of 4096, cut at len.
+let make_tile : u32 -> mut (vector u8) -> bool / alloc, state, diverge :=
+  | j out when j < 4096 -> (
+    match vector.push (u8 ((j * 131 + 17) & 255)) out with
+      | err _ -> false
+      | ok _  -> make_tile (j + 1) out
+  )
+  | _ _ -> true
+
+let repeat :
+  bytes -> u32 -> mut (vector u8) -> bool / alloc, state, fail bounds, diverge :=
+  | tile len out when vector.len out < len -> (
+    let left := len - vector.len out;
+    let n    := match left with
+      | l when l < 4096 -> l
+      | _               -> 4096;
+    match vector.append tile[0..n] out with
+      | err _ -> false
+      | ok _  -> repeat tile len out
+  )
+  | _ _ _ -> true
+
+let zeros16 : u64 -> string :=
+  | n -> fmt.based hexadecimal n |> fmt.zeros 16
+
+let line : u64 -> u32 -> u64 -> mut (vector u8) -> bool / alloc, state :=
+  | seed n h out -> (
+    let text := "s=${zeros16 seed} n=${n} h=${zeros16 h}\n";
+    match vector.append (str.bytes (string.view text)) out with
+      | ok _  -> true
+      | err _ -> false
+  )
+
+let sums := (
+  xor : u64,
+  sum : u64,
+)
+
+let taken : u64 -> sums -> sums :=
+  | h s -> sums (xor := s.xor ^ h, sum := s.sum + h)
+
+let prefixes :
+  bytes -> u64 -> u32 -> sums -> mut (vector u8) ->
+    option sums / alloc, state, fail bounds, diverge :=
+  | data seed n s out when n ≤ 4096 -> (
+    let h := rapidhash data[0..n] seed;
+    match n with
+      | k when k ≤ 256 -> (
+        match line seed n h out with
+          | false -> none
+          | true  -> prefixes data seed (n + 1) (taken h s) out
+      )
+      | _              -> prefixes data seed (n + 1) (taken h s) out
+  )
+  | _ _ _ s _ -> some s
+
+let extra :
+  bytes -> u64 -> u32 -> sums -> mut (vector u8) ->
+    option sums / alloc, state, fail bounds, diverge :=
+  | data seed n s out -> (
+    let h := rapidhash data[0..n] seed;
+    match line seed n h out with
+      | false -> none
+      | true  -> some (taken h s)
+  )
+
+let seeded :
+  bytes -> u64 -> sums -> mut (vector u8) ->
+    option sums / alloc, state, fail bounds, diverge :=
+  | data seed s out -> match prefixes data seed 0 s out with
+    | none   -> none
+    | some a -> match extra data seed 65536 a out with
+      | none   -> none
+      | some b -> extra data seed 1048576 b out
+
+let report : sums -> mut (vector u8) -> exit / alloc, io, state :=
+  | s out -> (
+    let text := "xor=${zeros16 s.xor} sum=${zeros16 s.sum}\n";
+    match vector.append (str.bytes (string.view text)) out with
+      | err _ -> failure 1
+      | ok _  -> match write_output (vector.view out) with
+        | ok _  -> success
+        | err _ -> (
+          let _ := print_error "write error\n";
+          failure 1
+        )
+  )
+
+let memory := arena 4194304
+
+let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
+  | () -> (
+    let tile := mut (vector.empty_in memory ());
+    let buf  := mut (vector.empty_in memory ());
+    let out  := mut (vector.empty_in memory ());
+    match make_tile 0 tile with
+      | false -> failure 1
+      | true  -> match repeat (vector.view tile) 1048576 buf with
+        | false -> failure 1
+        | true  -> (
+          let data := vector.view buf;
+          match seeded data 0 (sums (xor := 0, sum := 0)) out with
+            | none   -> failure 1
+            | some a -> match seeded data 1 a out with
+              | none   -> failure 1
+              | some b -> match seeded data 0x9e3779b97f4a7c15 b out with
+                | none   -> failure 1
+                | some c -> report c out
+        )
+  )
+
+let usage : () -> exit / io :=
+  | () -> (
+    let _ := print_error "usage: smhasher3-hash verify | bench <len> <iters>\n";
+    failure 2
+  )
+
+let main :=
+  | () -> match argument 0 with
+    | some command when string.view command = "verify" -> run_verify ()
+    | _                                                -> usage ()
