@@ -1,93 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1014" viewBox="0 0 1280 1014" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1010" viewBox="0 0 1280 1010" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img">
 <title>Lyren takes less time than C on 1 of 5 CLBG kernels</title>
-<rect width="1280" height="1014" fill="#0a0b0f"/>
+<rect width="1280" height="1010" fill="#0a0b0f"/>
 <text x="72" y="72" font-size="13" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" letter-spacing="1.5">CLBG-KERNELS · LYREN A59F2352F</text>
 <text x="72" y="118" font-size="34" fill="#fafafa" font-weight="600">Lyren takes less time than C on 1 of 5 CLBG kernels</text>
-<text x="72" y="152" font-size="16" fill="#d4d4d8">C median ÷ program median for whole processes. Longer is faster, and beyond the dashed line is faster than clang -O3.</text>
+<text x="72" y="152" font-size="16" fill="#d4d4d8">Median time of the rival ÷ median time of Lyren, for whole processes. Beyond the dashed line, Lyren takes less time.</text>
 <text x="72" y="176" font-size="16" fill="#d4d4d8">Directional: shared CI runners, no lock, 10 runs. Every output matched the SHA-256 of the suite.</text>
-<rect x="72" y="196" width="12" height="12" rx="3" fill="#3987e5"/>
-<text x="92" y="207" font-size="14" fill="#d4d4d8">Lyren</text>
-<rect x="172" y="196" width="12" height="12" rx="3" fill="#d95926"/>
-<text x="192" y="207" font-size="14" fill="#d4d4d8">Blood 0.0.25</text>
+<rect x="72" y="196" width="12" height="12" rx="3" fill="#00a888"/>
+<text x="92" y="207" font-size="14" fill="#d4d4d8">C</text>
+<rect x="121" y="196" width="12" height="12" rx="3" fill="#d95926"/>
+<text x="141" y="207" font-size="14" fill="#d4d4d8">Blood 0.0.25</text>
 <text x="72" y="256" font-size="18" fill="#f4f4f5" font-weight="600">Linux x86-64</text>
 <text x="220" y="256" font-size="14" fill="#a1a1aa">AMD EPYC 9V45 96-Core Processor · clang version 23.1.7</text>
-<path d="M614.472 292V574" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="614.472" y="286" font-size="13" fill="#d4d4d8" text-anchor="middle">C = 1.0×</text>
+<path d="M577.923 292V574" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="577.923" y="286" font-size="13" fill="#d4d4d8" text-anchor="middle">Lyren = 1.0×</text>
 <text x="72" y="322" font-size="16" fill="#e4e4e7">binary-trees</text>
-<path d="M220 300h714.00a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-714.00z" fill="#3987e5"/>
-<text x="950" y="313" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.82×</text>
-<text x="1016" y="313" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">116 ms vs C 211 ms</text>
-<path d="M220 318h353.92a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-353.92z" fill="#d95926"/>
-<text x="626.472" y="331" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.91×</text>
-<text x="692.472" y="331" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">232 ms vs C 211 ms</text>
+<path d="M220 300h647.47a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-647.47z" fill="#00a888"/>
+<text x="883.475" y="313" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.82×</text>
+<text x="949.475" y="313" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">211 ms vs Lyren 116 ms</text>
+<path d="M220 318h714.00a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-714.00z" fill="#d95926"/>
+<text x="950" y="331" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">2.01×</text>
+<text x="1016" y="331" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">232 ms vs Lyren 116 ms</text>
 <text x="72" y="380" font-size="16" fill="#e4e4e7">fannkuch-redux</text>
-<path d="M220 358h316.94a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-316.94z" fill="#3987e5"/>
-<text x="626.472" y="371" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.81×</text>
-<text x="692.472" y="371" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">250 ms vs C 204 ms</text>
-<path d="M220 376h401.11a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-401.11z" fill="#d95926"/>
-<text x="637.112" y="389" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.03×</text>
-<text x="703.112" y="389" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">198 ms vs C 204 ms</text>
+<path d="M220 358h287.20a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-287.20z" fill="#00a888"/>
+<text x="523.2" y="371" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.81×</text>
+<text x="589.2" y="371" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">204 ms vs Lyren 250 ms</text>
+<path d="M220 376h279.55a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-279.55z" fill="#d95926"/>
+<text x="515.552" y="389" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.79×</text>
+<text x="581.552" y="389" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">198 ms vs Lyren 250 ms</text>
 <text x="72" y="438" font-size="16" fill="#e4e4e7">mandelbrot</text>
-<path d="M220 416h75.02a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-75.02z" fill="#3987e5"/>
-<text x="311.015" y="429" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.20×</text>
-<text x="377.015" y="429" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">3,885 ms vs C 778 ms</text>
-<path d="M220 434h389.03a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-389.03z" fill="#d95926"/>
-<text x="626.472" y="447" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.00×</text>
-<text x="692.472" y="447" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">781 ms vs C 778 ms</text>
+<path d="M220 416h67.69a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-67.69z" fill="#00a888"/>
+<text x="303.694" y="429" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.20×</text>
+<text x="369.694" y="429" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">778 ms vs Lyren 3,885 ms</text>
+<path d="M220 434h67.96a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-67.96z" fill="#d95926"/>
+<text x="303.957" y="447" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.20×</text>
+<text x="369.957" y="447" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">781 ms vs Lyren 3,885 ms</text>
 <text x="72" y="496" font-size="16" fill="#e4e4e7">spectral-norm</text>
-<path d="M220 474h85.06a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-85.06z" fill="#3987e5"/>
-<text x="321.064" y="487" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.23×</text>
-<text x="387.064" y="487" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1,188 ms vs C 268 ms</text>
-<path d="M220 492h425.35a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-425.35z" fill="#d95926"/>
-<text x="661.351" y="505" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.09×</text>
-<text x="727.351" y="505" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">246 ms vs C 268 ms</text>
+<path d="M220 474h76.81a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-76.81z" fill="#00a888"/>
+<text x="312.812" y="487" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.23×</text>
+<text x="378.812" y="487" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">268 ms vs Lyren 1,188 ms</text>
+<path d="M220 492h70.25a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-70.25z" fill="#d95926"/>
+<text x="306.247" y="505" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.21×</text>
+<text x="372.247" y="505" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">246 ms vs Lyren 1,188 ms</text>
 <text x="72" y="554" font-size="16" fill="#e4e4e7">nbody</text>
-<path d="M220 532h0.67a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-0.67z" fill="#3987e5"/>
-<text x="236.67" y="545" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.012×</text>
-<text x="302.67" y="545" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">12,955 ms vs C 153 ms</text>
-<path d="M220 550h361.25a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-361.25z" fill="#d95926"/>
-<text x="626.472" y="563" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.93×</text>
-<text x="692.472" y="563" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">166 ms vs C 153 ms</text>
+<path d="M220 532h0.24a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-0.24z" fill="#00a888"/>
+<text x="236.238" y="545" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.012×</text>
+<text x="302.238" y="545" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">153 ms vs Lyren 12,955 ms</text>
+<path d="M220 550h0.58a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-0.58z" fill="#d95926"/>
+<text x="236.577" y="563" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.013×</text>
+<text x="302.577" y="563" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">166 ms vs Lyren 12,955 ms</text>
 <path d="M220 292V574" stroke="#52525b"/>
 <text x="72" y="630" font-size="18" fill="#f4f4f5" font-weight="600">macOS arm64</text>
 <text x="220" y="630" font-size="14" fill="#a1a1aa">Apple M1 (Virtual) · Apple clang version 17.0.0 (clang-1700.0.13.5)</text>
-<path d="M614.472 666V948" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="614.472" y="660" font-size="13" fill="#d4d4d8" text-anchor="middle">C = 1.0×</text>
+<path d="M577.923 666V948" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="577.923" y="660" font-size="13" fill="#d4d4d8" text-anchor="middle">Lyren = 1.0×</text>
 <text x="72" y="696" font-size="16" fill="#e4e4e7">binary-trees</text>
-<path d="M220 674h475.15a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-475.15z" fill="#3987e5"/>
-<text x="711.152" y="687" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.21×</text>
-<text x="777.152" y="687" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">213 ms vs C 259 ms</text>
-<path d="M220 692h293.46a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-293.46z" fill="#d95926"/>
-<text x="626.472" y="705" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.75×</text>
-<text x="692.472" y="705" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">343 ms vs C 259 ms</text>
+<path d="M220 674h430.76a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-430.76z" fill="#00a888"/>
+<text x="666.757" y="687" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.21×</text>
+<text x="732.757" y="687" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">259 ms vs Lyren 213 ms</text>
+<path d="M220 692h572.55a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-572.55z" fill="#d95926"/>
+<text x="808.547" y="705" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.61×</text>
+<text x="874.547" y="705" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">343 ms vs Lyren 213 ms</text>
 <text x="72" y="754" font-size="16" fill="#e4e4e7">fannkuch-redux</text>
-<path d="M220 732h214.21a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-214.21z" fill="#3987e5"/>
-<text x="450.215" y="745" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.55×</text>
-<text x="516.215" y="745" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">348 ms vs C 192 ms</text>
-<path d="M220 750h387.40a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-387.40z" fill="#d95926"/>
-<text x="626.472" y="763" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.99×</text>
-<text x="692.472" y="763" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">194 ms vs C 192 ms</text>
+<path d="M220 732h194.00a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-194.00z" fill="#00a888"/>
+<text x="429.996" y="745" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.55×</text>
+<text x="495.996" y="745" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">192 ms vs Lyren 348 ms</text>
+<path d="M220 750h195.55a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-195.55z" fill="#d95926"/>
+<text x="431.551" y="763" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.56×</text>
+<text x="497.551" y="763" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">194 ms vs Lyren 348 ms</text>
 <text x="72" y="812" font-size="16" fill="#e4e4e7">mandelbrot</text>
-<path d="M220 790h69.15a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-69.15z" fill="#3987e5"/>
-<text x="305.149" y="803" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.19×</text>
-<text x="371.149" y="803" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">5,311 ms vs C 985 ms</text>
-<path d="M220 808h389.70a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-389.70z" fill="#d95926"/>
-<text x="626.472" y="821" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.00×</text>
-<text x="692.472" y="821" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">987 ms vs C 985 ms</text>
+<path d="M220 790h62.37a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-62.37z" fill="#00a888"/>
+<text x="298.372" y="803" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.19×</text>
+<text x="364.372" y="803" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">985 ms vs Lyren 5,311 ms</text>
+<path d="M220 808h62.50a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-62.50z" fill="#d95926"/>
+<text x="298.503" y="821" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.19×</text>
+<text x="364.503" y="821" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">987 ms vs Lyren 5,311 ms</text>
 <text x="72" y="870" font-size="16" fill="#e4e4e7">spectral-norm</text>
-<path d="M220 848h102.26a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-102.26z" fill="#3987e5"/>
-<text x="338.264" y="861" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.27×</text>
-<text x="404.264" y="861" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1,263 ms vs C 340 ms</text>
-<path d="M220 866h504.02a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-504.02z" fill="#d95926"/>
-<text x="740.021" y="879" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.29×</text>
-<text x="806.021" y="879" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">264 ms vs C 340 ms</text>
+<path d="M220 848h92.42a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-92.42z" fill="#00a888"/>
+<text x="328.418" y="861" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.27×</text>
+<text x="394.418" y="861" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">340 ms vs Lyren 1,263 ms</text>
+<path d="M220 866h70.87a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-70.87z" fill="#d95926"/>
+<text x="306.868" y="879" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.21×</text>
+<text x="372.868" y="879" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">264 ms vs Lyren 1,263 ms</text>
 <text x="72" y="928" font-size="16" fill="#e4e4e7">nbody</text>
-<path d="M220 906h0.00a3.52 3.52 0 0 1 3.52 3.52v8.95a3.52 3.52 0 0 1 -3.52 3.52h-0.00z" fill="#3987e5"/>
-<text x="235.523" y="919" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.009×</text>
-<text x="301.523" y="919" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">19,093 ms vs C 171 ms</text>
-<path d="M220 924h409.88a4.00 4.00 0 0 1 4.00 4.00v8.00a4.00 4.00 0 0 1 -4.00 4.00h-409.88z" fill="#d95926"/>
-<text x="645.881" y="937" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">1.05×</text>
-<text x="711.881" y="937" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">163 ms vs C 171 ms</text>
+<path d="M220 906h0.00a3.20 3.20 0 0 1 3.20 3.20v9.61a3.20 3.20 0 0 1 -3.20 3.20h-0.00z" fill="#00a888"/>
+<text x="235.197" y="919" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.009×</text>
+<text x="301.197" y="919" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">171 ms vs Lyren 19,093 ms</text>
+<path d="M220 924h0.00a3.05 3.05 0 0 1 3.05 3.05v9.91a3.05 3.05 0 0 1 -3.05 3.05h-0.00z" fill="#d95926"/>
+<text x="235.047" y="937" font-size="14" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-weight="600" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">0.009×</text>
+<text x="301.047" y="937" font-size="13" fill="#a1a1aa" stroke="#0a0b0f" stroke-width="6" paint-order="stroke">163 ms vs Lyren 19,093 ms</text>
 <path d="M220 666V948" stroke="#52525b"/>
-<text x="72" y="990" font-size="13" fill="#a1a1aa">Source: results/lyren/*/*.json</text>
+<text x="72" y="986" font-size="13" fill="#a1a1aa">Source: results/lyren/*/*.json</text>
 </svg>
