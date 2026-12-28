@@ -1,0 +1,146 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "release": "24.6.0",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+    "lyren": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
+    "lyren_sha256": {
+      "lyr": "229927cfd2d556e3dc1efae139335c172696774dd7368d79de29cf5e8f539606",
+      "next_coda": "ddd90187b95498181ebbbf5a858756eaea4b4c36e655bc566421795edace1995",
+      "aarch64_macos": "ba3b2d152612d4fa7da835f973dc8a14877361fc273dfa1e09b267cd0377a1e4",
+      "x64_linux": "209473ffe1557296494cfc9dbf8d183d6290902caa5ad899e13657f5996b2619"
+    },
+    "macos": "15.8.3",
+    "cpu": "Apple M1 (Virtual)",
+    "sdk": "15.5",
+    "current": "blood 0.0.25 (store vintage #e480e909)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "blood_cpu": "apple-m1",
+  "driver_sha256": "1c3d8cf5124b345db4420022f2d25b1275a0b343172ff3514f9adce14a00f64f",
+  "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
+  "suite": "image",
+  "program": "dec_photo_4k_png",
+  "scope": "idiomatic-safe",
+  "args": [
+    "dec",
+    5,
+    "-",
+    "photo_4k.png"
+  ],
+  "controls": [
+    "any-1x1.png",
+    "few-1x1.png",
+    "raw-1x1.png",
+    "any-1x7.png",
+    "few-1x7.png",
+    "raw-1x7.png",
+    "any-7x1.png",
+    "few-7x1.png",
+    "raw-7x1.png",
+    "any-2x2.png",
+    "few-2x2.png",
+    "raw-2x2.png",
+    "any-33x17.png",
+    "few-33x17.png",
+    "raw-33x17.png",
+    "any-300x200.png",
+    "few-300x200.png",
+    "raw-300x200.png",
+    "damaged.png"
+  ],
+  "source_sha256": {
+    "benches/image/lyren/inflate.lyr": "599922791ceaf10f9e66ec9cbbf01d3fdc73068c6a45fcb3dfbc975a8e2a2aa2",
+    "benches/image/lyren/main.lyr": "bf385dde797b34d4fe1afce61884e6b3c07a00d465a265fdb15727fdc67ad79f",
+    "benches/image/lyren/png.lyr": "f7467b5bdd937bd420eee38e5046b93c1956a0458dc052a9e4757bd2debaf1de",
+    "benches/image/c/main.c": "7db0d6b00cc797b8ecf4b338bdf6a92ff9a3227adfa7659c82dc082a88c5c605",
+    "benches/image/blood/main.blood": "b1fbb3234745561f8e8b9c26f397887919388169430bb2f4ab356262b4d0d385",
+    "benches/image/blood/package.blood": "9d2a040cdc696f60a8d4cea81a1f056a97af0a0d72ca91666a6c6bef4f6f94fc",
+    "photo_4k.png": "7147d49772c9bb1a4d46580b4bcea1c6fd1da0ada38737cdc9429124309494bf"
+  },
+  "manifest_sha256": "e5ca40833af2fc526d2a788ddf5daae0a6314ec15a5eadd84209b70255dbcfdd",
+  "stdout_sha256": "71cb278104bb2ef914e73ac3b7accbaaabd69239a203fbc708b8c39218563db4",
+  "stdout_bytes": 53,
+  "programs": {
+    "lyren": {
+      "bytes": 99976,
+      "stripped_bytes": 100000,
+      "sha256": "7eb06dcf4e86c4499bbf0d045036a5348fb52be69d3aacdb4232ef13eb84d732",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
+    "c": {
+      "bytes": 38496,
+      "stripped_bytes": 37976,
+      "sha256": "23ef250305e9776c7822c99e1b9f746c5e965ba6cd9d1024f346e394e9a5fe7e",
+      "flags": [
+        "-O3",
+        "-mcpu=apple-m1",
+        "-DNDEBUG",
+        "-I/nix/store/y1r9pwhlq0qnxxp4cn8yvh9q17ib6183-libpng-apng-1.6.59-dev/include",
+        "-L/nix/store/a2jbgdjkpq2hxrcpwxxk6pj393yg1g08-libpng-apng-1.6.59/lib",
+        "-Wl,-rpath,/nix/store/a2jbgdjkpq2hxrcpwxxk6pj393yg1g08-libpng-apng-1.6.59/lib",
+        "-I/nix/store/xmaf3xbsw71pvpj344yq7gy1bbm0spva-libjpeg-turbo-3.2.1-dev/include",
+        "-L/nix/store/jzqv0ry1mn2br1byasv9adcppalw63g9-libjpeg-turbo-3.2.1/lib",
+        "-Wl,-rpath,/nix/store/jzqv0ry1mn2br1byasv9adcppalw63g9-libjpeg-turbo-3.2.1/lib",
+        "-I/nix/store/0pd04jb6qx8hxjy63j6qi7i53zm4a322-libwebp-1.6.0/include",
+        "-L/nix/store/0pd04jb6qx8hxjy63j6qi7i53zm4a322-libwebp-1.6.0/lib",
+        "-Wl,-rpath,/nix/store/0pd04jb6qx8hxjy63j6qi7i53zm4a322-libwebp-1.6.0/lib",
+        "-I/nix/store/s5rpylarsg5rffj8annzdgy7ya7i8zz9-zlib-1.4-dev/include",
+        "-L/nix/store/dxa8qvwxlnwrhd7h8agga19wa3i31fjx-zlib-1.4/lib",
+        "-Wl,-rpath,/nix/store/dxa8qvwxlnwrhd7h8agga19wa3i31fjx-zlib-1.4/lib",
+        "-lpng",
+        "-ljpeg",
+        "-lwebp",
+        "-lm"
+      ]
+    },
+    "blood-0.0.25": {
+      "bytes": 1196705,
+      "stripped_bytes": 1196720,
+      "sha256": "4c68fa0af52bc5153e6447bbcbb55b84f7add8fd906cd10746fe008d8dee279b",
+      "flags": [
+        "build",
+        "--release"
+      ]
+    }
+  },
+  "started": "2026-12-28T04:13:13.642509+00:00",
+  "max_runs": 10,
+  "budget_s": 15,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 2203.263834,
+      "mad_ms": 5.826416000000336,
+      "minimum_ms": 2091.2975,
+      "maximum_ms": 2209.09025,
+      "peak_rss_bytes": 123895808
+    },
+    "c": {
+      "median_ms": 807.46025,
+      "mad_ms": 22.67654200000004,
+      "minimum_ms": 774.753417,
+      "maximum_ms": 864.85225,
+      "peak_rss_bytes": 80265216
+    },
+    "blood-0.0.25": {
+      "median_ms": 246.36225,
+      "mad_ms": 4.3971670000000245,
+      "minimum_ms": 237.222333,
+      "maximum_ms": 255.893042,
+      "peak_rss_bytes": 91717632
+    }
+  },
+  "runs": 5
+}
