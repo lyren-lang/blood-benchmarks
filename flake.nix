@@ -35,10 +35,6 @@
               tar -xzf ${archive} -C "$out"
               test -x "$out/blood"
             '';
-          pinned = blood (lib.removeSuffix "\n" (builtins.readFile ./.blood-version)) {
-            aarch64-darwin = "sha256-fLtV2uWdciTi0fscaiBKTTYBBcJY96ig5GNjfO2SISg=";
-            x86_64-linux = "sha256-HtnBoi8mpd4EkBoM0qxOXchvx03BFRIx0wzAH4ihucg=";
-          };
           current = blood "0.0.25" {
             aarch64-darwin = "sha256-1IDxPIBaEagpKX/V3MnLDO9x+8u6yuh3Jd0+2qvb5WY=";
             x86_64-linux = "sha256-DF6Qh37aKhdFANvgLzezWwxedxp+YJGbPrQstRf9foQ=";
@@ -67,7 +63,7 @@
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${suite}/lyren/run.py ${mode} \
               --lyr ${compiler}/bin/lyr \
-              --blood ${current}/blood --pinned ${pinned}/blood "$@"
+              --blood ${current}/blood "$@"
           '';
           # The other ports of Lyren, next to their reference programs in C, C++, Rust, Go
           # and Blood.
@@ -98,7 +94,7 @@
           '';
         in
         rec {
-          inherit compiler current pinned;
+          inherit compiler current;
           verify = command "verify";
           bench = command "bench";
           verify-ports = ports "verify";

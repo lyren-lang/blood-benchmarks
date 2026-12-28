@@ -345,8 +345,11 @@ def main():
                         help="fast_float.h of the release that float-url names")
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
-    parser.add_argument("--runs", type=clbg.positive, default=10)
-    parser.add_argument("--warmup", type=clbg.positive, default=3)
+    parser.add_argument("--runs", type=clbg.positive, default=10, help="most measured rounds")
+    parser.add_argument("--budget", type=clbg.positive, default=15,
+                        help="seconds of measured time after which "
+                             f"{clbg.MIN_RUNS} rounds are enough")
+    parser.add_argument("--warmup", type=clbg.positive, default=1)
     parser.add_argument("--output", type=Path, help="new directory for raw results")
     parser.add_argument("suites", nargs="*", metavar="SUITE", help=", ".join(SUITES))
     opts = parser.parse_intermixed_args()
@@ -401,12 +404,12 @@ def main():
                 )
                 if opts.mode == "bench":
                     details.update(started=datetime.now(timezone.utc).isoformat(),
-                                   runs=opts.runs, warmup=opts.warmup,
-                                   timer="perf_counter_ns",
+                                   max_runs=opts.runs, budget_s=opts.budget,
+                                   warmup=opts.warmup, timer="perf_counter_ns",
                                    order="alternating forward/reverse")
                     programs = {label: exe for label, (exe, _) in built.items()}
                     with (folder / f"{receipt}.jsonl").open("x") as log:
-                        details["summary"] = clbg.measure(
+                        details["summary"], details["runs"] = clbg.measure(
                             programs, args, expected, opts, log, canon)
                 (folder / f"{receipt}.json").write_text(
                     json.dumps(details, indent=2) + "\n")
