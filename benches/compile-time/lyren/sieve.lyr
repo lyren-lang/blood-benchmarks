@@ -1,0 +1,44 @@
+let env.std.host.(exit, failure, success, print)
+let env.std.vector
+
+let main :=
+  | () -> (
+    let n      := u32 10000000;
+    let memory := arena 33554432;
+    let flags  := mut (vector.empty_in memory ());
+    vector.grow (n + 1) (| _ -> u8 0) flags;
+    let is_comp := mut flags[0..vector.len flags];
+    sieve 2 n is_comp;
+    let (count, sum) := tally 2 0 0 is_comp;
+    emit "${count} ${sum}\n"
+  )
+
+let emit : ref string -> exit / io :=
+  | text -> match print text with
+    | ok () -> success
+    | err _ -> failure 1
+
+let sieve : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | i n is_comp when i * i ≤ n -> (
+    match is_comp[i] with
+      | 0 -> mark (i * i) i n is_comp
+      | _ -> ();
+    sieve (i + 1) n is_comp
+  )
+  | _ _ _ -> ()
+
+let mark : u32 -> u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | j step n is_comp when j ≤ n -> (
+    is_comp[j] := 1;
+    mark (j + step) step n is_comp
+  )
+  | _ _ _ _ -> ()
+
+let tally :
+  u32 -> u64 -> u64 -> mut (slice u8) -> (u64, u64) / state, diverge, fail bounds :=
+  | i count sum is_comp when i < slice.len is_comp -> (
+    match is_comp[i] with
+      | 0 -> tally (i + 1) (count + 1) (sum + u64 i) is_comp
+      | _ -> tally (i + 1) count sum is_comp
+  )
+  | _ count sum _ -> (count, sum)
