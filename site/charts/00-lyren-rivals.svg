@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1852" viewBox="0 0 1280 1852" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img">
 <title>The Lyren ports against C, Rust, Go and Blood</title>
 <rect width="1280" height="1852" fill="#0a0b0f"/>
-<text x="56" y="60" font-size="13" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" letter-spacing="1.5">LYREN BENCHMARKS · LYREN 261467CA8</text>
+<text x="56" y="60" font-size="13" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" letter-spacing="1.5">LYREN BENCHMARKS · LYREN 3C2F646E3</text>
 <text x="56" y="104" font-size="32" fill="#fafafa" font-weight="600">The Lyren ports against C, Rust, Go and Blood</text>
 <text x="56" y="136" font-size="15" fill="#d4d4d8">Median time of the rival ÷ median time of Lyren, for whole processes. Past a dashed line, Lyren takes less time.</text>
 <text x="56" y="158" font-size="15" fill="#d4d4d8">Directional: shared CI runners, no lock, 3 to 10 measured rounds. Each program does its work on one thread.</text>
@@ -10,565 +10,565 @@
 <text x="296" y="224" font-size="13" fill="#a1a1aa">clang version 23.1.7 · rustc 1.100.1 · go 1.27.5</text>
 <rect x="296" y="243" width="12" height="12" rx="3" fill="#338ced"/>
 <text x="314" y="254" font-size="14" fill="#e4e4e7" font-weight="600">C</text>
-<text x="363.733" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="374.048" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <rect x="516" y="243" width="12" height="12" rx="3" fill="#e76624"/>
 <text x="534" y="254" font-size="14" fill="#e4e4e7" font-weight="600">Rust</text>
-<text x="583.733" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="594.048" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <rect x="736" y="243" width="12" height="12" rx="3" fill="#00a888"/>
 <text x="754" y="254" font-size="14" fill="#e4e4e7" font-weight="600">Go</text>
-<text x="803.733" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="814.048" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <rect x="956" y="243" width="12" height="12" rx="3" fill="#9887ef"/>
 <text x="974" y="254" font-size="14" fill="#e4e4e7" font-weight="600">Blood 0.0.25</text>
-<text x="1023.73" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="1034.05" y="272" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <text x="1224" y="254" font-size="11" fill="#a1a1aa" text-anchor="end">rounds</text>
-<text x="56" y="294" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">clbg-kernels · strict-1to1 · AMD EPYC 7763 64-Core Processor</text>
+<text x="56" y="294" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">clbg-kernels · strict-1to1 · Intel(R) Xeon(R) 6975P-C</text>
 <text x="68" y="316" font-size="14" fill="#e4e4e7">binary-trees</text>
 <text x="282" y="316" font-size="11" fill="#a1a1aa" text-anchor="end">per-node-alloc</text>
-<path d="M296 306h126.60a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-126.60z" fill="#338ced"/>
-<text x="446" y="316" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.93×†</text>
+<path d="M296 306h129.21a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-129.21z" fill="#338ced"/>
+<text x="446" y="316" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.71×†</text>
 <text x="666" y="316" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="316" font-size="11" fill="#a1a1aa">no version</text>
 <path d="M956 306h136.00a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-136.00z" fill="#9887ef"/>
-<text x="1106" y="316" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">2.07×†</text>
+<text x="1106" y="316" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.79×†</text>
 <text x="1224" y="316" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="336" font-size="14" fill="#e4e4e7">fannkuch-redux</text>
-<path d="M296 326h49.38a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-49.38z" fill="#338ced"/>
-<text x="446" y="336" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.79×</text>
+<path d="M296 326h51.14a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-51.14z" fill="#338ced"/>
+<text x="446" y="336" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.71×</text>
 <text x="666" y="336" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="336" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 326h43.75a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-43.75z" fill="#9887ef"/>
-<text x="1106" y="336" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.71×</text>
+<path d="M956 326h52.74a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-52.74z" fill="#9887ef"/>
+<text x="1106" y="336" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.73×</text>
 <text x="1224" y="336" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="356" font-size="14" fill="#e4e4e7">mandelbrot</text>
 <text x="282" y="356" font-size="11" fill="#a1a1aa" text-anchor="end">ieee754</text>
-<path d="M296 346h13.80a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-13.80z" fill="#338ced"/>
-<text x="446" y="356" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.26×</text>
+<path d="M296 346h60.45a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-60.45z" fill="#338ced"/>
+<text x="446" y="356" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.83×</text>
 <text x="666" y="356" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="356" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 346h13.80a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-13.80z" fill="#9887ef"/>
-<text x="1106" y="356" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.26×</text>
-<text x="1224" y="356" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M956 346h59.37a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-59.37z" fill="#9887ef"/>
+<text x="1106" y="356" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.81×</text>
+<text x="1224" y="356" font-size="11" fill="#a1a1aa" text-anchor="end">6</text>
 <text x="68" y="376" font-size="14" fill="#e4e4e7">spectral-norm</text>
-<path d="M296 366h9.28a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-9.28z" fill="#338ced"/>
-<text x="446" y="376" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.20×</text>
+<path d="M296 366h21.87a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.87z" fill="#338ced"/>
+<text x="446" y="376" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.33×</text>
 <text x="666" y="376" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="376" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 366h9.60a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-9.60z" fill="#9887ef"/>
-<text x="1106" y="376" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.20×</text>
-<text x="1224" y="376" font-size="11" fill="#a1a1aa" text-anchor="end">6</text>
+<path d="M956 366h21.86a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.86z" fill="#9887ef"/>
+<text x="1106" y="376" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.33×</text>
+<text x="1224" y="376" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="396" font-size="14" fill="#e4e4e7">nbody</text>
 <text x="282" y="396" font-size="11" fill="#a1a1aa" text-anchor="end">soa</text>
-<path d="M296 386h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#338ced"/>
-<text x="446" y="396" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.012×</text>
+<path d="M296 386h15.73a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-15.73z" fill="#338ced"/>
+<text x="446" y="396" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×</text>
 <text x="666" y="396" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="396" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 386h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#9887ef"/>
-<text x="1106" y="396" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.015×</text>
-<text x="1224" y="396" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M956 386h18.58a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-18.58z" fill="#9887ef"/>
+<text x="1106" y="396" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.29×</text>
+<text x="1224" y="396" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 302V402" stroke="#52525b"/>
-<path d="M363.733 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 302V402" stroke="#52525b"/>
-<path d="M583.733 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 302V402" stroke="#52525b"/>
-<path d="M803.733 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 302V402" stroke="#52525b"/>
-<path d="M1023.73 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
-<text x="56" y="422" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">compile-time · idiomatic-safe · AMD EPYC 9V74 80-Core Processor</text>
+<path d="M1034.05 302V402" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<text x="56" y="422" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">compile-time · idiomatic-safe · AMD EPYC 9V45 96-Core Processor</text>
 <text x="68" y="444" font-size="14" fill="#e4e4e7">heapsort</text>
-<path d="M296 434h31.45a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-31.45z" fill="#338ced"/>
-<text x="446" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.52×</text>
-<path d="M516 434h39.13a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-39.13z" fill="#e76624"/>
-<text x="666" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.64×</text>
-<path d="M736 434h40.44a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-40.44z" fill="#00a888"/>
-<text x="886" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.66×</text>
-<path d="M956 434h34.38a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-34.38z" fill="#9887ef"/>
-<text x="1106" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.57×</text>
+<path d="M296 434h50.99a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-50.99z" fill="#338ced"/>
+<text x="446" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.70×</text>
+<path d="M516 434h50.61a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-50.61z" fill="#e76624"/>
+<text x="666" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.70×</text>
+<path d="M736 434h60.19a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-60.19z" fill="#00a888"/>
+<text x="886" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.82×</text>
+<path d="M956 434h55.37a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-55.37z" fill="#9887ef"/>
+<text x="1106" y="444" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.76×</text>
 <text x="1224" y="444" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="464" font-size="14" fill="#e4e4e7">mandelbrot</text>
-<path d="M296 454h12.89a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.89z" fill="#338ced"/>
-<text x="446" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×</text>
-<path d="M516 454h12.92a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.92z" fill="#e76624"/>
-<text x="666" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×</text>
-<path d="M736 454h13.33a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-13.33z" fill="#00a888"/>
-<text x="886" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.26×</text>
-<path d="M956 454h12.89a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.89z" fill="#9887ef"/>
-<text x="1106" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×</text>
-<text x="1224" y="464" font-size="11" fill="#a1a1aa" text-anchor="end">8</text>
+<path d="M296 454h64.59a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-64.59z" fill="#338ced"/>
+<text x="446" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.88×</text>
+<path d="M516 454h64.42a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-64.42z" fill="#e76624"/>
+<text x="666" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.88×</text>
+<path d="M736 454h69.65a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-69.65z" fill="#00a888"/>
+<text x="886" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.94×</text>
+<path d="M956 454h64.35a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-64.35z" fill="#9887ef"/>
+<text x="1106" y="464" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.88×</text>
+<text x="1224" y="464" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="484" font-size="14" fill="#e4e4e7">nbody</text>
-<path d="M296 474h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#338ced"/>
-<text x="446" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.015×†</text>
-<path d="M516 474h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#e76624"/>
-<text x="666" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.016×†</text>
-<path d="M736 474h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#00a888"/>
-<text x="886" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.027×†</text>
-<path d="M956 474h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#9887ef"/>
-<text x="1106" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.015×†</text>
-<text x="1224" y="484" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M296 474h16.78a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-16.78z" fill="#338ced"/>
+<text x="446" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.27×†</text>
+<path d="M516 474h17.24a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-17.24z" fill="#e76624"/>
+<text x="666" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.27×†</text>
+<path d="M736 474h34.95a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-34.95z" fill="#00a888"/>
+<text x="886" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.50×†</text>
+<path d="M956 474h15.85a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-15.85z" fill="#9887ef"/>
+<text x="1106" y="484" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×†</text>
+<text x="1224" y="484" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="504" font-size="14" fill="#e4e4e7">sieve</text>
-<path d="M296 494h21.61a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.61z" fill="#338ced"/>
-<text x="446" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.38×</text>
-<path d="M516 494h16.10a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-16.10z" fill="#e76624"/>
-<text x="666" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.30×</text>
-<path d="M736 494h30.61a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-30.61z" fill="#00a888"/>
-<text x="886" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.51×</text>
-<path d="M956 494h21.31a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.31z" fill="#9887ef"/>
-<text x="1106" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.37×</text>
+<path d="M296 494h22.82a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-22.82z" fill="#338ced"/>
+<text x="446" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.34×</text>
+<path d="M516 494h22.42a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-22.42z" fill="#e76624"/>
+<text x="666" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.34×</text>
+<path d="M736 494h33.00a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-33.00z" fill="#00a888"/>
+<text x="886" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.47×</text>
+<path d="M956 494h22.39a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-22.39z" fill="#9887ef"/>
+<text x="1106" y="504" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.34×</text>
 <text x="1224" y="504" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 430V510" stroke="#52525b"/>
-<path d="M363.733 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 430V510" stroke="#52525b"/>
-<path d="M583.733 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 430V510" stroke="#52525b"/>
-<path d="M803.733 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 430V510" stroke="#52525b"/>
-<path d="M1023.73 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
-<text x="56" y="530" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">rapidhash V3 · idiomatic-safe · Intel(R) Xeon(R) 6973P-C</text>
+<path d="M1034.05 430V510" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<text x="56" y="530" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">rapidhash V3 · idiomatic-safe · AMD EPYC 7763 64-Core Processor</text>
 <text x="68" y="552" font-size="14" fill="#e4e4e7">16b</text>
-<path d="M296 542h18.38a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-18.38z" fill="#338ced"/>
-<text x="446" y="552" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.33×†</text>
+<path d="M296 542h18.82a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-18.82z" fill="#338ced"/>
+<text x="446" y="552" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.29×†</text>
 <text x="666" y="552" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="552" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 542h19.63a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-19.63z" fill="#9887ef"/>
-<text x="1106" y="552" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.35×†</text>
+<path d="M956 542h20.37a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-20.37z" fill="#9887ef"/>
+<text x="1106" y="552" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.31×†</text>
 <text x="1224" y="552" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="572" font-size="14" fill="#e4e4e7">64b</text>
-<path d="M296 562h12.08a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.08z" fill="#338ced"/>
-<text x="446" y="572" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.24×†</text>
+<path d="M296 562h11.48a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-11.48z" fill="#338ced"/>
+<text x="446" y="572" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.20×†</text>
 <text x="666" y="572" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="572" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 562h12.03a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.03z" fill="#9887ef"/>
-<text x="1106" y="572" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.24×†</text>
+<path d="M956 562h11.53a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-11.53z" fill="#9887ef"/>
+<text x="1106" y="572" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.20×†</text>
 <text x="1224" y="572" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="592" font-size="14" fill="#e4e4e7">256b</text>
-<path d="M296 582h2.14a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-2.14z" fill="#338ced"/>
-<text x="446" y="592" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.091×†</text>
+<path d="M296 582h2.87a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-2.87z" fill="#338ced"/>
+<text x="446" y="592" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.088×†</text>
 <text x="666" y="592" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="592" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 582h1.79a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-1.79z" fill="#9887ef"/>
-<text x="1106" y="592" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.086×†</text>
-<text x="1224" y="592" font-size="11" fill="#a1a1aa" text-anchor="end">6</text>
+<path d="M956 582h2.28a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-2.28z" fill="#9887ef"/>
+<text x="1106" y="592" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.081×†</text>
+<text x="1224" y="592" font-size="11" fill="#a1a1aa" text-anchor="end">5</text>
 <text x="68" y="612" font-size="14" fill="#e4e4e7">64mib</text>
-<path d="M296 602h1.25a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-1.25z" fill="#338ced"/>
-<text x="446" y="612" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.078×†</text>
+<path d="M296 602h2.92a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-2.92z" fill="#338ced"/>
+<text x="446" y="612" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.089×†</text>
 <text x="666" y="612" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="612" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 602h1.07a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-1.07z" fill="#9887ef"/>
-<text x="1106" y="612" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.075×†</text>
+<path d="M956 602h2.72a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-2.72z" fill="#9887ef"/>
+<text x="1106" y="612" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.086×†</text>
 <text x="1224" y="612" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
 <path d="M296 538V618" stroke="#52525b"/>
-<path d="M363.733 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 538V618" stroke="#52525b"/>
-<path d="M583.733 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 538V618" stroke="#52525b"/>
-<path d="M803.733 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 538V618" stroke="#52525b"/>
-<path d="M1023.73 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
-<text x="56" y="638" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">csv, parse mode · safe-tuned · Intel(R) Xeon(R) 6973P-C</text>
+<path d="M1034.05 538V618" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<text x="56" y="638" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">csv, parse mode · safe-tuned · AMD EPYC 7763 64-Core Processor</text>
 <text x="68" y="660" font-size="14" fill="#e4e4e7">heavy_escapes</text>
 <text x="446" y="660" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 650h26.61a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-26.61z" fill="#e76624"/>
-<text x="666" y="660" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.45×†</text>
+<path d="M516 650h35.46a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-35.46z" fill="#e76624"/>
+<text x="666" y="660" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.51×†</text>
 <text x="886" y="660" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="660" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="660" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="680" font-size="14" fill="#e4e4e7">mixed_quotes</text>
 <text x="446" y="680" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 670h29.20a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-29.20z" fill="#e76624"/>
-<text x="666" y="680" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.49×†</text>
+<path d="M516 670h37.25a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-37.25z" fill="#e76624"/>
+<text x="666" y="680" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.53×†</text>
 <text x="886" y="680" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="680" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="680" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="700" font-size="14" fill="#e4e4e7">plain_ascii</text>
 <text x="446" y="700" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 690h24.69a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-24.69z" fill="#e76624"/>
-<text x="666" y="700" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.42×†</text>
+<path d="M516 690h33.70a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-33.70z" fill="#e76624"/>
+<text x="666" y="700" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.48×†</text>
 <text x="886" y="700" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="700" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="700" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="720" font-size="14" fill="#e4e4e7">unicode_utf8</text>
 <text x="446" y="720" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 710h27.08a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-27.08z" fill="#e76624"/>
-<text x="666" y="720" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.46×†</text>
+<path d="M516 710h36.58a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-36.58z" fill="#e76624"/>
+<text x="666" y="720" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.52×†</text>
 <text x="886" y="720" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="720" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="720" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="740" font-size="14" fill="#e4e4e7">wide_50col</text>
 <text x="446" y="740" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 730h40.93a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-40.93z" fill="#e76624"/>
-<text x="666" y="740" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.66×†</text>
+<path d="M516 730h48.39a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-48.39z" fill="#e76624"/>
+<text x="666" y="740" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.67×†</text>
 <text x="886" y="740" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="740" font-size="11" fill="#a1a1aa">does not build</text>
-<text x="1224" y="740" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
+<text x="1224" y="740" font-size="11" fill="#a1a1aa" text-anchor="end">9</text>
 <path d="M296 646V746" stroke="#52525b"/>
-<path d="M363.733 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 646V746" stroke="#52525b"/>
-<path d="M583.733 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 646V746" stroke="#52525b"/>
-<path d="M803.733 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 646V746" stroke="#52525b"/>
-<path d="M1023.73 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
-<text x="56" y="766" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">bvr41, against the Rust standard library · strict-1to1 · AMD EPYC 9V74 80-Core Processor</text>
+<path d="M1034.05 646V746" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<text x="56" y="766" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">bvr41, against the Rust standard library · strict-1to1 · AMD EPYC 9V45 96-Core Processor</text>
 <text x="68" y="788" font-size="14" fill="#e4e4e7">bitset_and</text>
 <text x="446" y="788" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 778h42.87a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-42.87z" fill="#e76624"/>
-<text x="666" y="788" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.69×</text>
+<path d="M516 778h55.19a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-55.19z" fill="#e76624"/>
+<text x="666" y="788" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.76×</text>
 <text x="886" y="788" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="788" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="788" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="808" font-size="14" fill="#e4e4e7">hashmap</text>
 <text x="446" y="808" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 798h27.77a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-27.77z" fill="#e76624"/>
-<text x="666" y="808" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.47×</text>
+<path d="M516 798h40.25a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-40.25z" fill="#e76624"/>
+<text x="666" y="808" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.57×</text>
 <text x="886" y="808" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="808" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="808" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="828" font-size="14" fill="#e4e4e7">heapsort</text>
 <text x="446" y="828" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 818h38.15a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-38.15z" fill="#e76624"/>
-<text x="666" y="828" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.62×</text>
+<path d="M516 818h46.89a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-46.89z" fill="#e76624"/>
+<text x="666" y="828" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.65×</text>
 <text x="886" y="828" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="828" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="828" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="848" font-size="14" fill="#e4e4e7">map_u64_lookup</text>
 <text x="446" y="848" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 838h43.08a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-43.08z" fill="#e76624"/>
-<text x="666" y="848" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.70×†</text>
+<path d="M516 838h41.93a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-41.93z" fill="#e76624"/>
+<text x="666" y="848" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.59×†</text>
 <text x="886" y="848" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="848" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="848" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="868" font-size="14" fill="#e4e4e7">str_split_lines</text>
 <text x="446" y="868" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 858h32.33a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-32.33z" fill="#e76624"/>
-<text x="666" y="868" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.54×†</text>
+<path d="M516 858h16.92a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-16.92z" fill="#e76624"/>
+<text x="666" y="868" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.27×†</text>
 <text x="886" y="868" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="868" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="868" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="888" font-size="14" fill="#e4e4e7">vec_index_write</text>
 <text x="446" y="888" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 878h40.96a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-40.96z" fill="#e76624"/>
-<text x="666" y="888" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.66×</text>
+<path d="M516 878h57.66a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-57.66z" fill="#e76624"/>
+<text x="666" y="888" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.79×</text>
 <text x="886" y="888" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="888" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="888" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="908" font-size="14" fill="#e4e4e7">vec_push_pop</text>
 <text x="446" y="908" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 898h23.33a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-23.33z" fill="#e76624"/>
-<text x="666" y="908" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.40×†</text>
+<path d="M516 898h29.83a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-29.83z" fill="#e76624"/>
+<text x="666" y="908" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.43×†</text>
 <text x="886" y="908" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="908" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="908" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="928" font-size="14" fill="#e4e4e7">vec_sum_i64</text>
 <text x="446" y="928" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 918h21.93a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.93z" fill="#e76624"/>
-<text x="666" y="928" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.38×</text>
+<path d="M516 918h28.93a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-28.93z" fill="#e76624"/>
+<text x="666" y="928" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.42×</text>
 <text x="886" y="928" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="928" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="928" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 774V934" stroke="#52525b"/>
-<path d="M363.733 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 774V934" stroke="#52525b"/>
-<path d="M583.733 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 774V934" stroke="#52525b"/>
-<path d="M803.733 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 774V934" stroke="#52525b"/>
-<path d="M1023.73 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
-<text x="56" y="954" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">float-url, float parsing · idiomatic-safe-vs-cpp-library · Intel(R) Xeon(R) 6973P-C</text>
+<path d="M1034.05 774V934" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<text x="56" y="954" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">float-url, float parsing · idiomatic-safe-vs-cpp-library · AMD EPYC 7763 64-Core Processor</text>
 <text x="68" y="976" font-size="14" fill="#e4e4e7">float-parse</text>
 <text x="446" y="976" font-size="11" fill="#a1a1aa">no version</text>
 <text x="666" y="976" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="976" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 966h13.00a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-13.00z" fill="#9887ef"/>
-<text x="1106" y="976" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×†</text>
+<path d="M956 966h14.76a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-14.76z" fill="#9887ef"/>
+<text x="1106" y="976" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.24×†</text>
 <text x="1224" y="976" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 962V982" stroke="#52525b"/>
-<path d="M363.733 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 962V982" stroke="#52525b"/>
-<path d="M583.733 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 962V982" stroke="#52525b"/>
-<path d="M803.733 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 962V982" stroke="#52525b"/>
-<path d="M1023.73 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 962V982" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1034" font-size="18" fill="#f4f4f5" font-weight="600">macOS arm64</text>
 <text x="296" y="1034" font-size="13" fill="#a1a1aa">Apple clang version 17.0.0 (clang-1700.0.13.5) · rustc 1.100.1 · go 1.27.5</text>
 <rect x="296" y="1053" width="12" height="12" rx="3" fill="#338ced"/>
 <text x="314" y="1064" font-size="14" fill="#e4e4e7" font-weight="600">C</text>
-<text x="363.733" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="374.048" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <rect x="516" y="1053" width="12" height="12" rx="3" fill="#e76624"/>
 <text x="534" y="1064" font-size="14" fill="#e4e4e7" font-weight="600">Rust</text>
-<text x="583.733" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="594.048" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <rect x="736" y="1053" width="12" height="12" rx="3" fill="#00a888"/>
 <text x="754" y="1064" font-size="14" fill="#e4e4e7" font-weight="600">Go</text>
-<text x="803.733" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="814.048" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <rect x="956" y="1053" width="12" height="12" rx="3" fill="#9887ef"/>
 <text x="974" y="1064" font-size="14" fill="#e4e4e7" font-weight="600">Blood 0.0.25</text>
-<text x="1023.73" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
+<text x="1034.05" y="1082" font-size="11" fill="#d4d4d8" text-anchor="middle">1.0×</text>
 <text x="1224" y="1064" font-size="11" fill="#a1a1aa" text-anchor="end">rounds</text>
 <text x="56" y="1104" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">clbg-kernels · strict-1to1 · Apple M1 (Virtual)</text>
 <text x="68" y="1126" font-size="14" fill="#e4e4e7">binary-trees</text>
 <text x="282" y="1126" font-size="11" fill="#a1a1aa" text-anchor="end">per-node-alloc</text>
-<path d="M296 1116h91.53a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-91.53z" fill="#338ced"/>
-<text x="446" y="1126" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.41×†</text>
+<path d="M296 1116h111.29a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-111.29z" fill="#338ced"/>
+<text x="446" y="1126" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.48×†</text>
 <text x="666" y="1126" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1126" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1116h116.07a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-116.07z" fill="#9887ef"/>
-<text x="1106" y="1126" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.77×†</text>
+<path d="M956 1116h135.21a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-135.21z" fill="#9887ef"/>
+<text x="1106" y="1126" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.78×†</text>
 <text x="1224" y="1126" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1146" font-size="14" fill="#e4e4e7">fannkuch-redux</text>
-<path d="M296 1136h39.83a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-39.83z" fill="#338ced"/>
-<text x="446" y="1146" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.65×</text>
+<path d="M296 1136h46.06a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-46.06z" fill="#338ced"/>
+<text x="446" y="1146" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.64×</text>
 <text x="666" y="1146" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1146" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1136h37.24a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-37.24z" fill="#9887ef"/>
-<text x="1106" y="1146" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.61×</text>
+<path d="M956 1136h46.93a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-46.93z" fill="#9887ef"/>
+<text x="1106" y="1146" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.65×</text>
 <text x="1224" y="1146" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1166" font-size="14" fill="#e4e4e7">mandelbrot</text>
 <text x="282" y="1166" font-size="11" fill="#a1a1aa" text-anchor="end">ieee754</text>
-<path d="M296 1156h10.86a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-10.86z" fill="#338ced"/>
-<text x="446" y="1166" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.22×</text>
+<path d="M296 1156h63.21a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-63.21z" fill="#338ced"/>
+<text x="446" y="1166" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.86×</text>
 <text x="666" y="1166" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1166" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1156h10.41a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-10.41z" fill="#9887ef"/>
-<text x="1106" y="1166" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.21×</text>
-<text x="1224" y="1166" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M956 1156h63.99a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-63.99z" fill="#9887ef"/>
+<text x="1106" y="1166" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.87×</text>
+<text x="1224" y="1166" font-size="11" fill="#a1a1aa" text-anchor="end">4</text>
 <text x="68" y="1186" font-size="14" fill="#e4e4e7">spectral-norm</text>
-<path d="M296 1176h14.82a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-14.82z" fill="#338ced"/>
-<text x="446" y="1186" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.28×</text>
+<path d="M296 1176h28.15a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-28.15z" fill="#338ced"/>
+<text x="446" y="1186" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.41×</text>
 <text x="666" y="1186" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1186" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1176h10.56a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-10.56z" fill="#9887ef"/>
-<text x="1106" y="1186" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.22×</text>
-<text x="1224" y="1186" font-size="11" fill="#a1a1aa" text-anchor="end">7</text>
+<path d="M956 1176h21.95a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.95z" fill="#9887ef"/>
+<text x="1106" y="1186" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.33×</text>
+<text x="1224" y="1186" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1206" font-size="14" fill="#e4e4e7">nbody</text>
 <text x="282" y="1206" font-size="11" fill="#a1a1aa" text-anchor="end">soa</text>
-<path d="M296 1196h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#338ced"/>
-<text x="446" y="1206" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.009×</text>
+<path d="M296 1196h13.04a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-13.04z" fill="#338ced"/>
+<text x="446" y="1206" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.22×</text>
 <text x="666" y="1206" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1206" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1196h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#9887ef"/>
-<text x="1106" y="1206" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.008×</text>
-<text x="1224" y="1206" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M956 1196h12.89a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.89z" fill="#9887ef"/>
+<text x="1106" y="1206" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.22×</text>
+<text x="1224" y="1206" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 1112V1212" stroke="#52525b"/>
-<path d="M363.733 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 1112V1212" stroke="#52525b"/>
-<path d="M583.733 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 1112V1212" stroke="#52525b"/>
-<path d="M803.733 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 1112V1212" stroke="#52525b"/>
-<path d="M1023.73 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 1112V1212" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1232" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">compile-time · idiomatic-safe · Apple M1 (Virtual)</text>
 <text x="68" y="1254" font-size="14" fill="#e4e4e7">heapsort</text>
-<path d="M296 1244h31.27a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-31.27z" fill="#338ced"/>
-<text x="446" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.52×</text>
-<path d="M516 1244h48.05a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-48.05z" fill="#e76624"/>
-<text x="666" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.77×</text>
-<path d="M736 1244h32.11a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-32.11z" fill="#00a888"/>
-<text x="886" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.53×</text>
-<path d="M956 1244h33.52a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-33.52z" fill="#9887ef"/>
-<text x="1106" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.55×</text>
+<path d="M296 1244h44.30a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-44.30z" fill="#338ced"/>
+<text x="446" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.62×</text>
+<path d="M516 1244h66.09a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-66.09z" fill="#e76624"/>
+<text x="666" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.90×</text>
+<path d="M736 1244h53.01a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-53.01z" fill="#00a888"/>
+<text x="886" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.73×</text>
+<path d="M956 1244h48.43a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-48.43z" fill="#9887ef"/>
+<text x="1106" y="1254" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.67×</text>
 <text x="1224" y="1254" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1274" font-size="14" fill="#e4e4e7">mandelbrot</text>
-<path d="M296 1264h12.98a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.98z" fill="#338ced"/>
-<text x="446" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.25×</text>
-<path d="M516 1264h11.15a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-11.15z" fill="#e76624"/>
-<text x="666" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.22×</text>
-<path d="M736 1264h13.48a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-13.48z" fill="#00a888"/>
-<text x="886" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.26×</text>
-<path d="M956 1264h11.52a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-11.52z" fill="#9887ef"/>
-<text x="1106" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.23×</text>
-<text x="1224" y="1274" font-size="11" fill="#a1a1aa" text-anchor="end">6</text>
+<path d="M296 1264h85.19a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-85.19z" fill="#338ced"/>
+<text x="446" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.14×</text>
+<path d="M516 1264h75.02a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-75.02z" fill="#e76624"/>
+<text x="666" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.01×</text>
+<path d="M736 1264h88.96a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-88.96z" fill="#00a888"/>
+<text x="886" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.19×</text>
+<path d="M956 1264h75.06a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-75.06z" fill="#9887ef"/>
+<text x="1106" y="1274" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.01×</text>
+<text x="1224" y="1274" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1294" font-size="14" fill="#e4e4e7">nbody</text>
-<path d="M296 1284h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#338ced"/>
-<text x="446" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.009×†</text>
-<path d="M516 1284h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#e76624"/>
-<text x="666" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.008×†</text>
-<path d="M736 1284h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#00a888"/>
-<text x="886" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.016×†</text>
-<path d="M956 1284h0.00a2.00 2.00 0 0 1 2.00 2.00v8.00a2.00 2.00 0 0 1 -2.00 2.00h-0.00z" fill="#9887ef"/>
-<text x="1106" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.012×†</text>
-<text x="1224" y="1294" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M296 1284h12.56a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.56z" fill="#338ced"/>
+<text x="446" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.21×†</text>
+<path d="M516 1284h11.24a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-11.24z" fill="#e76624"/>
+<text x="666" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.20×†</text>
+<path d="M736 1284h26.32a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-26.32z" fill="#00a888"/>
+<text x="886" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.39×†</text>
+<path d="M956 1284h18.96a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-18.96z" fill="#9887ef"/>
+<text x="1106" y="1294" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.29×†</text>
+<text x="1224" y="1294" font-size="11" fill="#a1a1aa" text-anchor="end">9</text>
 <text x="68" y="1314" font-size="14" fill="#e4e4e7">sieve</text>
-<path d="M296 1304h17.74a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-17.74z" fill="#338ced"/>
-<text x="446" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.32×</text>
-<path d="M516 1304h20.21a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-20.21z" fill="#e76624"/>
-<text x="666" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.36×</text>
-<path d="M736 1304h25.65a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-25.65z" fill="#00a888"/>
-<text x="886" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.44×</text>
-<path d="M956 1304h16.90a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-16.90z" fill="#9887ef"/>
-<text x="1106" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.31×</text>
+<path d="M296 1304h18.27a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-18.27z" fill="#338ced"/>
+<text x="446" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.29×</text>
+<path d="M516 1304h19.74a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-19.74z" fill="#e76624"/>
+<text x="666" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.30×</text>
+<path d="M736 1304h28.40a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-28.40z" fill="#00a888"/>
+<text x="886" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.42×</text>
+<path d="M956 1304h25.18a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-25.18z" fill="#9887ef"/>
+<text x="1106" y="1314" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.37×</text>
 <text x="1224" y="1314" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 1240V1320" stroke="#52525b"/>
-<path d="M363.733 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 1240V1320" stroke="#52525b"/>
-<path d="M583.733 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 1240V1320" stroke="#52525b"/>
-<path d="M803.733 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 1240V1320" stroke="#52525b"/>
-<path d="M1023.73 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 1240V1320" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1340" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">rapidhash V3 · idiomatic-safe · Apple M1 (Virtual)</text>
 <text x="68" y="1362" font-size="14" fill="#e4e4e7">16b</text>
-<path d="M296 1352h12.53a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.53z" fill="#338ced"/>
+<path d="M296 1352h14.80a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-14.80z" fill="#338ced"/>
 <text x="446" y="1362" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.24×†</text>
 <text x="666" y="1362" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1362" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1352h12.54a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-12.54z" fill="#9887ef"/>
-<text x="1106" y="1362" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.24×†</text>
-<text x="1224" y="1362" font-size="11" fill="#a1a1aa" text-anchor="end">9</text>
+<path d="M956 1352h16.03a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-16.03z" fill="#9887ef"/>
+<text x="1106" y="1362" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.26×†</text>
+<text x="1224" y="1362" font-size="11" fill="#a1a1aa" text-anchor="end">8</text>
 <text x="68" y="1382" font-size="14" fill="#e4e4e7">64b</text>
-<path d="M296 1372h7.23a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-7.23z" fill="#338ced"/>
+<path d="M296 1372h9.20a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-9.20z" fill="#338ced"/>
 <text x="446" y="1382" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.17×†</text>
 <text x="666" y="1382" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1382" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1372h8.24a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-8.24z" fill="#9887ef"/>
+<path d="M956 1372h10.06a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-10.06z" fill="#9887ef"/>
 <text x="1106" y="1382" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.18×†</text>
 <text x="1224" y="1382" font-size="11" fill="#a1a1aa" text-anchor="end">8</text>
 <text x="68" y="1402" font-size="14" fill="#e4e4e7">256b</text>
-<path d="M296 1392h0.00a3.82 3.82 0 0 1 3.82 3.82v4.36a3.82 3.82 0 0 1 -3.82 3.82h-0.00z" fill="#338ced"/>
-<text x="446" y="1402" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.056×†</text>
+<path d="M296 1392h1.16a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-1.16z" fill="#338ced"/>
+<text x="446" y="1402" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.066×†</text>
 <text x="666" y="1402" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1402" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1392h0.00a3.78 3.78 0 0 1 3.78 3.78v4.43a3.78 3.78 0 0 1 -3.78 3.78h-0.00z" fill="#9887ef"/>
-<text x="1106" y="1402" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.056×†</text>
-<text x="1224" y="1402" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
+<path d="M956 1392h1.39a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-1.39z" fill="#9887ef"/>
+<text x="1106" y="1402" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.069×†</text>
+<text x="1224" y="1402" font-size="11" fill="#a1a1aa" text-anchor="end">4</text>
 <text x="68" y="1422" font-size="14" fill="#e4e4e7">64mib</text>
-<path d="M296 1412h0.00a2.26 2.26 0 0 1 2.26 2.26v7.49a2.26 2.26 0 0 1 -2.26 2.26h-0.00z" fill="#338ced"/>
-<text x="446" y="1422" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.033×†</text>
+<path d="M296 1412h0.00a2.39 2.39 0 0 1 2.39 2.39v7.21a2.39 2.39 0 0 1 -2.39 2.39h-0.00z" fill="#338ced"/>
+<text x="446" y="1422" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.031×†</text>
 <text x="666" y="1422" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1422" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1412h0.00a2.18 2.18 0 0 1 2.18 2.18v7.64a2.18 2.18 0 0 1 -2.18 2.18h-0.00z" fill="#9887ef"/>
-<text x="1106" y="1422" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.032×†</text>
+<path d="M956 1412h0.00a2.38 2.38 0 0 1 2.38 2.38v7.23a2.38 2.38 0 0 1 -2.38 2.38h-0.00z" fill="#9887ef"/>
+<text x="1106" y="1422" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.031×†</text>
 <text x="1224" y="1422" font-size="11" fill="#a1a1aa" text-anchor="end">3</text>
 <path d="M296 1348V1428" stroke="#52525b"/>
-<path d="M363.733 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 1348V1428" stroke="#52525b"/>
-<path d="M583.733 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 1348V1428" stroke="#52525b"/>
-<path d="M803.733 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 1348V1428" stroke="#52525b"/>
-<path d="M1023.73 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 1348V1428" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1448" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">csv, parse mode · safe-tuned · Apple M1 (Virtual)</text>
 <text x="68" y="1470" font-size="14" fill="#e4e4e7">heavy_escapes</text>
 <text x="446" y="1470" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1460h36.50a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-36.50z" fill="#e76624"/>
-<text x="666" y="1470" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.60×†</text>
+<path d="M516 1460h39.09a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-39.09z" fill="#e76624"/>
+<text x="666" y="1470" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.55×†</text>
 <text x="886" y="1470" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1470" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="1470" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1490" font-size="14" fill="#e4e4e7">mixed_quotes</text>
 <text x="446" y="1490" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1480h33.47a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-33.47z" fill="#e76624"/>
-<text x="666" y="1490" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.55×†</text>
+<path d="M516 1480h37.31a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-37.31z" fill="#e76624"/>
+<text x="666" y="1490" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.53×†</text>
 <text x="886" y="1490" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1490" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="1490" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1510" font-size="14" fill="#e4e4e7">plain_ascii</text>
 <text x="446" y="1510" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1500h29.80a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-29.80z" fill="#e76624"/>
-<text x="666" y="1510" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.50×†</text>
+<path d="M516 1500h38.02a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-38.02z" fill="#e76624"/>
+<text x="666" y="1510" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.54×†</text>
 <text x="886" y="1510" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1510" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="1510" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1530" font-size="14" fill="#e4e4e7">unicode_utf8</text>
 <text x="446" y="1530" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1520h37.54a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-37.54z" fill="#e76624"/>
-<text x="666" y="1530" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.61×†</text>
+<path d="M516 1520h42.48a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-42.48z" fill="#e76624"/>
+<text x="666" y="1530" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.60×†</text>
 <text x="886" y="1530" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1530" font-size="11" fill="#a1a1aa">does not build</text>
 <text x="1224" y="1530" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1550" font-size="14" fill="#e4e4e7">wide_50col</text>
 <text x="446" y="1550" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1540h31.37a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-31.37z" fill="#e76624"/>
-<text x="666" y="1550" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.52×†</text>
+<path d="M516 1540h39.45a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-39.45z" fill="#e76624"/>
+<text x="666" y="1550" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.56×†</text>
 <text x="886" y="1550" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1550" font-size="11" fill="#a1a1aa">does not build</text>
-<text x="1224" y="1550" font-size="11" fill="#a1a1aa" text-anchor="end">6</text>
+<text x="1224" y="1550" font-size="11" fill="#a1a1aa" text-anchor="end">9</text>
 <path d="M296 1456V1556" stroke="#52525b"/>
-<path d="M363.733 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 1456V1556" stroke="#52525b"/>
-<path d="M583.733 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 1456V1556" stroke="#52525b"/>
-<path d="M803.733 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 1456V1556" stroke="#52525b"/>
-<path d="M1023.73 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 1456V1556" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1576" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">bvr41, against the Rust standard library · strict-1to1 · Apple M1 (Virtual)</text>
 <text x="68" y="1598" font-size="14" fill="#e4e4e7">bitset_and</text>
 <text x="446" y="1598" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1588h41.85a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-41.85z" fill="#e76624"/>
-<text x="666" y="1598" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.68×</text>
+<path d="M516 1588h46.72a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-46.72z" fill="#e76624"/>
+<text x="666" y="1598" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.65×</text>
 <text x="886" y="1598" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1598" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1598" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1618" font-size="14" fill="#e4e4e7">hashmap</text>
 <text x="446" y="1618" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1608h19.39a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-19.39z" fill="#e76624"/>
-<text x="666" y="1618" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.35×</text>
+<path d="M516 1608h21.80a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-21.80z" fill="#e76624"/>
+<text x="666" y="1618" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.33×</text>
 <text x="886" y="1618" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1618" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1618" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1638" font-size="14" fill="#e4e4e7">heapsort</text>
 <text x="446" y="1638" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1628h65.81a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-65.81z" fill="#e76624"/>
-<text x="666" y="1638" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">1.03×</text>
+<path d="M516 1628h44.97a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-44.97z" fill="#e76624"/>
+<text x="666" y="1638" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.63×</text>
 <text x="886" y="1638" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1638" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1638" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1658" font-size="14" fill="#e4e4e7">map_u64_lookup</text>
 <text x="446" y="1658" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1648h34.40a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-34.40z" fill="#e76624"/>
-<text x="666" y="1658" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.57×†</text>
+<path d="M516 1648h62.69a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-62.69z" fill="#e76624"/>
+<text x="666" y="1658" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.85×†</text>
 <text x="886" y="1658" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1658" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1658" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1678" font-size="14" fill="#e4e4e7">str_split_lines</text>
 <text x="446" y="1678" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1668h31.85a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-31.85z" fill="#e76624"/>
-<text x="666" y="1678" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.53×†</text>
+<path d="M516 1668h30.63a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-30.63z" fill="#e76624"/>
+<text x="666" y="1678" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.44×†</text>
 <text x="886" y="1678" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1678" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1678" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1698" font-size="14" fill="#e4e4e7">vec_index_write</text>
 <text x="446" y="1698" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1688h46.60a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-46.60z" fill="#e76624"/>
-<text x="666" y="1698" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.75×</text>
+<path d="M516 1688h49.01a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-49.01z" fill="#e76624"/>
+<text x="666" y="1698" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.68×</text>
 <text x="886" y="1698" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1698" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1698" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1718" font-size="14" fill="#e4e4e7">vec_push_pop</text>
 <text x="446" y="1718" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1708h29.88a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-29.88z" fill="#e76624"/>
-<text x="666" y="1718" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.50×†</text>
+<path d="M516 1708h36.00a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-36.00z" fill="#e76624"/>
+<text x="666" y="1718" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.51×†</text>
 <text x="886" y="1718" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1718" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1718" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <text x="68" y="1738" font-size="14" fill="#e4e4e7">vec_sum_i64</text>
 <text x="446" y="1738" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M516 1728h26.30a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-26.30z" fill="#e76624"/>
-<text x="666" y="1738" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.45×</text>
+<path d="M516 1728h29.40a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-29.40z" fill="#e76624"/>
+<text x="666" y="1738" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.43×</text>
 <text x="886" y="1738" font-size="11" fill="#a1a1aa">no version</text>
 <text x="1106" y="1738" font-size="11" fill="#a1a1aa">not here</text>
 <text x="1224" y="1738" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 1584V1744" stroke="#52525b"/>
-<path d="M363.733 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 1584V1744" stroke="#52525b"/>
-<path d="M583.733 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 1584V1744" stroke="#52525b"/>
-<path d="M803.733 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 1584V1744" stroke="#52525b"/>
-<path d="M1023.73 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 1584V1744" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1764" font-size="12" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">float-url, float parsing · idiomatic-safe-vs-cpp-library · Apple M1 (Virtual)</text>
 <text x="68" y="1786" font-size="14" fill="#e4e4e7">float-parse</text>
 <text x="446" y="1786" font-size="11" fill="#a1a1aa">no version</text>
 <text x="666" y="1786" font-size="11" fill="#a1a1aa">no version</text>
 <text x="886" y="1786" font-size="11" fill="#a1a1aa">no version</text>
-<path d="M956 1776h11.08a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-11.08z" fill="#9887ef"/>
-<text x="1106" y="1786" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.22×†</text>
+<path d="M956 1776h14.20a4.00 4.00 0 0 1 4.00 4.00v4.00a4.00 4.00 0 0 1 -4.00 4.00h-14.20z" fill="#9887ef"/>
+<text x="1106" y="1786" font-size="13" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace">0.23×†</text>
 <text x="1224" y="1786" font-size="11" fill="#a1a1aa" text-anchor="end">10</text>
 <path d="M296 1772V1792" stroke="#52525b"/>
-<path d="M363.733 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M374.048 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M516 1772V1792" stroke="#52525b"/>
-<path d="M583.733 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M594.048 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M736 1772V1792" stroke="#52525b"/>
-<path d="M803.733 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M814.048 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <path d="M956 1772V1792" stroke="#52525b"/>
-<path d="M1023.73 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
+<path d="M1034.05 1772V1792" stroke="#d4d4d8" stroke-dasharray="4 3"/>
 <text x="56" y="1828" font-size="13" fill="#a1a1aa">Source: the receipts in results/lyren/.</text>
 </svg>
