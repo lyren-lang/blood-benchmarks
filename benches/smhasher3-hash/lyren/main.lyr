@@ -2,6 +2,7 @@ let env.core.failure.(bounds, oom)
 let env.std.fmt
 let env.std.host.(argument, exit, failure, success, print_error, write_output)
 let env.std.num.(hexadecimal)
+let env.std.parse
 let env.std.num.u128.(low)
 let env.std.num.u64
 
@@ -86,12 +87,16 @@ let long : bytes -> u64 -> u64 / fail bounds, diverge :=
 let blocks :
   bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 ->
     u64 / fail bounds, diverge :=
-  | key at see0 see1 see2 see3 see4 see5 see6 when 112 < slice.len key - at ->
-    blocks key (at + 112) (lane secret0 see0 at key) (lane secret1 see1 (at + 16) key) (
-      lane secret2 see2 (at + 32) key
-    ) (lane secret3 see3 (at + 48) key) (lane secret4 see4 (at + 64) key) (
-      lane secret5 see5 (at + 80) key
-    ) (lane secret6 see6 (at + 96) key)
+  | key at see0 see1 see2 see3 see4 see5 see6 when 112 < slice.len key - at -> (
+    let next0 := lane secret0 see0 at key;
+    let next1 := lane secret1 see1 (at + 16) key;
+    let next2 := lane secret2 see2 (at + 32) key;
+    let next3 := lane secret3 see3 (at + 48) key;
+    let next4 := lane secret4 see4 (at + 64) key;
+    let next5 := lane secret5 see5 (at + 80) key;
+    let next6 := lane secret6 see6 (at + 96) key;
+    blocks key (at + 112) next0 next1 next2 next3 next4 next5 next6
+  )
   | key at see0 see1 see2 see3 see4 see5 see6 ->
     tail key at (see0 ^ see1 ^ see6 ^ ((see2 ^ see3) ^ (see4 ^ see5)))
 
@@ -197,15 +202,12 @@ let report : sums -> mut (vector u8) -> exit / alloc, io, state :=
     let text := "xor=${zeros16 s.xor} sum=${zeros16 s.sum}\n";
     match vector.append (str.bytes (string.view text)) out with
       | err _ -> failure 1
-      | ok _  -> match write_output (vector.view out) with
-        | ok _  -> success
-        | err _ -> (
-          let _ := print_error "write error\n";
-          failure 1
-        )
+      | ok _  -> emit out
   )
 
-let memory := arena 4194304
+// A bump arena takes no buffer back, and the doubling buffer of 64 MiB asks for more
+// than 256 MiB in all. The number is only a budget: the program touches what it uses.
+let memory := arena 4294967295
 
 let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
   | () -> (
@@ -228,6 +230,54 @@ let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
         )
   )
 
+// Each hash is the seed and the offset of the next one, so no two calls overlap.
+let chain : bytes -> u32 -> u64 -> u64 -> u64 / fail bounds, diverge :=
+  | _ _ 0 h -> h
+  | data len n h -> (
+    let at := u32 (h & 255);
+    chain data len (n - 1) (rapidhash data[at..at + len] h)
+  )
+
+let run_bench : u32 -> u64 -> exit / alloc, io, state, fail bounds, diverge :=
+  | len iters -> (
+    let tile := mut (vector.empty_in memory ());
+    let buf  := mut (vector.empty_in memory ());
+    let out  := mut (vector.empty_in memory ());
+    match make_tile 0 tile with
+      | false -> failure 1
+      | true  -> match repeat (vector.view tile) (len + 256) buf with
+        | false -> failure 1
+        | true  -> (
+          let h    := chain (vector.view buf) len iters 0x123456789abcdef0;
+          let text := "${zeros16 h}\n";
+          match vector.append (str.bytes (string.view text)) out with
+            | err _ -> failure 1
+            | ok _  -> emit out
+        )
+  )
+
+let emit : mut (vector u8) -> exit / io, state :=
+  | out -> match write_output (vector.view out) with
+    | ok _  -> success
+    | err _ -> (
+      let _ := print_error "write error\n";
+      failure 1
+    )
+
+// A decimal number without a sign, or none. An absent argument is none as well.
+let number : u32 -> option u64 / io :=
+  | at -> match argument at with
+    | none -> none
+    | some text -> match parse.natural 18446744073709551615 (string.view text) with
+      | ok n  -> some n
+      | err _ -> none
+
+// The buffer of len + 256 bytes has a u32 index, which limits len.
+let bench : () -> exit / alloc, io, state, fail bounds, diverge :=
+  | () -> match (number 1, number 2) with
+    | (some len, some iters) when len ≤ 4294967039 -> run_bench (u32 len) iters
+    | _                                            -> failure 2
+
 let usage : () -> exit / io :=
   | () -> (
     let _ := print_error "usage: smhasher3-hash verify | bench <len> <iters>\n";
@@ -235,6 +285,11 @@ let usage : () -> exit / io :=
   )
 
 let main :=
-  | () -> match argument 0 with
-    | some command when string.view command = "verify" -> run_verify ()
-    | _                                                -> usage ()
+  | () -> match (argument 0, argument 3) with
+    | (some command, _)    when string.view command = "verify" -> run_verify ()
+    | (some command, none) when string.view command = "bench"  -> (
+      match (argument 1, argument 2) with
+        | (some _, some _) -> bench ()
+        | _                -> usage ()
+    )
+    | _                                                        -> usage ()
