@@ -33,7 +33,9 @@ pinned one:
 gh workflow run lyren.yml -f candidate=COMMIT
 ```
 
-The tables are in the summary of the run and the samples in its artifacts.
+The tables are in the summary of the run and the samples in its artifacts. After a run of the
+pinned compiler on `main`, the workflow also puts the files into `results/lyren/` and draws the
+chart in the main README from them with [gen_lyren.py](../../../harness/gen_lyren.py).
 
 ## Pins
 
@@ -84,5 +86,5 @@ come from another machine.
 
 ## Platforms
 
-`aarch64-darwin` runs and has been checked on an Apple M5 Max. `x86_64-linux` is in the flake
-and has not run yet. There are no other platforms.
+`aarch64-darwin` has been checked on an Apple M5 Max and on the M1 runner, and `x86_64-linux` on
+the runner for Linux. There are no other platforms.
