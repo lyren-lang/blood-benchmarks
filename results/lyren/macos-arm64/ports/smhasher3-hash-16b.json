@@ -1,0 +1,96 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "release": "24.6.0",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+    "lyren": "a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d",
+    "lyren_sha256": {
+      "lyr": "9a2dc714c548f2facf7a0cd5cb5a938f0cfc40278ca860e7d71ddd66ffb43923",
+      "next_coda": "d7c13da0752d8265708883f9ef2888e0ce4eb2e08391bc6f7973d54834a7aa92",
+      "aarch64_macos": "fdd2dc8328f35a998c4340423470e0dc0878a49b06c8048b2cd0627a404c3b2f",
+      "x64_linux": "5a8e95737fac3ffe9ea0b9433f04c36422f5182b4c9fecc1a0596a60928a657f"
+    },
+    "macos": "15.8.3",
+    "cpu": "Apple M1 (Virtual)",
+    "sdk": "15.5",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
+    "go": "go1.27.5"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "driver_sha256": "5e13df004ee50941328001a21f45dc547ba77ab761df65577916ca52cd245c05",
+  "clbg_driver_sha256": "a60244dea1e7d66e68d0b79ea90bbbae44ff364c4314df8317a9d1ce9f6ab8a7",
+  "suite": "smhasher3-hash",
+  "program": "16b",
+  "scope": "idiomatic-safe",
+  "args": [
+    "bench",
+    "16",
+    "40000000"
+  ],
+  "controls": [
+    "bench 0 1000",
+    "bench 1 1000",
+    "bench 7 1000",
+    "bench 16 1000",
+    "bench 17 1000",
+    "bench 112 1000",
+    "bench 113 1000",
+    "bench 4097 1000"
+  ],
+  "source_sha256": {
+    "benches/smhasher3-hash/lyren/main.lyr": "39fc83471e80c1eaa9c9de67ba3d6e24957eef22bb51c1531a7790805d505b37",
+    "benches/smhasher3-hash/c/main.c": "3c818895ea78caf8e2459faf359f19ae7b4e539a609c6f35fb06f9ff9b896ba0",
+    "benches/smhasher3-hash/c/rapidhash.h": "de0a6acd5e7901470f348c6de4634be076f39c4dc190e02e724eaff52040baac"
+  },
+  "manifest_sha256": "9fa164959d8316c5912af39b05febfc96a22db88abb551cbc65903314d4aba2a",
+  "stdout_sha256": "5b9d108bf31ec0ed52aa776087bb6dff591c362989ecab14036ff11305ad1aca",
+  "stdout_bytes": 17,
+  "programs": {
+    "lyren": {
+      "bytes": 66872,
+      "stripped_bytes": 66904,
+      "sha256": "779fde834b6b96b884465a25963767f894e2c03c486c25e66799be62e5b68d0f",
+      "flags": [
+        "build",
+        "--dialect",
+        "full",
+        "--memory",
+        "512"
+      ]
+    },
+    "c": {
+      "bytes": 34072,
+      "stripped_bytes": 34096,
+      "sha256": "035e6b73ea526ee0af36ccf30e272f4dcd9f73399a6dc1c0db87640389f2b1cf",
+      "flags": [
+        "-O3",
+        "-mcpu=apple-m1"
+      ]
+    }
+  },
+  "started": "2026-12-28T01:26:36.272380+00:00",
+  "runs": 5,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 1282.68475,
+      "mad_ms": 22.140458999999964,
+      "minimum_ms": 1260.544291,
+      "maximum_ms": 1510.214583,
+      "peak_rss_bytes": 1409024
+    },
+    "c": {
+      "median_ms": 246.955958,
+      "mad_ms": 1.061916999999994,
+      "minimum_ms": 245.816291,
+      "maximum_ms": 250.9795,
+      "peak_rss_bytes": 1196032
+    }
+  }
+}
