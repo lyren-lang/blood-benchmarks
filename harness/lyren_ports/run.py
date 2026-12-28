@@ -90,7 +90,8 @@ class Suite:
 
     def c(self, program, source, flags):
         exe = self.out(program, "c")
-        clbg.command(["clang", *flags, source, "-o", exe])
+        # The source first: a linker may drop a library that is named before its user.
+        clbg.command(["clang", source, *flags, "-o", exe])
         self.uses(source)
         return exe, flags
 
