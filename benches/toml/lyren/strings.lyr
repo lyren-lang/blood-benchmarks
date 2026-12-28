@@ -1,0 +1,271 @@
+// Blanks, comments and the four kinds of strings of TOML 1.0. What a string says goes
+// to the end of the pool.
+let env.std.vector
+let env.dom.(flaw, put, wrong)
+
+// The byte at an index, or 256 behind the last one.
+let {pub} peek : bytes -> u32 -> u32 :=
+  | data i when i < slice.len data -> u32 data[i]
+  | _ _ -> 256
+
+let {pub} blanks : bytes -> u32 -> u32 / diverge :=
+  | data i when i < slice.len data ∧ i < 4294967295 -> (
+    match data[i] with
+      | 32 -> blanks data (i + 1)
+      | 9  -> blanks data (i + 1)
+      | _  -> i
+  )
+  | _ i -> i
+
+// A byte that no comment and no string may hold: a control character other than a tab.
+let {pub} control : u32 -> bool :=
+  | c -> decide_bool ((c < 32 ∧ 0 < (c ^ 9)) ∨ (c = 127))
+
+let comment_end : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i -> (
+    let c := peek data i;
+    match 0 with
+      | _ when c = 256 -> i
+      | _ when c = 10  -> i
+      | _ when (c = 13) ∧ (peek data (i + 1) = 10) -> i
+      | _ when control c -> wrong i
+      | _                -> comment_end data (i + 1)
+  )
+
+// Behind a comment, if one starts here.
+let {pub} comment : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i -> (
+    match peek data i with
+      | 35 -> comment_end data (i + 1)
+      | _  -> i
+  )
+
+// Behind the line end that stands here.
+let {pub} line_end : bytes -> u32 -> u32 / fail flaw :=
+  | data i -> (
+    let c := peek data i;
+    match 0 with
+      | _ when c = 256 -> i
+      | _ when c = 10  -> i + 1
+      | _ when (c = 13) ∧ (peek data (i + 1) = 10) -> i + 2
+      | _                                          -> wrong i
+  )
+
+// Behind the blanks, the comment and the line end that finish a line.
+let {pub} finished : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i -> line_end data (comment data (blanks data i))
+
+let digit_of : u32 -> u32 :=
+  | c when 48 ≤ c ∧ c ≤ 57  -> c - 48
+  | c when 65 ≤ c ∧ c ≤ 70  -> c - 55
+  | c when 97 ≤ c ∧ c ≤ 102 -> c - 87
+  | _                       -> 16
+
+let hex_value : bytes -> u32 -> u32 -> u32 -> u32 / fail flaw, diverge :=
+  | data i n value when 0 < n -> (
+    let d := digit_of (peek data i);
+    match 0 with
+      | _ when d < 16 ∧ value < 268435456 ->
+        hex_value data (i + 1) (n - 1) (value * 16 + d)
+      | _                                 -> wrong i
+  )
+  | _ _ _ value -> value
+
+// The UTF-8 bytes of a character that is no surrogate.
+let encoded : u32 -> u32 -> mut (vector u8) -> () / alloc, state, fail flaw :=
+  | c at_escape pool -> (
+    match 0 with
+      | _ when (55296 ≤ c ∧ c ≤ 57343) ∨ 1114111 < c -> wrong at_escape
+      | _ when c < 128   -> put (u8 (c & 255)) pool
+      | _ when c < 2048  -> (
+        put (u8 ((192 + (c >> 6)) & 255)) pool;
+        put (u8 ((128 + (c & 63)) & 255)) pool
+      )
+      | _ when c < 65536 -> (
+        put (u8 ((224 + (c >> 12)) & 255)) pool;
+        put (u8 ((128 + ((c >> 6) & 63)) & 255)) pool;
+        put (u8 ((128 + (c & 63)) & 255)) pool
+      )
+      | _ -> (
+        put (u8 ((240 + (c >> 18)) & 255)) pool;
+        put (u8 ((128 + ((c >> 12) & 63)) & 255)) pool;
+        put (u8 ((128 + ((c >> 6)  & 63)) & 255)) pool;
+        put (u8 ((128 + (c & 63)) & 255)) pool
+      )
+  )
+
+// Behind the escape whose backslash stands at i.
+let escape :
+  bytes -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw, diverge :=
+  | data i pool -> (
+    let c := peek data (i + 1);
+    match 0 with
+      | _ when c = 98  -> (
+        put 8 pool;
+        i + 2
+      )
+      | _ when c = 116 -> (
+        put 9 pool;
+        i + 2
+      )
+      | _ when c = 110 -> (
+        put 10 pool;
+        i + 2
+      )
+      | _ when c = 102 -> (
+        put 12 pool;
+        i + 2
+      )
+      | _ when c = 114 -> (
+        put 13 pool;
+        i + 2
+      )
+      | _ when c = 34  -> (
+        put 34 pool;
+        i + 2
+      )
+      | _ when c = 92  -> (
+        put 92 pool;
+        i + 2
+      )
+      | _ when c = 117 -> (
+        encoded (hex_value data (i + 2) 4 0) i pool;
+        i + 6
+      )
+      | _ when c = 85  -> (
+        encoded (hex_value data (i + 2) 8 0) i pool;
+        i + 10
+      )
+      | _              -> wrong i
+  )
+
+// The bytes from a up to b stand in the string as they are.
+let copied : bytes -> u32 -> u32 -> mut (vector u8) -> () / alloc, state, diverge :=
+  | data a b pool when a < b ∧ b ≤ slice.len data -> (
+    let _ := vector.append data[a..b] pool;
+    ()
+  )
+  | _ _ _ _ -> ()
+
+// The index of the first byte from i on that is not an ordinary one of a string that
+// ends with this quote: the quote, a control character other than a tab or, where
+// escapes count, a backslash.
+let plain_end : bytes -> u32 -> u8 -> u8 -> u32 / diverge :=
+  | data i quote slash when i < slice.len data ∧ i < 4294967295 -> (
+    let c := data[i];
+    match 0 with
+      | _ when c = quote -> i
+      | _ when c = slash -> i
+      | _ when (c < 32 ∧ 0 < (c ^ 9)) ∨ (c = 127) -> i
+      | _                                         -> plain_end data (i + 1) quote slash
+  )
+  | _ i _ _ -> i
+
+// A string in double quotes on one line, from behind its opening quote. The answer
+// is behind the closing one.
+let {pub} basic :
+  bytes -> u32 -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw, diverge :=
+  | data run i pool -> (
+    let j := plain_end data i 34 92;
+    let c := peek data j;
+    match 0 with
+      | _ when (c = 34) ∧ j < 4294967295 -> (
+        copied data run j pool;
+        j + 1
+      )
+      | _ when c = 92 -> (
+        copied data run j pool;
+        let next := escape data j pool;
+        basic data next next pool
+      )
+      | _             -> wrong j
+  )
+
+// A string in single quotes on one line.
+let {pub} literal :
+  bytes -> u32 -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw, diverge :=
+  | data run i pool -> (
+    let j := plain_end data i 39 39;
+    match 0 with
+      | _ when (peek data j = 39) ∧ j < 4294967295 -> (
+        copied data run j pool;
+        j + 1
+      )
+      | _                                          -> wrong j
+  )
+
+// How many of the same quote stand here, at most 5.
+let quotes : bytes -> u32 -> u32 -> u32 -> u32 / diverge :=
+  | data i quote n when n < 5 ∧ i < 4294967295 -> (
+    match 0 with
+      | _ when peek data i = quote -> quotes data (i + 1) quote (n + 1)
+      | _                          -> n
+  )
+  | _ _ _ n -> n
+
+// Behind a line end that stands directly behind the opening quotes.
+let {pub} skipped : bytes -> u32 -> u32 :=
+  | data i -> (
+    let c := peek data i;
+    match 0 with
+      | _ when (c = 10) ∧ i < 4294967295 -> i + 1
+      | _ when (c = 13) ∧ (peek data (i + 1) = 10) ∧ i < 4294967294 -> i + 2
+      | _                                                           -> i
+  )
+
+// Behind all blanks and line ends.
+let spaces : bytes -> u32 -> u32 / fail flaw, diverge :=
+  | data i -> (
+    let c := peek data i;
+    match 0 with
+      | _ when (c = 32) ∨ (c = 9) ∨ (c = 10)       -> spaces data (i + 1)
+      | _ when (c = 13) ∧ (peek data (i + 1) = 10) -> spaces data (i + 2)
+      | _                                          -> i
+  )
+
+// A backslash that ends its line takes all blanks and line ends behind it.
+let folding : bytes -> u32 -> bool / diverge :=
+  | data i -> (
+    let j := blanks data i;
+    let c := peek data j;
+    decide_bool ((c = 10) ∨ ((c = 13) ∧ (peek data (j + 1) = 10)))
+  )
+
+// The inside of a string in three quotes, which are double if escapes count.
+let {pub} long :
+  bytes -> u32 -> u32 -> u32 -> mut (vector u8) ->
+    u32 / alloc, state, fail flaw, diverge :=
+  | data quote run i pool -> (
+    let c := peek data i;
+    match 0 with
+      | _ when c = quote -> (
+        let n := quotes data i quote 0;
+        match 0 with
+          | _ when n < 3 -> long data quote run (i + n) pool
+          | _ -> (
+            copied data run (i + n - 3) pool;
+            i + n
+          )
+      )
+      | _ when (c = 92) ∧ (quote = 34) -> (
+        copied data run i pool;
+        match folding data (i + 1) with
+          | true  -> (
+            let next := spaces data (i + 1);
+            long data quote next next pool
+          )
+          | false -> (
+            let next := escape data i pool;
+            long data quote next next pool
+          )
+      )
+      | _ when c = 13    -> (
+        match 0 with
+          | _ when peek data (i + 1) = 10 -> long data quote run (i + 2) pool
+          | _                             -> wrong i
+      )
+      | _ when c = 10    -> long data quote run (i + 1) pool
+      | _ when c = 256   -> wrong i
+      | _ when control c -> wrong i
+      | _                -> long data quote run (i + 1) pool
+  )
