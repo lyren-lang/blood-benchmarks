@@ -11,7 +11,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -19,7 +19,7 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "126f90180b52c8668e051acf48a137a1bb3a35039533bf7576ff2ab44add0841",
+  "driver_sha256": "1c3d8cf5124b345db4420022f2d25b1275a0b343172ff3514f9adce14a00f64f",
   "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
   "suite": "smhasher3-hash",
   "program": "64mib",
@@ -81,7 +81,7 @@
       ]
     }
   },
-  "started": "2026-12-28T03:35:10.151940+00:00",
+  "started": "2026-12-28T04:11:55.623095+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -89,22 +89,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 6617.390108,
-      "mad_ms": 5.991562999999587,
-      "minimum_ms": 6611.398545,
-      "maximum_ms": 6625.545731
+      "median_ms": 4830.711421,
+      "mad_ms": 8.863838999999643,
+      "minimum_ms": 4817.480968,
+      "maximum_ms": 4839.57526
     },
     "c": {
-      "median_ms": 346.905767,
-      "mad_ms": 0.30922300000003133,
-      "minimum_ms": 346.596544,
-      "maximum_ms": 359.424866
+      "median_ms": 301.09068,
+      "mad_ms": 1.1053870000000074,
+      "minimum_ms": 299.985293,
+      "maximum_ms": 305.104592
     },
     "blood-0.0.25": {
-      "median_ms": 361.863322,
-      "mad_ms": 0.48621499999995876,
-      "minimum_ms": 361.377107,
-      "maximum_ms": 362.431923
+      "median_ms": 298.88889,
+      "mad_ms": 2.3091120000000274,
+      "minimum_ms": 296.579778,
+      "maximum_ms": 318.75785
     }
   },
   "runs": 3

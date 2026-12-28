@@ -11,7 +11,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -19,7 +19,7 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "126f90180b52c8668e051acf48a137a1bb3a35039533bf7576ff2ab44add0841",
+  "driver_sha256": "1c3d8cf5124b345db4420022f2d25b1275a0b343172ff3514f9adce14a00f64f",
   "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
   "suite": "smhasher3-hash",
   "program": "64b",
@@ -81,7 +81,7 @@
       ]
     }
   },
-  "started": "2026-12-28T03:34:20.976310+00:00",
+  "started": "2026-12-28T04:11:14.690091+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -89,22 +89,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 1122.4707655,
-      "mad_ms": 1.5082400000000007,
-      "minimum_ms": 1119.5662,
-      "maximum_ms": 1125.771981
+      "median_ms": 879.335196,
+      "mad_ms": 2.6990934999999467,
+      "minimum_ms": 874.983593,
+      "maximum_ms": 904.465824
     },
     "c": {
-      "median_ms": 197.87742450000002,
-      "mad_ms": 0.05839150000001325,
-      "minimum_ms": 197.790309,
-      "maximum_ms": 198.213207
+      "median_ms": 179.93383749999998,
+      "mad_ms": 2.3026855000000097,
+      "minimum_ms": 176.945832,
+      "maximum_ms": 182.511266
     },
     "blood-0.0.25": {
-      "median_ms": 196.870657,
-      "mad_ms": 0.4568905000000001,
-      "minimum_ms": 196.115588,
-      "maximum_ms": 197.755196
+      "median_ms": 179.24488050000002,
+      "mad_ms": 2.134383999999997,
+      "minimum_ms": 176.494611,
+      "maximum_ms": 183.382144
     }
   },
   "runs": 10

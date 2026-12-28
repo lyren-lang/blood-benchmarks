@@ -1,0 +1,140 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "release": "7.0.0-1020-azure",
+  "tools": {
+    "python": "3.14.11",
+    "clang": "clang version 23.1.7",
+    "lyren": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
+    "lyren_sha256": {
+      "lyr": "5ba6371fa322dda902dc08020aadac00c60060c8ded0382526e1c43594860877",
+      "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
+      "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
+    },
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "current": "blood 0.0.25 (store vintage #e480e909)",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "blood_cpu": "x86-64-v3",
+  "driver_sha256": "1c3d8cf5124b345db4420022f2d25b1275a0b343172ff3514f9adce14a00f64f",
+  "clbg_driver_sha256": "c5252025cfd990ef1a47614b1e3940f9c978b825ecef05d692c3f87fd2a9075d",
+  "suite": "image",
+  "program": "dec_photo_4k_png",
+  "scope": "idiomatic-safe",
+  "args": [
+    "dec",
+    5,
+    "-",
+    "photo_4k.png"
+  ],
+  "controls": [
+    "any-1x1.png",
+    "few-1x1.png",
+    "raw-1x1.png",
+    "any-1x7.png",
+    "few-1x7.png",
+    "raw-1x7.png",
+    "any-7x1.png",
+    "few-7x1.png",
+    "raw-7x1.png",
+    "any-2x2.png",
+    "few-2x2.png",
+    "raw-2x2.png",
+    "any-33x17.png",
+    "few-33x17.png",
+    "raw-33x17.png",
+    "any-300x200.png",
+    "few-300x200.png",
+    "raw-300x200.png",
+    "damaged.png"
+  ],
+  "source_sha256": {
+    "benches/image/lyren/inflate.lyr": "599922791ceaf10f9e66ec9cbbf01d3fdc73068c6a45fcb3dfbc975a8e2a2aa2",
+    "benches/image/lyren/main.lyr": "bf385dde797b34d4fe1afce61884e6b3c07a00d465a265fdb15727fdc67ad79f",
+    "benches/image/lyren/png.lyr": "f7467b5bdd937bd420eee38e5046b93c1956a0458dc052a9e4757bd2debaf1de",
+    "benches/image/c/main.c": "7db0d6b00cc797b8ecf4b338bdf6a92ff9a3227adfa7659c82dc082a88c5c605",
+    "benches/image/blood/main.blood": "b1fbb3234745561f8e8b9c26f397887919388169430bb2f4ab356262b4d0d385",
+    "benches/image/blood/package.blood": "9d2a040cdc696f60a8d4cea81a1f056a97af0a0d72ca91666a6c6bef4f6f94fc",
+    "photo_4k.png": "7147d49772c9bb1a4d46580b4bcea1c6fd1da0ada38737cdc9429124309494bf"
+  },
+  "manifest_sha256": "e5ca40833af2fc526d2a788ddf5daae0a6314ec15a5eadd84209b70255dbcfdd",
+  "stdout_sha256": "71cb278104bb2ef914e73ac3b7accbaaabd69239a203fbc708b8c39218563db4",
+  "stdout_bytes": 53,
+  "programs": {
+    "lyren": {
+      "bytes": 59030,
+      "stripped_bytes": 59030,
+      "sha256": "038ffa31f2b06c7238da6c5856e644c524f9029e5af1de83c5a0db888356740c",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    },
+    "c": {
+      "bytes": 32568,
+      "stripped_bytes": 27248,
+      "sha256": "d758b23e8502e3f9d4e3fc6bf43a66a2d5f670100095fa085f4c441a3eda571d",
+      "flags": [
+        "-O3",
+        "-march=x86-64-v3",
+        "-DNDEBUG",
+        "-I/nix/store/v77aijzdrr7q8a0zavszq401kawf8zgb-libpng-apng-1.6.59-dev/include",
+        "-L/nix/store/dj2d4x94a9rwzq6asx7v1084h45all1f-libpng-apng-1.6.59/lib",
+        "-Wl,-rpath,/nix/store/dj2d4x94a9rwzq6asx7v1084h45all1f-libpng-apng-1.6.59/lib",
+        "-I/nix/store/wgbrbzjnrb5qah7msxp1w6bgh6gnipcs-libjpeg-turbo-3.2.1-dev/include",
+        "-L/nix/store/dfgxz0c82mwjkrnb2jjawbx2y1qg3c9i-libjpeg-turbo-3.2.1/lib",
+        "-Wl,-rpath,/nix/store/dfgxz0c82mwjkrnb2jjawbx2y1qg3c9i-libjpeg-turbo-3.2.1/lib",
+        "-I/nix/store/6jbk4g68bf3brzy1xxz4gdp6mpy684xj-libwebp-1.6.0/include",
+        "-L/nix/store/6jbk4g68bf3brzy1xxz4gdp6mpy684xj-libwebp-1.6.0/lib",
+        "-Wl,-rpath,/nix/store/6jbk4g68bf3brzy1xxz4gdp6mpy684xj-libwebp-1.6.0/lib",
+        "-I/nix/store/7074rbfw6fqn4r20ch4xdwjnrzrirx0c-zlib-1.4-dev/include",
+        "-L/nix/store/h7gap3aww3525par4qvw337gdffs2hfc-zlib-1.4/lib",
+        "-Wl,-rpath,/nix/store/h7gap3aww3525par4qvw337gdffs2hfc-zlib-1.4/lib",
+        "-lpng",
+        "-ljpeg",
+        "-lwebp",
+        "-lm"
+      ]
+    },
+    "blood-0.0.25": {
+      "bytes": 1210240,
+      "stripped_bytes": 1210240,
+      "sha256": "af3ead42cccecebcd5e312923f31c6675d836803193989f36d8c52bd7551fec6",
+      "flags": [
+        "build",
+        "--release"
+      ]
+    }
+  },
+  "started": "2026-12-28T04:11:33.755140+00:00",
+  "max_runs": 10,
+  "budget_s": 15,
+  "warmup": 1,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "lyren": {
+      "median_ms": 1806.2675,
+      "mad_ms": 2.2304265000000214,
+      "minimum_ms": 1803.395001,
+      "maximum_ms": 1811.342389
+    },
+    "c": {
+      "median_ms": 736.853524,
+      "mad_ms": 2.1097824999999943,
+      "minimum_ms": 733.899679,
+      "maximum_ms": 739.173238
+    },
+    "blood-0.0.25": {
+      "median_ms": 207.041157,
+      "mad_ms": 1.0827155000000062,
+      "minimum_ms": 205.539348,
+      "maximum_ms": 209.846443
+    }
+  },
+  "runs": 6
+}
