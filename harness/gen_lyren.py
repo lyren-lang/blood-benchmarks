@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Draw the Lyren charts in site/charts/ from the receipts in results/lyren/.
+"""Draw the Lyren chart in site/charts/ from the receipts in results/lyren/.
 
-    python3 harness/gen_lyren.py            # write the charts
+    python3 harness/gen_lyren.py            # write the chart and the list of designs
     python3 harness/gen_lyren.py --check    # exit 1 if a committed one is stale
     nix run .#render -- SVG PNG             # the picture that the README shows
     python3 harness/gen_lyren.py --comment URL --run URL --owner LOGIN
@@ -11,11 +11,12 @@ SVG in a README fails in some GitHub apps. The SVG is the source that --check co
 and the PNG is rendered from it.
 
 Every ratio is the median time of the rival over the median time of Lyren, so a longer bar
-means that Lyren takes less time. The first chart has the CLBG kernels, the second one the
-other ports, which is left out until both hosts have receipts for them.
+means that Lyren takes less time. The chart has a row for each CLBG kernel and each program
+of the other ports, and a column for each of C, Rust, Go and Blood. The other ports are left
+out until both hosts have receipts for them.
 
 The receipts are the unmodified artifacts of .github/workflows/lyren.yml, one folder for
-each runner. Every number in the charts comes from them.
+each runner. Every number in the chart comes from them.
 """
 
 from __future__ import annotations
@@ -28,26 +29,64 @@ from html import escape
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CHART = "site/charts/00-lyren-clbg.svg"
-PORTS_CHART = "site/charts/00-lyren-ports.svg"
+CHART = "site/charts/00-lyren-rivals.svg"
+RUNNER_README = "harness/lyren_ports/README.md"
 HOSTS = ("linux-x86_64", "macos-arm64")
 KERNELS = ("binary-trees", "fannkuch-redux", "mandelbrot", "spectral-norm", "nbody")
-# Each rival keeps its colour in both charts. Lyren is the reference line.
-C = ("c", "C", "#00a888")
-BLOOD = ("blood-0.0.25", "Blood 0.0.25", "#d95926")
-RUST = ("rust", "Rust", "#9887ef")
-GO = ("go", "Go", "#d28e05")
-CLBG_RIVALS = (C, BLOOD)
-PORT_RIVALS = (C, RUST, GO)
+KERNEL_SUITE = "clbg-kernels"
+# Each language keeps its colour and its place. Lyren is the reference line.
+BLOOD_LABEL = "blood-0.0.25"
+RIVALS = (("c", "C", "#338ced"), ("rust", "Rust", "#e76624"), ("go", "Go", "#00a888"),
+          (BLOOD_LABEL, "Blood 0.0.25", "#9887ef"))
+# Only float-url has C++. Its numbers are in the tables of the comment, not in the chart.
+TABLE_RIVALS = (*RIVALS, ("cpp", "C++", None))
 GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
-          ("csv", "csv, parse mode"), ("bvr41", "bvr41, against the Rust standard library"))
-PORTS_TITLE = "The other Lyren ports against C, Rust and Go"
+          ("csv", "csv, parse mode"), ("bvr41", "bvr41, against the Rust standard library"),
+          ("float-url", "float-url, float parsing"))
+# The programs whose design is not that of the Lyren port, by suite and program; "*" stands
+# for every program of a suite. The chart marks them, the comment and the README of the
+# runner give the reason.
+ARRAY_OF_STRUCTS = "keeps an array of five bodies; the port keeps one array for each field"
+WORDS = ("reads whole words from a buffer that is allocated once; the port puts each word "
+         "together from bytes and grows its buffer")
+FLOATS = ("parses bytes with an Eisel-Lemire step; the port has none and checks that the "
+          "file is UTF-8 first")
+DIFFERS = {
+    (KERNEL_SUITE, "binary-trees"): {
+        "c": "takes each node from malloc; the port has the allocator of Lyren",
+        BLOOD_LABEL: "takes each node from the allocator of Blood",
+    },
+    ("compile-time", "nbody"): dict.fromkeys(
+        ("c", "rust", "go", BLOOD_LABEL), ARRAY_OF_STRUCTS),
+    ("smhasher3-hash", "*"): dict.fromkeys(("c", BLOOD_LABEL), WORDS),
+    ("csv", "*"): {
+        "rust": "allocates and frees a String for each field; the port gives each row an "
+                "arena",
+    },
+    ("bvr41", "map_u64_lookup"): {
+        "rust": "std HashMap with SipHash; the port has env.std.hash_map with hash.mix",
+    },
+    ("bvr41", "vec_push_pop"): {
+        "rust": "its Vec reallocates; the arena of the port keeps the buffers it outgrew",
+    },
+    ("bvr41", "str_split_lines"): {
+        "rust": "reserves the input text at once; the port grows it in an arena",
+    },
+    ("float-url", "float-parse"): dict.fromkeys((BLOOD_LABEL, "cpp"), FLOATS),
+}
+# Where a suite has a program in a language that the runner cannot build, the chart may not
+# say that there is no version. The README of the runner says why it cannot.
+UNBUILT = {("csv", BLOOD_LABEL): "does not build", ("bvr41", BLOOD_LABEL): "not here"}
+TITLE = "The Lyren ports against C, Rust, Go and Blood"
 SANS = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
-LEFT, RIGHT = 72, 1208
+LEFT, RIGHT = 56, 1224
 BACK = "#0a0b0f"
-# A label may stand on the line for Lyren.
-HALO = {"stroke": BACK, "stroke_width": "6", "paint_order": "stroke"}
+# A row has the name first and then one column for each rival: the bar, and behind it the
+# value, where neither the baseline nor the line for Lyren reaches.
+NAMES, COLUMN, BAR, ROW = 260, 227, 140, 20
+# A longer bar is cut and marked, so that one program does not flatten all the others.
+CAP = 4.0
 
 Docs = dict[str, dict[str, Any]]
 
@@ -123,9 +162,8 @@ def ms(value: float) -> str:
     return f"{value:,.0f} ms" if value >= 100 else f"{value:.1f} ms"
 
 
-def headline(hosts: dict[str, Docs]) -> str:
-    ahead = [k for k in KERNELS if all(ratio(d[k], "c") > 1 for d in hosts.values())]
-    return f"Lyren takes less time than C on {len(ahead)} of {len(KERNELS)} CLBG kernels"
+def differs(suite: str, program: str) -> dict[str, str]:
+    return DIFFERS.get((suite, program)) or DIFFERS.get((suite, "*")) or {}
 
 
 def text(x: float, y: float, body: str, size: int, fill: str, **extra: str) -> str:
@@ -157,131 +195,161 @@ def toolchain(tools: dict[str, Any]) -> str:
     return " · ".join(found)
 
 
-def panel(host: str, groups: list[tuple[str, list[tuple[str, dict[str, Any]]]]],
-          series: tuple[tuple[str, str, str], ...], plot: int, top: float,
-          scale: float) -> tuple[list[str], float]:
-    """One host: a row for each program with a bar for each rival that it has. Returns the
-    elements and the lower end of the last row."""
-    first_doc = groups[0][1][0][1]
-    out = [text(LEFT, top, system_name(first_doc), 18, "#f4f4f5", font_weight="600"),
-           text(max(plot, 220), top, host, 14, "#a1a1aa")]
-    first = y = top + 44
-    line = plot + scale
-    rows = []
-    for heading, programs in groups:
-        if heading:
-            rows.append(text(LEFT, y + 6, heading, 13, "#a1a1aa", font_family=MONO))
-            y += 24
-        start = y - 8
-        for name, doc in programs:
-            found = [s for s in series if s[0] in doc["summary"]]
-            height = len(found) * 18
-            rows.append(text(LEFT, y + height / 2 + 4, name, 16, "#e4e4e7"))
-            for place, (label, _, colour) in enumerate(found):
-                value, at = ratio(doc, label), y + place * 18
-                rows.append(bar(plot, at, max(value * scale, 2), 16, colour))
-                end = plot + value * scale + 12
-                if end < line < end + 50:
-                    end = line + 12
-                rows.append(text(end, at + 13, times(value), 14, "#f4f4f5",
-                                 font_family=MONO, font_weight="600", **HALO))
-                note = f"{ms(median(doc, label))} vs Lyren {ms(median(doc, 'lyren'))}"
-                rows.append(text(end + 66, at + 13, note, 13, "#a1a1aa", **HALO))
-            y += height + 22
-        # The baseline runs beside the bars only, not through the next heading.
-        rows.append(f'<path d="M{plot} {start:g}V{y - 16:g}" stroke="#52525b"/>')
-    bottom = y - 16
-    out.append(f'<path d="M{line:g} {first - 8:g}V{bottom:g}" stroke="#d4d4d8" '
-               'stroke-width="1.5" stroke-dasharray="6 4"/>')
-    out.append(text(line, first - 14, "Lyren = 1.0×", 13, "#d4d4d8", text_anchor="middle"))
-    out += rows
-    return out, bottom
+Row = tuple[str, str, str, dict[str, Any]]  # suite, name, note on the tier, receipt
 
 
-def draw(hosts: dict[str, Docs], *, kicker: str, title: str, checked: str,
-         series: tuple[tuple[str, str, str], ...], plot: int, source: str,
-         groups: dict[str, list[tuple[str, list[tuple[str, dict[str, Any]]]]]]) -> str:
-    docs = [doc for found in hosts.values() for doc in found.values()]
-    most = max(ratio(doc, label) for doc in docs for label, _, _ in series
-               if label in doc["summary"])
-    scale = (RIGHT - plot - 270) / max(most, 1)
-    first = next(iter(hosts[HOSTS[0]].values()))
-    revision = first["tools"]["lyren"][:9]
-    out = [text(LEFT, 72, f"{kicker} · LYREN {revision.upper()}", 13, "#a1a1aa",
-                font_family=MONO, letter_spacing="1.5"),
-           text(LEFT, 118, title, 34, "#fafafa", font_weight="600"),
-           text(LEFT, 152, "Median time of the rival ÷ median time of Lyren, for whole "
-                "processes. Beyond the dashed line, Lyren takes less time.", 16, "#d4d4d8"),
-           text(LEFT, 176, f"Directional: shared CI runners, no lock, {first['runs']} runs. "
-                f"{checked}", 16, "#d4d4d8")]
-    x = LEFT
-    for _, name, colour in series:
-        out.append(f'<rect x="{x}" y="196" width="12" height="12" rx="3" fill="{colour}"/>')
-        out.append(text(x + 20, 207, name, 14, "#d4d4d8"))
-        x += 40 + 9 * len(name)
-    top = 256.0
-    for host in HOSTS:
-        tools = next(iter(hosts[host].values()))["tools"]
-        elements, bottom = panel(toolchain(tools), groups[host], series, plot, top, scale)
-        out += elements
-        top = bottom + 56
-    height = int(top) + 6
-    out.append(text(LEFT, height - 24, f"Source: {source}", 13, "#a1a1aa"))
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="{height}" '
-            f'viewBox="0 0 1280 {height}" font-family="{SANS}" role="img">\n'
-            f'<title>{escape(title)}</title>\n'
-            f'<rect width="1280" height="{height}" fill="{BACK}"/>\n' + "\n".join(out) + "\n</svg>\n")
-
-
-def draw_clbg(hosts: dict[str, Docs]) -> str:
-    groups = {host: [("", [(kernel, docs[kernel]) for kernel in KERNELS])]
-              for host, docs in hosts.items()}
-    return draw(hosts, kicker="CLBG-KERNELS", title=headline(hosts),
-                checked="Every output matched the SHA-256 of the suite.", series=CLBG_RIVALS,
-                plot=220, source="results/lyren/*/*.json", groups=groups)
-
-
-def port_groups(docs: Docs) -> list[tuple[str, list[tuple[str, dict[str, Any]]]]]:
+def row_groups(kernels: Docs, ports: Docs | None) -> list[tuple[str, list[Row]]]:
     """The programs by suite, each suite with its tier: tiers stay apart."""
-    groups = []
+    rows = [(KERNEL_SUITE, name, kernels[name]["scope"].removeprefix("strict-1to1")
+             .lstrip("-"), kernels[name]) for name in KERNELS]
+    groups = [(f"{KERNEL_SUITE} · strict-1to1", rows)]
     for suite, heading in GROUPS:
-        programs = [doc for doc in docs.values() if doc["suite"] == suite]
-        if programs:
-            groups.append((f"{heading} · {programs[0]['scope']}",
-                           [(doc["program"], doc) for doc in programs]))
+        found = [doc for doc in (ports or {}).values() if doc["suite"] == suite]
+        if found:
+            groups.append((f"{heading} · {found[0]['scope']}",
+                           [(suite, doc["program"], "", doc) for doc in found]))
     return groups
 
 
-def draw_ports(hosts: dict[str, Docs]) -> str:
-    return draw(hosts, kicker="LYREN PORTS", title=PORTS_TITLE,
-                checked="Every program gave the published values of its suite first.",
-                series=PORT_RIVALS, plot=260, source="results/lyren/*/ports/*.json",
-                groups={host: port_groups(docs) for host, docs in hosts.items()})
+def column(index: int) -> int:
+    return LEFT + NAMES + index * COLUMN
 
 
-def charts(root: pathlib.Path) -> list[tuple[str, str | None]]:
-    """Each chart with its SVG, or with None if it has no receipts and must not exist."""
+def cut(x: float, y: float) -> str:
+    """Two slits through the end of a bar that is longer than the column shows."""
+    return "".join(f'<path d="M{x - at:g} {y + 12:g}l5 -12" stroke="{BACK}" '
+                   'stroke-width="2.5"/>' for at in (14, 8))
+
+
+def panel(heading: str, tools: str, groups: list[tuple[str, list[Row]]], top: float,
+          domain: float) -> tuple[list[str], float]:
+    """One host. Returns the elements and the lower end of the last row."""
+    scale = BAR / domain
+    out = [text(LEFT, top, heading, 18, "#f4f4f5", font_weight="600"),
+           text(LEFT + NAMES, top, tools, 13, "#a1a1aa")]
+    y = top + 30
+    for index, (_, name, colour) in enumerate(RIVALS):
+        x = column(index)
+        out.append(f'<rect x="{x}" y="{y - 11:g}" width="12" height="12" rx="3" '
+                   f'fill="{colour}"/>')
+        out.append(text(x + 18, y, name, 14, "#e4e4e7", font_weight="600"))
+        out.append(text(x + scale, y + 18, "1.0×", 11, "#d4d4d8", text_anchor="middle"))
+    y += 26
+    for title, rows in groups:
+        out.append(text(LEFT, y + 14, title, 12, "#a1a1aa", font_family=MONO))
+        y += 22
+        start = y
+        for suite, name, note, doc in rows:
+            out.append(text(LEFT + 12, y + 14, name, 14, "#e4e4e7"))
+            if note:
+                out.append(text(LEFT + NAMES - 14, y + 14, note, 11, "#a1a1aa",
+                                text_anchor="end"))
+            marked = differs(suite, name)
+            for index, (label, _, colour) in enumerate(RIVALS):
+                x = column(index)
+                if label not in doc["summary"]:
+                    missing = UNBUILT.get((suite, label), "no version")
+                    out.append(text(x + BAR + 10, y + 14, missing, 11, "#a1a1aa"))
+                    continue
+                value = ratio(doc, label)
+                out.append(bar(x, y + 4, max(min(value, domain) * scale, 2), 12, colour))
+                if value > domain:
+                    out.append(cut(x + BAR, y + 4))
+                out.append(text(x + BAR + 10, y + 14,
+                                times(value) + ("†" if label in marked else ""), 13,
+                                "#f4f4f5", font_family=MONO))
+            y += ROW
+        # Beside the rows only, so that no line runs through a heading.
+        for index in range(len(RIVALS)):
+            x = column(index)
+            out.append(f'<path d="M{x} {start:g}V{y:g}" stroke="#52525b"/>')
+            out.append(f'<path d="M{x + scale:g} {start:g}V{y:g}" stroke="#d4d4d8" '
+                       'stroke-dasharray="4 3"/>')
+        y += 6
+    return out, y
+
+
+def draw(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
+    groups = {host: row_groups(hosts[host], None if ports is None else ports[host])
+              for host in HOSTS}
+    values = [ratio(doc, label) for found in groups.values() for _, rows in found
+              for *_, doc in rows for label, _, _ in RIVALS if label in doc["summary"]]
+    domain = min(max(max(values), 1.25), CAP)
+    first = hosts[HOSTS[0]][KERNELS[0]]
+    runs = f"{first['runs']} runs of each CLBG kernel"
+    if ports is not None:
+        runs += f" and {next(iter(ports[HOSTS[0]].values()))['runs']} of each other port"
+    out = [text(LEFT, 60, f"LYREN BENCHMARKS · LYREN {first['tools']['lyren'][:9].upper()}",
+                13, "#a1a1aa", font_family=MONO, letter_spacing="1.5"),
+           text(LEFT, 104, TITLE, 32, "#fafafa", font_weight="600"),
+           text(LEFT, 136, "Median time of the rival ÷ median time of Lyren, for whole "
+                "processes. Past a dashed line, Lyren takes less time.", 15, "#d4d4d8"),
+           text(LEFT, 158, f"Directional: shared CI runners, no lock, {runs}. Each program "
+                "does its work on one thread.", 15, "#d4d4d8"),
+           text(LEFT, 180, "† The program differs in design from the Lyren port, so the "
+                f"number compares more than the two languages: see {RUNNER_README}.", 15,
+                "#d4d4d8")]
+    top = 224.0
+    for host in HOSTS:
+        docs = hosts[host] if ports is None else ports[host]
+        tools = next(iter(docs.values()))["tools"]
+        elements, bottom = panel(system_name(hosts[host][KERNELS[0]]), toolchain(tools),
+                                 groups[host], top, domain)
+        out += elements
+        top = bottom + 46
+    height = int(top) + 8
+    footer = "Source: the receipts in results/lyren/."
+    if max(values) > domain:
+        footer = f"A slit bar is longer than {domain:g}×. " + footer
+    out.append(text(LEFT, height - 24, footer, 13, "#a1a1aa"))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="{height}" '
+            f'viewBox="0 0 1280 {height}" font-family="{SANS}" role="img">\n'
+            f'<title>{escape(TITLE)}</title>\n'
+            f'<rect width="1280" height="{height}" fill="{BACK}"/>\n' + "\n".join(out)
+            + "\n</svg>\n")
+
+
+def designs_table(keys: set[tuple[str, str]]) -> list[str]:
+    """The designs that differ, of the entries of DIFFERS in keys."""
+    names = {label: name.split()[0] for label, name, _ in TABLE_RIVALS}
+    rows: dict[tuple[str, str, str], list[str]] = {}
+    for (suite, program), found in DIFFERS.items():
+        if (suite, program) in keys:
+            for label, reason in found.items():
+                key = suite, "all" if program == "*" else program, reason
+                rows.setdefault(key, []).append(names[label])
+    return table(["Suite", "Program", "Language", "Difference from the Lyren port"], 4,
+                 [[suite, program, ", ".join(languages), reason]
+                  for (suite, program, reason), languages in rows.items()])
+
+
+def designs(root: pathlib.Path) -> str:
+    """The README of the runner with the list of the designs that differ."""
+    content = (root / RUNNER_README).read_text()
+    head, begin, rest = content.partition("<!-- designs -->\n")
+    _, end, tail = rest.partition("<!-- /designs -->\n")
+    if not (begin and end):
+        raise ValueError(f"{RUNNER_README}: no markers for the list of designs")
+    return head + begin + "\n".join(designs_table(set(DIFFERS))) + "\n" + end + tail
+
+
+def charts(root: pathlib.Path) -> str:
     hosts = load(root)
-    ports = load_ports(root, hosts)
-    return [(CHART, draw_clbg(hosts)),
-            (PORTS_CHART, None if ports is None else draw_ports(ports))]
+    return draw(hosts, load_ports(root, hosts))
 
 
 def readme_lines(root: pathlib.Path) -> list[str]:
     hosts = load(root)
     revision = hosts[HOSTS[0]][KERNELS[0]]["tools"]["lyren"]
-    lines = [f"![{headline(hosts)}]({picture(CHART)})", "",
-             f"[Lyren](benches/clbg-kernels/lyren/) at {lyren_link(revision)}, measured on shared "
-             "CI runners. These numbers are directional and not a result under "
-             "[METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).", ""]
-    if load_ports(root, hosts) is not None:
-        lines += [f"![{PORTS_TITLE}]({picture(PORTS_CHART)})", "",
-                  "Ports of [compile-time](benches/compile-time/), "
-                  "[smhasher3-hash](benches/smhasher3-hash/), [csv](benches/csv/) and "
-                  "[bvr41](benches/bvr41/), measured by "
-                  "[`harness/lyren_ports/`](harness/lyren_ports/run.py) in the same way. "
-                  "Directional as well.", ""]
-    return lines
+    sources = ("[CLBG kernels](benches/clbg-kernels/lyren/)" if load_ports(root, hosts) is None
+               else "[CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of "
+                    "compile-time, smhasher3-hash, csv, bvr41 and float-url]"
+                    "(harness/lyren_ports/)")
+    return [f"![{TITLE}]({picture(CHART)})", "",
+            f"Lyren at {lyren_link(revision)} on the {sources}, measured on shared CI "
+            "runners. These numbers are directional and not a result under "
+            "[METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`]"
+            "(results/lyren/).", ""]
 
 
 def table(header: list[str], labels: int, rows: list[list[str]]) -> list[str]:
@@ -291,22 +359,27 @@ def table(header: list[str], labels: int, rows: list[list[str]]) -> list[str]:
             *("| " + " | ".join(row) + " |" for row in rows)]
 
 
-def cells(doc: dict[str, Any], rivals: tuple[tuple[str, str, str], ...]) -> list[str]:
+def present(docs: list[dict[str, Any]]) -> list[tuple[str, str, str | None]]:
+    return [rival for rival in TABLE_RIVALS if any(rival[0] in d["summary"] for d in docs)]
+
+
+def cells(doc: dict[str, Any], rivals: list[tuple[str, str, str | None]],
+          marked: dict[str, str]) -> list[str]:
     found = doc["summary"]
     values = [f"{median(doc, label):,.1f}" if label in found else "–"
               for label in ("lyren", *(label for label, _, _ in rivals))]
-    return values + [times(ratio(doc, label)) if label in found else "–"
-                     for label, _, _ in rivals]
+    return values + [times(ratio(doc, label)) + (" †" if label in marked else "")
+                     if label in found else "–" for label, _, _ in rivals]
 
 
-def columns(rivals: tuple[tuple[str, str, str], ...]) -> list[str]:
+def columns(rivals: list[tuple[str, str, str | None]]) -> list[str]:
     return [*(f"{name} (ms)" for name in ("Lyren", *(name for _, name, _ in rivals))),
             *(f"{name} ÷ Lyren" for _, name, _ in rivals)]
 
 
 def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
     """The comment on the measured commit. base is the URL of the files of the commit that
-    holds the receipts, so that the pictures stay those of this run."""
+    holds the receipts, so that the picture stays that of this run."""
     hosts = load(root)
     ports = load_ports(root, hosts)
     first = hosts[HOSTS[0]][KERNELS[0]]
@@ -314,48 +387,63 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
            f"> 🤖 **GitHub Actions responding on behalf of {owner}**", "",
            f"Generated automatically by this [`lyren.yml` run]({run}). Every number comes "
            "from its receipts.", "",
-           f"### {headline(hosts)}", "",
+           f"### {TITLE}", "",
            f"Directional: shared runners, no lock. Lyren {lyren_link(first['tools']['lyren'])}. "
-           "Medians of whole processes; above 1.00×, Lyren takes less time than the rival.", "",
-           f"![{headline(hosts)}]({base}/{picture(CHART)})"]
+           "Medians of whole processes; above 1.00×, Lyren takes less time than the rival. "
+           "Each program does its work on one thread; the runtime of Go may collect "
+           "garbage on others. – means that nothing was measured: the suite has no version "
+           f"in that language, or the runner cannot build it, see `{RUNNER_README}`.", "",
+           f"![{TITLE}]({base}/{picture(CHART)})"]
+    measured: set[tuple[str, str]] = set()
     for host in HOSTS:
         docs = hosts[host]
         doc = docs[KERNELS[0]]
+        rivals = present(list(docs.values()))
         out += ["", f"#### {system_name(doc)}", "",
-                f"{toolchain(doc['tools'])} · {doc['runs']} runs", "",
-                *table(["Kernel", *columns(CLBG_RIVALS)], 1,
-                       [[kernel, *cells(docs[kernel], CLBG_RIVALS)] for kernel in KERNELS])]
-    if ports is not None:
-        out += ["", f"### {PORTS_TITLE}", "", f"![{PORTS_TITLE}]({base}/{picture(PORTS_CHART)})"]
-        for host in HOSTS:
-            docs = ports[host]
-            doc = next(iter(docs.values()))
-            out += ["", f"#### {system_name(doc)}", "",
-                    f"{toolchain(doc['tools'])} · {doc['runs']} runs", "",
-                    *table(["Suite", "Program", "Tier", *columns(PORT_RIVALS)], 3,
-                           [[d["suite"], d["program"], d["scope"], *cells(d, PORT_RIVALS)]
-                            for d in docs.values()])]
+                f"{toolchain(doc['tools'])} · {doc['runs']} runs", ""]
+        rows = []
+        for kernel in KERNELS:
+            measured.update({(KERNEL_SUITE, kernel), (KERNEL_SUITE, "*")})
+            rows.append([kernel, docs[kernel]["scope"],
+                         *cells(docs[kernel], rivals, differs(KERNEL_SUITE, kernel))])
+        out += table(["Kernel", "Tier", *columns(rivals)], 2, rows)
+        if ports is None:
+            continue
+        docs = ports[host]
+        doc = next(iter(docs.values()))
+        rivals = present(list(docs.values()))
+        rows = []
+        for d in docs.values():
+            measured.update({(d["suite"], d["program"]), (d["suite"], "*")})
+            rows.append([d["suite"], d["program"], d["scope"],
+                         *cells(d, rivals, differs(d["suite"], d["program"]))])
+        out += ["", f"{toolchain(doc['tools'])} · {doc['runs']} runs", "",
+                *table(["Suite", "Program", "Tier", *columns(rivals)], 3, rows)]
+    out += ["", "† The design differs from that of the Lyren port:", "",
+            *designs_table({key for key in DIFFERS if key in measured})]
     return "\n".join(out) + "\n"
+
+
+def generated(root: pathlib.Path) -> dict[str, str]:
+    return {CHART: charts(root), RUNNER_README: designs(root)}
 
 
 def check(root: pathlib.Path) -> int:
     stale = 0
-    for chart, svg in charts(root):
-        png = picture(chart)
-        if svg is None:
-            for path in (chart, png):
-                if (root / path).exists():
-                    print(f"{path} has no receipts: run python3 harness/gen_lyren.py",
-                          file=sys.stderr)
-                    stale = 1
-        elif not (root / chart).is_file() or (root / chart).read_text() != svg:
-            print(f"{chart} is stale: run python3 harness/gen_lyren.py", file=sys.stderr)
-            stale = 1
-        elif not (root / png).is_file():
-            print(f"{png} is missing: run nix run .#render -- {chart} {png}", file=sys.stderr)
+    for name, content in generated(root).items():
+        if not (root / name).is_file() or (root / name).read_text() != content:
+            print(f"{name} is stale: run python3 harness/gen_lyren.py", file=sys.stderr)
             stale = 1
         else:
-            print(f"OK: {chart} matches results/lyren/.")
+            print(f"OK: {name} matches its sources.")
+    if not (root / picture(CHART)).is_file():
+        print(f"{picture(CHART)} is missing: run nix run .#render -- {CHART} "
+              f"{picture(CHART)}", file=sys.stderr)
+        stale = 1
+    for other in sorted((root / CHART).parent.glob("00-lyren-*")):
+        if other not in (root / CHART, root / picture(CHART)):
+            print(f"{other.name} is no chart of this script: remove it", file=sys.stderr)
+            stale = 1
     return stale
 
 
@@ -375,13 +463,9 @@ def main() -> int:
         return 0
     if opts.check:
         return check(opts.root)
-    for chart, svg in charts(opts.root):
-        if svg is None:
-            (opts.root / chart).unlink(missing_ok=True)
-            (opts.root / picture(chart)).unlink(missing_ok=True)
-        else:
-            (opts.root / chart).write_text(svg)
-            print(f"wrote {chart}")
+    for name, content in generated(opts.root).items():
+        (opts.root / name).write_text(content)
+        print(f"wrote {name}")
     return 0
 
 

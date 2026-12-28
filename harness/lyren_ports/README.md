@@ -1,10 +1,23 @@
 # The other Lyren ports
 
 [`run.py`](run.py) builds the Lyren ports of [compile-time](../../benches/compile-time/)
-(heapsort and sieve), [smhasher3-hash](../../benches/smhasher3-hash/),
-[csv](../../benches/csv/) and [bvr41](../../benches/bvr41/) next to their reference programs,
-checks them and times whole processes. It uses the helpers of the
+(heapsort, sieve, mandelbrot and nbody), [smhasher3-hash](../../benches/smhasher3-hash/),
+[csv](../../benches/csv/), [bvr41](../../benches/bvr41/) and the float half of
+[float-url](../../benches/float-url/) next to their reference programs, checks them and times
+whole processes. It uses the helpers of the
 [CLBG runner](../../benches/clbg-kernels/lyren/run.py).
+
+## Implementations
+
+| Suite | Measured next to Lyren | Not measured |
+| --- | --- | --- |
+| compile-time | C, Rust, Go, Blood | |
+| smhasher3-hash | C, Blood | |
+| csv | Rust (`rust_naive`) | The Blood drivers need `pkg/csv` of [anomalyco/blood](https://github.com/anomalyco/blood) and do not load with Blood 0.0.25, whose standard library has other names. The other Rust parsers need crates. |
+| bvr41 | Rust (standard library) | The Blood half is `bench/bvr` of anomalyco/blood, which is not in this repository. The Rust half with crates needs them. |
+| float-url | C++ (`fast_float`), Blood | |
+
+Blood is the release of the CLBG chart, built with `build --release`.
 
 ## Run
 
@@ -20,10 +33,16 @@ nix run .#verify-ports -- csv bvr41               # some suites only
 
 - Every program gives the published values of its suite before anything is timed: the
   golden output of compile-time, the SHA-256 of `verify` of the hash, `sums.tsv` of csv and
-  bvr41. The benchmark workloads of the hash have no published value, so C and Lyren have to
-  agree.
+  bvr41, `parity_stdout` of float-url. The benchmark workloads of the hash have no published
+  value, so all programs have to agree.
 - The flags are those of each suite, read from its files. On Apple silicon the CPU is that
   of the CLBG runner.
+- compile-time mandelbrot prints a digest of every pixel. Its C program is built with
+  `-ffp-contract=off` and its Go program with `-gcflags=-d=fmahash=n`, since a fused
+  multiply-add changes the digest and clang and Go fuse by default. Rust does not fuse.
+- float-url takes `fast_float.h` of the release that its
+  [`BUILD.md`](../../benches/float-url/BUILD.md) names, pinned by its digest. The input comes
+  from `data/gen.py` into a temporary folder and has to have the SHA-256 of `bench.toml`.
 - Rust is built with `rustc` from single files, so that no crate has to be fetched. Only
   `rust_naive` of csv is measured for that reason.
 - csv is checked in all three modes and timed in `parse`, one pass for each process.
@@ -32,3 +51,23 @@ nix run .#verify-ports -- csv bvr41               # some suites only
   file unchanged and runs one row. Both times include making the input.
 - A kernel that the port gets is measured without a change here. To compare it below the
   reference size as well, list it in `BVR_SIZED`.
+
+## Designs that differ
+
+The programs of a row give the same output, and not all of them get there in the same way.
+The chart marks these with a dagger. Every other program has the design of its Lyren port,
+and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes this list.
+
+<!-- designs -->
+| Suite | Program | Language | Difference from the Lyren port |
+| --- | --- | --- | --- |
+| clbg-kernels | binary-trees | C | takes each node from malloc; the port has the allocator of Lyren |
+| clbg-kernels | binary-trees | Blood | takes each node from the allocator of Blood |
+| compile-time | nbody | C, Rust, Go, Blood | keeps an array of five bodies; the port keeps one array for each field |
+| smhasher3-hash | all | C, Blood | reads whole words from a buffer that is allocated once; the port puts each word together from bytes and grows its buffer |
+| csv | all | Rust | allocates and frees a String for each field; the port gives each row an arena |
+| bvr41 | map_u64_lookup | Rust | std HashMap with SipHash; the port has env.std.hash_map with hash.mix |
+| bvr41 | vec_push_pop | Rust | its Vec reallocates; the arena of the port keeps the buffers it outgrew |
+| bvr41 | str_split_lines | Rust | reserves the input text at once; the port grows it in an arena |
+| float-url | float-parse | Blood, C++ | parses bytes with an Eisel-Lemire step; the port has none and checks that the file is UTF-8 first |
+<!-- /designs -->
