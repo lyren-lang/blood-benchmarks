@@ -22,6 +22,8 @@ import tomllib
 from collections.abc import Callable
 from typing import Any
 
+import gen_lyren
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 BEGIN_MARKER = "<!-- bench:begin -->"
 END_MARKER = "<!-- bench:end -->"
@@ -5288,7 +5290,8 @@ def render_readme_block(
 ) -> str:
     lines: list[str] = []
     hero = specs["01-scoreboard"]
-    lines.append(f"![{plain(hero['title'])}](site/charts/01-scoreboard.png)")
+    lines += gen_lyren.readme_lines(REPO_ROOT)
+    lines.append(f"Blood against its rivals: [{plain(hero['title'])}](site/charts/01-scoreboard.png).")
     lines.append("")
     lines.append("### Highlights")
     lines.append("")

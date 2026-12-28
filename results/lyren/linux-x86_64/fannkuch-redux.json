@@ -1,0 +1,127 @@
+{
+  "system": "Linux",
+  "machine": "x86_64",
+  "release": "7.0.0-1018-aws",
+  "tools": {
+    "python": "3.14.11",
+    "current": "blood 0.0.25 (store vintage #e480e909)",
+    "pinned": "blood 0.0.19 (#5e13f0cd, store vintage #c0ae8ad1)",
+    "clang": "clang version 23.1.7",
+    "lyren": "8cf5b1bdcbeca71bbc23d31ee80248392cb929f835e6785ca358167f5a2da3ef",
+    "lyren_sha256": {
+      "lyr": "84fb6353b663bca15f7f48d003ba728fdf9b2f1ceb86fa5bf8fc567236aaabe2",
+      "next_coda": "b24a0cfcfa07062ef2e9391ca8ce1cba6523bc3b72277a5be4b0eec4d2e3c19b",
+      "x64_linux": "dd74cbd50344fabc22956965841d083cc509de18974b1ce8e7b50fddfc75a83c"
+    },
+    "cpu": "Intel(R) Xeon(R) 6975P-C"
+  },
+  "mode": "bench",
+  "locked": false,
+  "publishable": false,
+  "reference": "0e90979cd3e180ba52350dc0aea21c9154237f90",
+  "blood_cpu": "x86-64-v3",
+  "blood_jobs": 3,
+  "thin": false,
+  "driver_sha256": "acee164b7d2321dbd7bd759f62f2a5cd868a5eaf5f6289c5b38ad35bdf5ea8b5",
+  "manifest_sha256": "d0dae5ad91ff64d2c8e47f059efe2210a168f93d66e2590c3cadc5195371d8ab",
+  "source_sha256": {
+    "binary_trees.lyr": "08b85aaaf35a4eac441eaa160ece50a7ca92f3b04558e1a58adc5ee12300f6ee",
+    "cli.lyr": "db7143aff50428a8e9be641281504517ac04e50a4d54e53d84617661b20442aa",
+    "decimal.lyr": "5230d2add10c55caab1d8fe0c3698b4701b63905708dd9127951e92a4514fd72",
+    "fannkuch_redux.lyr": "aedeac61347badd0404cb7cb07130e52bfebbdfbe6b57ce1458c4f55385dd8c0",
+    "mandelbrot.lyr": "25d12b19801d658a8ba96fc57f70007962c66d3a15981a1e7ef5ba55cf547275",
+    "nbody.lyr": "3f5b5beca1fa53dd14d2005396b56b4129478c1c97e4a7167c956e14ff7238c4",
+    "spectral_norm.lyr": "13c30e20af3a7bb8979ebbc45c135cea2c097667804dd367ccac249b43776d2f"
+  },
+  "kernel": "fannkuch-redux",
+  "n": 10,
+  "scope": "strict-1to1",
+  "stdout_sha256": "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8",
+  "stdout_bytes": 27,
+  "controls": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    "+01"
+  ],
+  "scrub_n": 7,
+  "reference_sha256": {
+    "source_blood": "27ad1514e881c622383b38946f0b4665bca073dad9a4f11cd13132f3e9e76cfb",
+    "source_c": "ab931ad23db0db1337a3c3897e3fba5c6d3758be6f9b5d2c864d458a9193b4d8"
+  },
+  "programs": {
+    "c": {
+      "bytes": 16192,
+      "stripped_bytes": 14440,
+      "sha256": "f16fc3d3b005f1b2eae6285f3976ef06890fd71a38e03f2c85027a4063226c5b",
+      "flags": [
+        "-O3",
+        "-march=x86-64-v3",
+        "-lm"
+      ]
+    },
+    "blood-0.0.25": {
+      "bytes": 156288,
+      "stripped_bytes": 156280,
+      "sha256": "e177b03cf9833963b9d22ec04e4ebb62afb7acddaa79fb58e5eafb2cd1853811",
+      "flags": [
+        "--release"
+      ]
+    },
+    "blood-0.0.19": {
+      "bytes": 136000,
+      "stripped_bytes": 135992,
+      "sha256": "0375c504427758933ec2a743a106da4dfdc70c75f88f48ee6f37d7d9c267217b",
+      "flags": [
+        "--release"
+      ]
+    },
+    "lyren": {
+      "bytes": 26160,
+      "stripped_bytes": 26160,
+      "sha256": "eb311938ea35ccb46b4e31d2a5f0b6b3929c2620dbbf3d8a7991836956fd57ac",
+      "flags": [
+        "build",
+        "--dialect",
+        "full"
+      ]
+    }
+  },
+  "started": "2026-12-28T00:10:44.685687+00:00",
+  "runs": 10,
+  "warmup": 2,
+  "timer": "perf_counter_ns",
+  "order": "alternating forward/reverse",
+  "summary": {
+    "c": {
+      "median_ms": 195.2643085,
+      "mad_ms": 0.04759199999999453,
+      "minimum_ms": 194.927933,
+      "maximum_ms": 195.478376
+    },
+    "blood-0.0.25": {
+      "median_ms": 200.4239425,
+      "mad_ms": 0.16029050000001632,
+      "minimum_ms": 200.182392,
+      "maximum_ms": 200.926415
+    },
+    "blood-0.0.19": {
+      "median_ms": 180.29853400000002,
+      "mad_ms": 0.1324754999999982,
+      "minimum_ms": 179.921627,
+      "maximum_ms": 180.921734
+    },
+    "lyren": {
+      "median_ms": 338.0240925,
+      "mad_ms": 0.1888749999999959,
+      "minimum_ms": 337.439008,
+      "maximum_ms": 342.045353
+    }
+  }
+}
