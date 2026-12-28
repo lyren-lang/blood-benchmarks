@@ -1,17 +1,17 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1018-aws",
+  "release": "7.0.0-1020-azure",
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "d896ea6ac537a462f1bb7f04ab89c68569fb20e9cfbef4dc91bcc4dc322edc0e",
+    "lyren": "63b9ddd671d42d7476f2b7d64cde09f2c42dd6de64f5d9554053432ae7e921b0",
     "lyren_sha256": {
-      "lyr": "2dfe73fbf52c9c465ec880b08c25fe068fbc6dd894a376bb504c49f29db6b771",
-      "next_coda": "81c39e7e7744fc81adcd16b4c147f4ee393e869d3f5b9f236a39d119017b3734",
-      "x64_linux": "e14840a0c80c9dbf84c224229c16b0ab85f51b8b5e36e87a9f8ddd3e78965d64"
+      "lyr": "417f792fb17cafdd758e88a1e90bd9d31dc2394633cf4754ec4912973af1a116",
+      "next_coda": "3fe732053d831ba0ddba7857836812b5dc52c47d2be7e4e9fc117e6079a8a399",
+      "x64_linux": "52ec3181b4e0398b4557972754f3751173e6ebccbbcde6d82bd95bbb370afc92"
     },
-    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "current": "blood 0.0.25 (store vintage #e480e909)"
   },
   "mode": "bench",
@@ -71,9 +71,9 @@
       ]
     },
     "lyren": {
-      "bytes": 30820,
-      "stripped_bytes": 30820,
-      "sha256": "5af356ad596e9928d00613f9158fe9532dc5dfea349db2af9c0ecc42da70e2c6",
+      "bytes": 31268,
+      "stripped_bytes": 31268,
+      "sha256": "610772eba8c32c3afdfb6b72edc048b11b3d3b121e75b9d09643bd958b25ca07",
       "flags": [
         "build",
         "--dialect",
@@ -81,7 +81,7 @@
       ]
     }
   },
-  "started": "2026-12-28T05:26:50.288845+00:00",
+  "started": "2026-12-28T05:51:16.463761+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -89,22 +89,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 260.8666575,
-      "mad_ms": 0.260311999999999,
-      "minimum_ms": 260.224653,
-      "maximum_ms": 261.297392
+      "median_ms": 338.631776,
+      "mad_ms": 0.04300299999999879,
+      "minimum_ms": 338.306213,
+      "maximum_ms": 338.813682
     },
     "blood-0.0.25": {
-      "median_ms": 260.480596,
-      "mad_ms": 0.10949099999999135,
-      "minimum_ms": 260.287865,
-      "maximum_ms": 261.076957
+      "median_ms": 338.394385,
+      "mad_ms": 0.13540499999999156,
+      "minimum_ms": 338.168571,
+      "maximum_ms": 338.693846
     },
     "lyren": {
-      "median_ms": 713.8702275,
-      "mad_ms": 0.2920045000000755,
-      "minimum_ms": 713.518456,
-      "maximum_ms": 714.512662
+      "median_ms": 921.2033114999999,
+      "mad_ms": 1.1654069999999592,
+      "minimum_ms": 918.438248,
+      "maximum_ms": 925.371768
     }
   },
   "runs": 10
