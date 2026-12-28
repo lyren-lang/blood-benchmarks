@@ -13,7 +13,7 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 <!-- bench:begin -->
 ![Lyren takes less time than C on 1 of 5 CLBG kernels](site/charts/00-lyren-clbg.svg)
 
-[Lyren](benches/clbg-kernels/lyren/) at [`8cf5b1bdc`](https://github.com/ubugeeei-prod/lyren/commit/8cf5b1bdcbeca71bbc23d31ee80248392cb929f835e6785ca358167f5a2da3ef), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).
+[Lyren](benches/clbg-kernels/lyren/) at [`a59f2352f`](https://github.com/ubugeeei-prod/lyren/commit/a59f2352f494b604bfa09b67f68533c5244bba45224d888fbc3d8ef99c0e421d), measured on shared CI runners. These numbers are directional and not a result under [METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`](results/lyren/).
 
 Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
