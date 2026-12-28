@@ -5,13 +5,13 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "d896ea6ac537a462f1bb7f04ab89c68569fb20e9cfbef4dc91bcc4dc322edc0e",
+    "lyren": "63b9ddd671d42d7476f2b7d64cde09f2c42dd6de64f5d9554053432ae7e921b0",
     "lyren_sha256": {
-      "lyr": "2dfe73fbf52c9c465ec880b08c25fe068fbc6dd894a376bb504c49f29db6b771",
-      "next_coda": "81c39e7e7744fc81adcd16b4c147f4ee393e869d3f5b9f236a39d119017b3734",
-      "x64_linux": "e14840a0c80c9dbf84c224229c16b0ab85f51b8b5e36e87a9f8ddd3e78965d64"
+      "lyr": "417f792fb17cafdd758e88a1e90bd9d31dc2394633cf4754ec4912973af1a116",
+      "next_coda": "3fe732053d831ba0ddba7857836812b5dc52c47d2be7e4e9fc117e6079a8a399",
+      "x64_linux": "52ec3181b4e0398b4557972754f3751173e6ebccbbcde6d82bd95bbb370afc92"
     },
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -63,9 +63,9 @@
   "stdout_bytes": 82,
   "programs": {
     "lyren": {
-      "bytes": 47003,
-      "stripped_bytes": 47003,
-      "sha256": "d243153fd794757c4a775ec875db6ae19ea4a71f915937a9f06f9ca48b7dc3f9",
+      "bytes": 46523,
+      "stripped_bytes": 46523,
+      "sha256": "cdf7be9dd95d8d0ae8e37f8bd6280e2f10576887f1eb4af51be3ef8447296fa0",
       "flags": [
         "build",
         "--dialect",
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "started": "2026-12-28T05:29:04.595646+00:00",
+  "started": "2026-12-28T05:52:24.540536+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -95,16 +95,16 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 619.2465420000001,
-      "mad_ms": 1.2167760000000953,
-      "minimum_ms": 617.192559,
-      "maximum_ms": 627.425459
+      "median_ms": 483.3751165,
+      "mad_ms": 1.3302109999999914,
+      "minimum_ms": 481.331559,
+      "maximum_ms": 507.134028
     },
     "rust": {
-      "median_ms": 364.3318885,
-      "mad_ms": 1.620357499999983,
-      "minimum_ms": 362.267761,
-      "maximum_ms": 368.77201
+      "median_ms": 275.26005,
+      "mad_ms": 1.3866155000000049,
+      "minimum_ms": 272.949255,
+      "maximum_ms": 277.339124
     }
   },
   "runs": 10

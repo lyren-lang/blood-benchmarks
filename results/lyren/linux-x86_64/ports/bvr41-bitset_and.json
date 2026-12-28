@@ -1,17 +1,17 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1020-azure",
+  "release": "7.0.0-1018-aws",
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "d896ea6ac537a462f1bb7f04ab89c68569fb20e9cfbef4dc91bcc4dc322edc0e",
+    "lyren": "63b9ddd671d42d7476f2b7d64cde09f2c42dd6de64f5d9554053432ae7e921b0",
     "lyren_sha256": {
-      "lyr": "2dfe73fbf52c9c465ec880b08c25fe068fbc6dd894a376bb504c49f29db6b771",
-      "next_coda": "81c39e7e7744fc81adcd16b4c147f4ee393e869d3f5b9f236a39d119017b3734",
-      "x64_linux": "e14840a0c80c9dbf84c224229c16b0ab85f51b8b5e36e87a9f8ddd3e78965d64"
+      "lyr": "417f792fb17cafdd758e88a1e90bd9d31dc2394633cf4754ec4912973af1a116",
+      "next_coda": "3fe732053d831ba0ddba7857836812b5dc52c47d2be7e4e9fc117e6079a8a399",
+      "x64_linux": "52ec3181b4e0398b4557972754f3751173e6ebccbbcde6d82bd95bbb370afc92"
     },
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
     "go": "go1.27.5"
@@ -54,9 +54,9 @@
   "stdout_bytes": 8,
   "programs": {
     "lyren": {
-      "bytes": 40726,
-      "stripped_bytes": 40726,
-      "sha256": "267da1857923b0c45ecb1ae55bb3f67cacacc43abb290161b455d5ed52fd97a3",
+      "bytes": 41206,
+      "stripped_bytes": 41206,
+      "sha256": "941f770f6f24cc58c8a1ea41f5e88bbbc47363904f4d5497d709af664295718f",
       "flags": [
         "build",
         "--dialect",
@@ -77,7 +77,7 @@
       ]
     }
   },
-  "started": "2026-12-28T05:27:26.022336+00:00",
+  "started": "2026-12-28T05:51:21.454825+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -85,16 +85,16 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 138.069687,
-      "mad_ms": 0.14146849999998778,
-      "minimum_ms": 137.874768,
-      "maximum_ms": 139.059166
+      "median_ms": 140.565725,
+      "mad_ms": 0.4562659999999994,
+      "minimum_ms": 139.986705,
+      "maximum_ms": 141.246035
     },
     "rust": {
-      "median_ms": 95.97676899999999,
-      "mad_ms": 0.06781799999999549,
-      "minimum_ms": 95.88833,
-      "maximum_ms": 98.198998
+      "median_ms": 106.4871665,
+      "mad_ms": 0.18675700000000006,
+      "minimum_ms": 106.13282,
+      "maximum_ms": 107.080106
     }
   },
   "runs": 10
