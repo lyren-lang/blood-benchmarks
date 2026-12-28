@@ -38,6 +38,10 @@ KERNEL_SUITE = "clbg-kernels"
 # Each language keeps its colour and its place. Lyren is the reference line. Blood follows
 # its latest release, so the receipts say which one it is.
 BLOOD_LABEL = "blood"
+# Lyren at a fixed revision, measured in the same rounds as the pinned one. It is no rival:
+# the chart does not draw it, and only it says what Lyren was like before, since another
+# run may get another processor.
+BASELINE = "lyren-baseline"
 RIVALS = (("c", "C", "#338ced"), ("rust", "Rust", "#e76624"), ("go", "Go", "#00a888"),
           (BLOOD_LABEL, "Blood", "#9887ef"))
 # Only float-url has C++. Its numbers are in the tables of the comment, not in the chart.
@@ -421,10 +425,62 @@ def charts(root: pathlib.Path) -> str:
     return draw(hosts, load_ports(root, hosts))
 
 
+def baseline_of(docs: list[dict[str, Any]]) -> str | None:
+    """The revision of the baseline, if the receipts have one."""
+    found = {doc["tools"]["baseline"] for doc in docs if BASELINE in doc["summary"]}
+    if len(found) > 1:
+        raise ValueError(f"the receipts measured these baselines: {sorted(found)}")
+    return found.pop() if found else None
+
+
+def gained(doc: dict[str, Any]) -> tuple[str, str]:
+    """The baseline over Lyren now, in time and in instructions, or a dash for what was
+    not measured."""
+    found = doc["summary"]
+    if BASELINE not in found:
+        return "–", "–"
+    time = ("≈ " if noise(doc, BASELINE) else "") + times(ratio(doc, BASELINE))
+    counts = [found[label].get("instructions") for label in (BASELINE, "lyren")]
+    return time, times(counts[0] / counts[1]) if all(counts) else "–"
+
+
+def progress(found: dict[str, list[tuple[str, list[Row]]]]) -> list[str]:
+    """The table of Lyren now against its baseline, a row for each program and the two
+    hosts side by side, each with the processor of its job."""
+    programs: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+    for host, groups in found.items():
+        for _, rows in groups:
+            for suite, name, _, doc in rows:
+                programs.setdefault((suite, name), {})[host] = doc
+    docs = [doc for by_host in programs.values() for doc in by_host.values()]
+    revision = baseline_of(docs)
+    if revision is None:
+        return []
+    header, rows = ["Suite", "Program"], []
+    for host in found:
+        system = system_name(next(by[host] for by in programs.values() if host in by))
+        header += [f"{system}: time", f"{system}: instructions", f"{system}: processor"]
+    for (suite, name), by_host in programs.items():
+        row = [suite, name]
+        for host in found:
+            row += [*gained(by_host[host]), by_host[host]["tools"]["cpu"]]
+        rows.append(row)
+    ports = next(doc["tools"]["baseline_ports"] for doc in docs if BASELINE in doc["summary"])
+    return [f"Before ÷ now of Lyren, both measured in the same job and so on the same "
+            f"processor. Before is the compiler {lyren_link(revision)} with the ports of "
+            f"`{ports[:9]}` of this repository; now is the pinned compiler with the ports "
+            "as they are, so a gain is that of both. Above 1.00×, now takes less time or "
+            "retires fewer instructions. ≈ marks medians no further apart than their median "
+            "absolute deviations together. – means not measured: the baseline does not "
+            "build that port, or the runner counts no instructions.", "",
+            *table(header, 2, rows), ""]
+
+
 def readme_lines(root: pathlib.Path) -> list[str]:
     hosts = load(root)
+    ports = load_ports(root, hosts)
     revision = hosts[HOSTS[0]][KERNELS[0]]["tools"]["lyren"]
-    sources = ("[CLBG kernels](benches/clbg-kernels/lyren/)" if load_ports(root, hosts) is None
+    sources = ("[CLBG kernels](benches/clbg-kernels/lyren/)" if ports is None
                else "[CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of "
                     "compile-time, smhasher3-hash, csv, bvr41 and float-url]"
                     "(harness/lyren_ports/)")
@@ -433,7 +489,9 @@ def readme_lines(root: pathlib.Path) -> list[str]:
             "runners. These numbers are directional and not a result under "
             "[METHODOLOGY.md](METHODOLOGY.md). Lyren and Blood follow their latest versions "
             "every day, and the receipts hold the exact ones. Raw samples: [`results/lyren/`]"
-            "(results/lyren/).", ""]
+            "(results/lyren/).", "",
+            *progress({host: row_groups(hosts[host], None if ports is None else ports[host])
+                       for host in HOSTS})]
 
 
 def table(header: list[str], labels: int, rows: list[list[str]]) -> list[str]:
@@ -506,6 +564,10 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
                          *cells(d, rivals, differs(d["suite"], d["program"]))])
         out += ["", *table(["Suite", "Program", "Tier", "Rounds", *columns(rivals, blood)], 3,
                        rows)]
+    against = progress({host: row_groups(hosts[host], None if ports is None else ports[host])
+                        for host in HOSTS})
+    if against:
+        out += ["", "#### Lyren now against the baseline", "", *against[:-1]]
     out += ["", "† The design differs from that of the Lyren port:", "",
             *designs_table({key for key in DIFFERS if key in measured})]
     return "\n".join(out) + "\n"
