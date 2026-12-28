@@ -3,7 +3,7 @@ let env.std.host.(failure)
 let env.decimal.(nine)
 let env.std.math.(sqrt)
 let env.std.num.f64
-let env.std.vector
+let env.std.vec
 
 let entry : u64 -> u64 -> f64 / fail out_of_range :=
   | i j -> (
@@ -36,14 +36,14 @@ let multiply :
   | _ _ _ _ -> ()
 
 let power :
-  mut (vector f64) -> mut (vector f64) -> mut (vector f64) -> u32 ->
+  mut (vec f64) -> mut (vec f64) -> mut (vec f64) -> u32 ->
     () / state, diverge, fail out_of_range :=
   | _ _ _ 0 -> ()
   | u v tmp rounds -> (
-    multiply (vector.view u)   (mut tmp[0..vector.len tmp]) false 0;
-    multiply (vector.view tmp) (mut v[0..vector.len   v])   true  0;
-    multiply (vector.view v)   (mut tmp[0..vector.len tmp]) false 0;
-    multiply (vector.view tmp) (mut u[0..vector.len   u])   true  0;
+    multiply (vec.view u)   (mut tmp[0..vec.len tmp]) false 0;
+    multiply (vec.view tmp) (mut v[0..vec.len   v])   true  0;
+    multiply (vec.view v)   (mut tmp[0..vec.len tmp]) false 0;
+    multiply (vec.view tmp) (mut u[0..vec.len   u])   true  0;
     power u v tmp (rounds - 1)
   )
 
@@ -63,12 +63,12 @@ let main :=
       let a := arena 2147483647;
       let b := arena 2147483647;
       let c := arena 2147483647;
-      let u   : vector f64 := mut (vector.empty_in a ());
-      let v   : vector f64 := mut (vector.empty_in b ());
-      let tmp : vector f64 := mut (vector.empty_in c ());
-      vector.grow n (| _ -> 1.0) u;
-      vector.grow n (| _ -> 0.0) v;
-      vector.grow n (| _ -> 0.0) tmp;
+      let u   : vec f64 := mut (vec.empty_in a ());
+      let v   : vec f64 := mut (vec.empty_in b ());
+      let tmp : vec f64 := mut (vec.empty_in c ());
+      vec.grow n (| _ -> 1.0) u;
+      vec.grow n (| _ -> 0.0) v;
+      vec.grow n (| _ -> 0.0) tmp;
       power u v tmp 10;
-      emit "${nine (norm (vector.view u) (vector.view v) 0 0.0 0.0)}\n"
+      emit "${nine (norm (vec.view u) (vec.view v) 0 0.0 0.0)}\n"
     )

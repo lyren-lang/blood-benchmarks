@@ -1,13 +1,13 @@
 let env.std.host.(exit, failure, success, print)
-let env.std.vector
+let env.std.vec
 
 let main :=
   | () -> (
     let n      := u32 10000000;
     let memory := arena 33554432;
-    let flags  := mut (vector.empty_in memory ());
-    vector.grow (n + 1) (| _ -> u8 0) flags;
-    let is_comp := mut flags[0..vector.len flags];
+    let flags  := mut (vec.empty_in memory ());
+    vec.grow (n + 1) (| _ -> u8 0) flags;
+    let is_comp := mut flags[0..vec.len flags];
     sieve 2 n is_comp;
     let (count, sum) := tally 2 0 0 is_comp;
     emit "${count} ${sum}\n"

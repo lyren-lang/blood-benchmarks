@@ -1,21 +1,21 @@
 let env.cli.(size, emit)
 let env.std.host.(failure)
-let env.std.vector
+let env.std.vec
 
 let main :=
   | () -> match size 10 20 with
     | none   -> failure 2
     | some n -> (
       let memory := arena 256;
-      let perm   := mut (vector.empty_in memory ());
-      let work   := mut (vector.empty_in memory ());
-      let counts := mut (vector.empty_in memory ());
-      vector.grow n (| i -> u64 i) perm;
-      vector.grow n (| _ -> u64 0) work;
-      vector.grow n (| _ -> u64 0) counts;
-      let (sum, best) := permutations n 0 0 0 (mut perm[0..vector.len perm]) (
-        mut work[0..vector.len work]
-      ) (mut counts[0..vector.len counts]);
+      let perm   := mut (vec.empty_in memory ());
+      let work   := mut (vec.empty_in memory ());
+      let counts := mut (vec.empty_in memory ());
+      vec.grow n (| i -> u64 i) perm;
+      vec.grow n (| _ -> u64 0) work;
+      vec.grow n (| _ -> u64 0) counts;
+      let (sum, best) := permutations n 0 0 0 (mut perm[0..vec.len perm]) (
+        mut work[0..vec.len work]
+      ) (mut counts[0..vec.len counts]);
       emit "${sum}\nPfannkuchen(${n}) = ${best}\n"
     )
 

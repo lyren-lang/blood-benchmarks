@@ -1,6 +1,6 @@
 // The structure of TOML 1.0: keys, tables, arrays of tables, arrays and inline tables,
 // with the rules that say which of them may still grow.
-let env.std.vector
+let env.std.vec
 let env.dom
 let env.dom.(added, document, entered, found, linked, wrong, flaw)
 let env.scalars
@@ -256,14 +256,14 @@ let quoted :
 
 // A string in three quotes, whose bytes always go to the end of the pool.
 let long_text :
-  bytes -> u32 -> u32 -> mut (vector u8) -> span / alloc, state, fail flaw, diverge :=
+  bytes -> u32 -> u32 -> mut (vec u8) -> span / alloc, state, fail flaw, diverge :=
   | data i quote pool when i < 4294967000 -> (
-    let start := vector.len pool;
+    let start := vec.len pool;
     let from  := strings.skipped data (i + 3);
     let end   := strings.long data quote from from pool;
     match 0 with
-      | _ when start ≤ vector.len pool ->
-        span (start := start, length := vector.len pool - start, end := end)
+      | _ when start ≤ vec.len pool ->
+        span (start := start, length := vec.len pool - start, end := end)
       | _                              -> wrong i
   )
   | _ i _ _ -> wrong i

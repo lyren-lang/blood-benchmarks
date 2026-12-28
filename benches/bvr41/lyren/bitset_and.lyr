@@ -1,17 +1,17 @@
 let env.mix.(mix)
 let env.std.num.u64.(count_ones)
-let env.std.vector
+let env.std.vec
 
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | bits -> (
     let words  := (bits + 63) >> 6;
     let memory := arena 8000000;
-    let a      := mut (vector.empty_in memory ());
-    let b      := mut (vector.empty_in memory ());
-    vector.grow words (| _ -> u64 0) a;
-    vector.grow words (| _ -> u64 0) b;
-    fill 0 bits (mut a[0..vector.len a]) (mut b[0..vector.len b]);
-    row a[0..vector.len a] b[0..vector.len b]
+    let a      := mut (vec.empty_in memory ());
+    let b      := mut (vec.empty_in memory ());
+    vec.grow words (| _ -> u64 0) a;
+    vec.grow words (| _ -> u64 0) b;
+    fill 0 bits (mut a[0..vec.len a]) (mut b[0..vec.len b]);
+    row a[0..vec.len a] b[0..vec.len b]
   )
 
 let row :
@@ -19,10 +19,10 @@ let row :
     u64 / alloc, fail oom, fail bounds, state, diverge :=
   | a b -> (
     let memory := arena 2000000;
-    let c      := mut (vector.empty_in memory ());
-    vector.append a[0..slice.len a] c;
-    and_with 0 (mut c[0..vector.len c]) b;
-    ones 0 0 c[0..vector.len c]
+    let c      := mut (vec.empty_in memory ());
+    vec.append a[0..slice.len a] c;
+    and_with 0 (mut c[0..vec.len c]) b;
+    ones 0 0 c[0..vec.len c]
   )
 
 let fill :

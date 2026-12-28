@@ -5,7 +5,7 @@
 // An entry of a table has in its bits 0-3 the length of the code, 4-7 the number of
 // extra bits, 8-9 the kind and 16-31 a value. An entry of kind sub has the number of
 // bits of its second level and its place.
-let env.std.vector
+let env.std.vec
 
 // The bits of the first level of the two codes.
 let {pub} literal_bits : u32 := 10
@@ -114,7 +114,7 @@ let reversed : u32 -> u32 -> u32 -> u32 :=
 
 // Count the symbols of each length.
 let counted :
-  mut (vector u32) -> mut (vector u32) -> u32 -> u32 -> u32 ->
+  mut (vec u32) -> mut (vec u32) -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
   | lengths counts from n i when i < n -> (
     let size := lengths[from + i];
@@ -125,7 +125,7 @@ let counted :
 
 // The first code of each length, and whether there are more codes than bits tell.
 let firsts :
-  mut (vector u32) -> mut (vector u32) -> u32 -> u32 -> u32 ->
+  mut (vec u32) -> mut (vec u32) -> u32 -> u32 -> u32 ->
     bool / state, fail bounds, diverge :=
   | counts next size code left when size < 16 -> (
     let count := counts[size];
@@ -139,7 +139,7 @@ let firsts :
   )
   | _ _ _ _ _ -> true
 
-let zeroed : mut (vector u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+let zeroed : mut (vec u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
   | table i stop when i < stop -> (
     table[i] := 0;
     zeroed table (i + 1) stop
@@ -148,20 +148,20 @@ let zeroed : mut (vector u32) -> u32 -> u32 -> () / state, fail bounds, diverge 
 
 // The scratch of a table build.
 let {pub} scratch := (
-  counts : vector u32,
-  next   : vector u32,
-  codes  : vector u32,
+  counts : vec u32,
+  next   : vec u32,
+  codes  : vec u32,
 )
 
-let {pub} pushed : mut (vector u32) -> u32 -> () / alloc, state, fail oom, diverge :=
+let {pub} pushed : mut (vec u32) -> u32 -> () / alloc, state, fail oom, diverge :=
   | v n when 0 < n -> (
-    let _ := vector.push 0 v;
+    let _ := vec.push 0 v;
     pushed v (n - 1)
   )
   | _ _ -> ()
 
-let longer : mut (vector u32) -> u32 -> u32 -> () / state, diverge :=
-  | table i n when i < vector.len table -> (
+let longer : mut (vec u32) -> u32 -> u32 -> () / state, diverge :=
+  | table i n when i < vec.len table -> (
     match 0 with
       | _ when table[i] < n -> (
         table[i] := n;
@@ -173,7 +173,7 @@ let longer : mut (vector u32) -> u32 -> u32 -> () / state, diverge :=
 // Give each symbol its code, reversed, and note for each prefix of the first level
 // how many bits the longest code behind it has beyond that level.
 let assigned :
-  mut (vector u32) -> mut (scratch) -> mut (vector u32) -> u32 -> u32 -> u32 -> u32 ->
+  mut (vec u32) -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
   | lengths work table from n first i when i < n -> (
     let size := lengths[from + i];
@@ -197,7 +197,7 @@ let assigned :
 
 // Give every prefix with long codes its second level, behind the first one.
 let opened :
-  mut (vector u32) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  mut (vec u32) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
   | table first i end when i < first -> (
     let bits := table[i];
     match bits with
@@ -211,7 +211,7 @@ let opened :
 
 // Put an entry at every index of a level whose lowest bits are the code.
 let spread :
-  mut (vector u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+  mut (vec u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
   | table base i step stop entry when i < stop -> (
     table[base + i] := entry;
@@ -220,7 +220,7 @@ let spread :
   | _ _ _ _ _ _ -> ()
 
 let entered :
-  mut (vector u32) -> mut (scratch) -> mut (vector u32) -> u32 -> u32 -> u32 -> u32 ->
+  mut (vec u32) -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 ->
     u32 -> () / state, fail bounds, diverge :=
   | lengths work table from n first kind i when i < n -> (
     let size := lengths[from + i];
@@ -244,7 +244,7 @@ let entered :
 // Make the table of a code from the lengths of so many symbols, from an index of
 // lengths on. A length of 0 means that the symbol has no code.
 let {pub} built :
-  mut (vector u32) -> mut (scratch) -> mut (vector u32) -> u32 -> u32 -> u32 -> u32 ->
+  mut (vec u32) -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 ->
     bool / state, fail bounds, diverge :=
   | lengths work table from n first kind -> (
     let _ := zeroed work.counts 0 16;
@@ -253,7 +253,7 @@ let {pub} built :
     match firsts work.counts work.next 1 0 1 with
       | false -> false
       | true  -> (
-        let _ := zeroed table 0 (vector.len table);
+        let _ := zeroed table 0 (vec.len table);
         let _ := assigned lengths work table from n first 0;
         let _ := opened table (power first) 0 (power first);
         let _ := entered lengths work table from n first kind 0;
@@ -504,14 +504,14 @@ let raw :
 
 // What one stream needs besides its data and its result.
 let {pub} tables := (
-  lit     : vector u32,
-  dist    : vector u32,
-  lengths : vector u32,
+  lit     : vec u32,
+  dist    : vec u32,
+  lengths : vec u32,
   work    : scratch,
 )
 
-let fixed_lengths : mut (vector u32) -> u32 -> () / state, fail bounds, diverge :=
-  | lengths i when i < vector.len lengths -> (
+let fixed_lengths : mut (vec u32) -> u32 -> () / state, fail bounds, diverge :=
+  | lengths i when i < vec.len lengths -> (
     lengths[i] := match 0 with
       | _ when i < 144 -> 8
       | _ when i < 256 -> 9
@@ -546,7 +546,7 @@ let lengths_read :
         match s with
           | 16 -> (
             match 0 with
-              | _ when (i = 0) ∨ vector.len room.lengths < i -> bad damaged
+              | _ when (i = 0) ∨ vec.len room.lengths < i -> bad damaged
               | _ ->
                 repeated data room now after left i total (
                   room.lengths[i - 1]
@@ -554,7 +554,7 @@ let lengths_read :
           )
           | 17 -> repeated data room now after left i total 0 (value + 3)
           | 18 -> repeated data room now after left i total 0 (value + 11)
-          | _ when i < vector.len room.lengths -> (
+          | _ when i < vec.len room.lengths -> (
             room.lengths[i] := s;
             lengths_read data room now after left (i + 1) total
           )
@@ -568,7 +568,7 @@ let repeated :
     state / state, fail bounds, diverge :=
   | data room pos buf cnt i total value n when 0 < n -> (
     match 0 with
-      | _ when i < total ∧ i < vector.len room.lengths -> (
+      | _ when i < total ∧ i < vec.len room.lengths -> (
         room.lengths[i] := value;
         repeated data room pos buf cnt (i + 1) total value (n - 1)
       )
@@ -603,7 +603,7 @@ let dynamic :
     match 0 with
       | _ when had < 14 ∨ 286 < literals ∨ 30 < distances -> bad damaged
       | _ -> (
-        let _ := zeroed room.lengths 0 (vector.len room.lengths);
+        let _ := zeroed room.lengths 0 (vec.len room.lengths);
         match precode data room now (more >> 14) (had - 14) 0 count with
           | bad why -> bad why
           | reached (p1, b1, c1, _) ->
@@ -623,7 +623,7 @@ let coded :
       | reached (p1, b1, c1, _) -> match codes_built room literals distances with
         | false -> bad damaged
         | true  ->
-          symbols data (vector.view room.lit) (vector.view room.dist) out p1 b1 c1 op
+          symbols data (vec.view room.lit) (vec.view room.dist) out p1 b1 c1 op
   )
 
 // Make the codes of literals and of distances from the lengths that stand behind each
@@ -645,7 +645,7 @@ let fixed :
       | true -> match built room.lengths room.work room.dist 288 32 distance_bits 1 with
         | false -> bad damaged
         | true  ->
-          symbols data (vector.view room.lit) (vector.view room.dist) out pos buf cnt op
+          symbols data (vec.view room.lit) (vec.view room.dist) out pos buf cnt op
   )
 
 let blocks :
@@ -673,10 +673,10 @@ let blocks :
 // Unpack the stream that starts at an index into the whole of out. The answer is the
 // index behind the last packed byte.
 let {pub} stream :
-  bytes -> u32 -> mut (tables) -> mut (vector u8) ->
+  bytes -> u32 -> mut (tables) -> mut (vec u8) ->
     result u32 fault / state, fail bounds, diverge :=
-  | data start room out -> match blocks data room (mut out[0..vector.len out]) start 0 0 0 with
+  | data start room out -> match blocks data room (mut out[0..vec.len out]) start 0 0 0 with
     | bad why -> err why
     | reached (pos, _, cnt, op) -> match 0 with
-      | _ when op = vector.len out -> ok (pos - (cnt >> 3))
+      | _ when op = vec.len out -> ok (pos - (cnt >> 3))
       | _                          -> err cut

@@ -4,7 +4,7 @@
 let env.std.hash
 let env.std.hash_map
 let env.std.hash_map.(hash_map)
-let env.std.vector
+let env.std.vec
 
 // The kinds of a node.
 let {pub} table : u32 := 0
@@ -54,8 +54,8 @@ let {pub} node := (
 )
 
 let {pub} document := (
-  nodes : vector node,
-  pool  : vector u8,
+  nodes : vec node,
+  pool  : vec u8,
   names : hash_map u64 u32,
 )
 
@@ -65,17 +65,17 @@ let {pub} flaw := (place : u32,)
 let {pub} wrong : u32 -> a / fail flaw :=
   | place -> fail (flaw (place := place,))
 
-let {pub} put : u8 -> mut (vector u8) -> () / alloc, state :=
+let {pub} put : u8 -> mut (vec u8) -> () / alloc, state :=
   | byte pool -> (
-    let _ := vector.push byte pool;
+    let _ := vec.push byte pool;
     ()
   )
 
 // A new node without a place in a table.
 let {pub} added : u32 -> u32 -> u64 -> mut (document) -> u32 / alloc, state :=
   | kind made value doc -> (
-    let index := vector.len doc.nodes;
-    let _     := vector.push (
+    let index := vec.len doc.nodes;
+    let _     := vec.push (
       node (
         kind  := kind,
         made  := made,
@@ -111,7 +111,7 @@ let {pub} linked : u32 -> u32 -> mut (document) -> () / state, fail bounds :=
 let mixed : u32 -> u64 -> u64 :=
   | parent h -> (h ^ u64 parent) * 0x9e3779b97f4a7c15
 
-let folded : ref (vector u8) -> u32 -> u32 -> u64 -> u64 / fail bounds, diverge :=
+let folded : ref (vec u8) -> u32 -> u32 -> u64 -> u64 / fail bounds, diverge :=
   | pool i stop h when i < stop ->
     folded pool (i + 1) stop ((h ^ u64 pool[i]) * 0x100000001b3)
   | _ _ _ h -> h
@@ -120,8 +120,8 @@ let hashed : u32 -> u32 -> u32 -> ref (document) -> u64 / fail bounds, diverge :
   | parent start length doc ->
     mixed parent (folded doc.pool start (start + length) 0xcbf29ce484222325)
 
-let same_bytes : ref (vector u8) -> u32 -> u32 -> u32 -> bool / fail bounds, diverge :=
-  | pool a b n when 0 < n ∧ a < vector.len pool ∧ b < vector.len pool -> (
+let same_bytes : ref (vec u8) -> u32 -> u32 -> u32 -> bool / fail bounds, diverge :=
+  | pool a b n when 0 < n ∧ a < vec.len pool ∧ b < vec.len pool -> (
     match 0 with
       | _ when pool[a] = pool[b] -> same_bytes pool (a + 1) (b + 1) (n - 1)
       | _                        -> false
@@ -143,7 +143,7 @@ let head : u64 -> ref (hash_map u64 u32) -> u32 / diverge :=
   )
 
 let among : u32 -> u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, diverge :=
-  | child parent start length doc when child < vector.len doc.nodes -> (
+  | child parent start length doc when child < vec.len doc.nodes -> (
     let size := doc.nodes[child].size;
     let key  := doc.nodes[child].key;
     let up   := doc.nodes[child].up;
@@ -174,7 +174,7 @@ let {pub} found : u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, dive
   )
 
 let beside : u32 -> u32 -> u32 -> ref (document) -> u32 / fail bounds, diverge :=
-  | child start length doc when child < vector.len doc.nodes -> (
+  | child start length doc when child < vec.len doc.nodes -> (
     let size := doc.nodes[child].size;
     let key  := doc.nodes[child].key;
     let next := doc.nodes[child].next;
@@ -203,7 +203,7 @@ let indexed :
 // Put the entry and all that are behind it into the index.
 let all_indexed :
   u32 -> mut (document) -> () / alloc, fail oom, state, fail bounds, diverge :=
-  | child doc when child < vector.len doc.nodes -> (
+  | child doc when child < vec.len doc.nodes -> (
     let next := doc.nodes[child].next;
     indexed child doc;
     all_indexed next doc

@@ -149,22 +149,22 @@ let round : u64 -> u32 -> u32 -> u32 -> u64 -> u32 -> bytes -> u64 / fail bounds
   | _ _ _ _ seed _ _ -> seed
 
 // The bytes (j * 131 + 17) mod 256 in tiles of 4096, cut at len.
-let make_tile : u32 -> mut (vector u8) -> bool / alloc, state, diverge :=
+let make_tile : u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
   | j out when j < 4096 -> (
-    match vector.push (u8 ((j * 131 + 17) & 255)) out with
+    match vec.push (u8 ((j * 131 + 17) & 255)) out with
       | err _ -> false
       | ok _  -> make_tile (j + 1) out
   )
   | _ _ -> true
 
 let repeat :
-  bytes -> u32 -> mut (vector u8) -> bool / alloc, state, fail bounds, diverge :=
-  | tile len out when vector.len out < len -> (
-    let left := len - vector.len out;
+  bytes -> u32 -> mut (vec u8) -> bool / alloc, state, fail bounds, diverge :=
+  | tile len out when vec.len out < len -> (
+    let left := len - vec.len out;
     let n    := match left with
       | l when l < 4096 -> l
       | _               -> 4096;
-    match vector.append tile[0..n] out with
+    match vec.append tile[0..n] out with
       | err _ -> false
       | ok _  -> repeat tile len out
   )
@@ -173,10 +173,10 @@ let repeat :
 let zeros16 : u64 -> string :=
   | n -> fmt.based hexadecimal n |> fmt.zeros 16
 
-let line : u64 -> u32 -> u64 -> mut (vector u8) -> bool / alloc, state :=
+let line : u64 -> u32 -> u64 -> mut (vec u8) -> bool / alloc, state :=
   | seed n h out -> (
     let text := "s=${zeros16 seed} n=${n} h=${zeros16 h}\n";
-    match vector.append (str.bytes (string.view text)) out with
+    match vec.append (str.bytes (string.view text)) out with
       | ok _  -> true
       | err _ -> false
   )
@@ -190,7 +190,7 @@ let taken : u64 -> sums -> sums :=
   | h s -> sums (xor := s.xor ^ h, sum := s.sum + h)
 
 let prefixes :
-  bytes -> u64 -> u32 -> sums -> mut (vector u8) ->
+  bytes -> u64 -> u32 -> sums -> mut (vec u8) ->
     option sums / alloc, state, fail bounds, diverge :=
   | data seed n s out when n ≤ 4096 -> (
     let h := rapidhash data[0..n] seed;
@@ -205,7 +205,7 @@ let prefixes :
   | _ _ _ s _ -> some s
 
 let extra :
-  bytes -> u64 -> u32 -> sums -> mut (vector u8) ->
+  bytes -> u64 -> u32 -> sums -> mut (vec u8) ->
     option sums / alloc, state, fail bounds, diverge :=
   | data seed n s out -> (
     let h := rapidhash data[0..n] seed;
@@ -215,7 +215,7 @@ let extra :
   )
 
 let seeded :
-  bytes -> u64 -> sums -> mut (vector u8) ->
+  bytes -> u64 -> sums -> mut (vec u8) ->
     option sums / alloc, state, fail bounds, diverge :=
   | data seed s out -> match prefixes data seed 0 s out with
     | none   -> none
@@ -223,10 +223,10 @@ let seeded :
       | none   -> none
       | some b -> extra data seed 1048576 b out
 
-let report : sums -> mut (vector u8) -> exit / alloc, io, state :=
+let report : sums -> mut (vec u8) -> exit / alloc, io, state :=
   | s out -> (
     let text := "xor=${zeros16 s.xor} sum=${zeros16 s.sum}\n";
-    match vector.append (str.bytes (string.view text)) out with
+    match vec.append (str.bytes (string.view text)) out with
       | err _ -> failure 1
       | ok _  -> emit out
   )
@@ -237,15 +237,15 @@ let memory := arena 4294967295
 
 let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
   | () -> (
-    let tile := mut (vector.empty_in memory ());
-    let buf  := mut (vector.empty_in memory ());
-    let out  := mut (vector.empty_in memory ());
+    let tile := mut (vec.empty_in memory ());
+    let buf  := mut (vec.empty_in memory ());
+    let out  := mut (vec.empty_in memory ());
     match make_tile 0 tile with
       | false -> failure 1
-      | true  -> match repeat (vector.view tile) 1048576 buf with
+      | true  -> match repeat (vec.view tile) 1048576 buf with
         | false -> failure 1
         | true  -> (
-          let data := vector.view buf;
+          let data := vec.view buf;
           match seeded data 0 (sums (xor := 0, sum := 0)) out with
             | none   -> failure 1
             | some a -> match seeded data 1 a out with
@@ -266,24 +266,24 @@ let chain : bytes -> u32 -> u64 -> u64 -> u64 / fail bounds, diverge :=
 
 let run_bench : u32 -> u64 -> exit / alloc, io, state, fail bounds, diverge :=
   | len iters -> (
-    let tile := mut (vector.empty_in memory ());
-    let buf  := mut (vector.empty_in memory ());
-    let out  := mut (vector.empty_in memory ());
+    let tile := mut (vec.empty_in memory ());
+    let buf  := mut (vec.empty_in memory ());
+    let out  := mut (vec.empty_in memory ());
     match make_tile 0 tile with
       | false -> failure 1
-      | true  -> match repeat (vector.view tile) (len + 256) buf with
+      | true  -> match repeat (vec.view tile) (len + 256) buf with
         | false -> failure 1
         | true  -> (
-          let h    := chain (vector.view buf) len iters 0x123456789abcdef0;
+          let h    := chain (vec.view buf) len iters 0x123456789abcdef0;
           let text := "${zeros16 h}\n";
-          match vector.append (str.bytes (string.view text)) out with
+          match vec.append (str.bytes (string.view text)) out with
             | err _ -> failure 1
             | ok _  -> emit out
         )
   )
 
-let emit : mut (vector u8) -> exit / io, state :=
-  | out -> match write_output (vector.view out) with
+let emit : mut (vec u8) -> exit / io, state :=
+  | out -> match write_output (vec.view out) with
     | ok _  -> success
     | err _ -> (
       let _ := print_error "write error\n";

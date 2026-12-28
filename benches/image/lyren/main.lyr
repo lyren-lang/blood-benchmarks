@@ -7,7 +7,7 @@ let env.std.fs
 let env.std.host.(argument, exit, failure, print, print_error, success)
 let env.std.num
 let env.std.parse
-let env.std.vector
+let env.std.vec
 let env.inflate
 let env.inflate.(scratch, tables)
 let env.png
@@ -19,8 +19,8 @@ let offset : u64 := 14695981039346656037
 
 let prime : u64 := 1099511628211
 
-let hashed : ref (vector u8) -> u32 -> u64 -> u64 / fail bounds, diverge :=
-  | pixels i h when i < vector.len pixels ->
+let hashed : ref (vec u8) -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | pixels i h when i < vec.len pixels ->
     hashed pixels (i + 1) ((h ^ u64 pixels[i]) * prime)
   | _ _ h -> h
 
@@ -44,21 +44,21 @@ let started :
     exit / alloc, fs.read, fs.write, io, state, fail bounds, fail oom, diverge :=
   | mode iters dump path -> match string.view mode with
     | "dec" -> (
-      let data := mut (vector.empty_in memory ());
+      let data := mut (vec.empty_in memory ());
       match fs.read_into path data with
         | err _ -> stop 2 "cannot read the file"
-        | ok _  -> decoded (vector.view data) iters dump
+        | ok _  -> decoded (vec.view data) iters dump
     )
     | _     -> stop 1 "this port has the mode dec only"
 
 let tables_of : u32 -> tables / alloc, state, fail oom, diverge :=
   | _ -> (
-    let lit     := mut (vector.empty_in memory ());
-    let dist    := mut (vector.empty_in memory ());
-    let lengths := mut (vector.empty_in memory ());
-    let counts  := mut (vector.empty_in memory ());
-    let next    := mut (vector.empty_in memory ());
-    let codes   := mut (vector.empty_in memory ());
+    let lit     := mut (vec.empty_in memory ());
+    let dist    := mut (vec.empty_in memory ());
+    let lengths := mut (vec.empty_in memory ());
+    let counts  := mut (vec.empty_in memory ());
+    let next    := mut (vec.empty_in memory ());
+    let codes   := mut (vec.empty_in memory ());
     let _       := inflate.pushed lit     2048;
     let _       := inflate.pushed dist    512;
     let _       := inflate.pushed lengths 320;
@@ -75,17 +75,17 @@ let decoded :
   | data iters dump -> (
     let work := mut (
       buffers (
-        packed := vector.empty_in memory (),
-        raw    := vector.empty_in memory (),
+        packed := vec.empty_in memory (),
+        raw    := vec.empty_in memory (),
         room   := tables_of 0
       )
     );
-    let out := mut (vector.empty_in memory ());
+    let out := mut (vec.empty_in memory ());
     passes data work out iters 0 (size (width := 0, height := 0)) 0 dump
   )
 
 let passes :
-  bytes -> mut (buffers) -> mut (vector u8) -> u32 -> u32 -> size -> u64 ->
+  bytes -> mut (buffers) -> mut (vec u8) -> u32 -> u32 -> size -> u64 ->
     ref string -> exit / alloc, fs.write, io, state, fail bounds, fail oom, diverge :=
   | data work out iters it found sum dump when it < iters -> (
     match png.decode data work out with
@@ -95,7 +95,7 @@ let passes :
           let digest := hashed out 0 offset;
           match string.view dump with
             | "-" -> passes data work out iters 1 here digest dump
-            | _   -> match fs.write dump (vector.view out) with
+            | _   -> match fs.write dump (vec.view out) with
               | err _ -> stop 5 "cannot write the dump"
               | ok () -> passes data work out iters 1 here digest dump
         )
@@ -107,7 +107,7 @@ let passes :
         |> fmt.based num.hexadecimal
         |> fmt.zeros 16;
     let line :=
-      "ok w=${found.width} h=${found.height} bytes=${vector.len out} fnv=${digest}\n";
+      "ok w=${found.width} h=${found.height} bytes=${vec.len out} fnv=${digest}\n";
     match print line with
       | ok () -> success
       | err _ -> failure 1

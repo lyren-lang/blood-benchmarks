@@ -2,7 +2,7 @@
 // with their CRC-32, the zlib stream with its Adler-32 and the five row filters.
 let env.std.checksum.adler32
 let env.std.checksum.crc32
-let env.std.vector
+let env.std.vec
 let env.inflate
 let env.inflate.(tables)
 
@@ -19,8 +19,8 @@ let {pub} size := (
 
 // What a decoder keeps from one picture to the next.
 let {pub} buffers := (
-  packed : vector u8,
-  raw    : vector u8,
+  packed : vec u8,
+  raw    : vec u8,
   room   : tables,
 )
 
@@ -52,7 +52,7 @@ let {pub} signed : bytes -> bool / fail bounds :=
 // The chunks from an index on: keeps the size and gathers the packed data. A chunk
 // whose sum differs is damage.
 let chunks :
-  bytes -> u32 -> size -> mut (vector u8) ->
+  bytes -> u32 -> size -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
   | data at found packed when at < 4294967280 ∧ at + 12 ≤ slice.len data -> (
     let length := big data at;
@@ -75,7 +75,7 @@ let chunks :
   | _ _ _ _ -> err damaged
 
 let chunk :
-  bytes -> u32 -> u32 -> u32 -> size -> mut (vector u8) ->
+  bytes -> u32 -> u32 -> u32 -> size -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
   | data body past kind found packed when kind = kind_end    -> ok found
   | data body past kind found packed when kind = kind_header -> (
@@ -95,7 +95,7 @@ let chunk :
   )
   | data body past kind found packed
     when (kind = kind_data) ∧ body ≤ past ∧ past ≤ slice.len data -> (
-      match vector.append data[body..past] packed with
+      match vec.append data[body..past] packed with
         | err _ -> err damaged
         | ok _  -> chunks data (past + 4) found packed
     )
@@ -104,12 +104,12 @@ let chunk :
   | _ _ _ _ _ _ -> err damaged
 
 // The buffer gets this many bytes, and keeps them for the next picture.
-let {pub} sized : mut (vector u8) -> u32 -> () / alloc, state, fail oom, diverge :=
-  | v n when vector.len v < n -> (
-    let _ := vector.push 0 v;
+let {pub} sized : mut (vec u8) -> u32 -> () / alloc, state, fail oom, diverge :=
+  | v n when vec.len v < n -> (
+    let _ := vec.push 0 v;
     sized v n
   )
-  | v n -> vector.truncate n v
+  | v n -> vec.truncate n v
 
 // Each filter adds to a byte what it guesses from the bytes before it: left in the
 // same row, up in the row above and both. The four channels of a pixel lie in one word
@@ -292,7 +292,7 @@ let half_row :
 
 // The rows from the second one on. A row of the packed data has its filter in front.
 let rows :
-  slice u8 -> mut (vector u8) -> u32 -> u32 -> u32 ->
+  slice u8 -> mut (vec u8) -> u32 -> u32 -> u32 ->
     bool / state, fail bounds, diverge :=
   | raw out y height stride when y < height -> (
     let from   := y * (stride + 1);
@@ -321,14 +321,14 @@ let zlib_header : bytes -> bool / fail bounds :=
 // Inflate the packed bytes and check their sum.
 let unpacked : mut (buffers) -> u32 -> result () fault / state, fail bounds, diverge :=
   | work total -> (
-    let data := vector.view work.packed;
+    let data := vec.view work.packed;
     match zlib_header data with
       | false -> err damaged
       | true  -> match inflate.stream data 2 work.room work.raw with
         | err _   -> err damaged
         | ok past -> match 0 with
           | _ when past < 4294967290 ∧ past + 4 ≤ slice.len data -> (
-            let sum  := adler32.of (vector.view work.raw);
+            let sum  := adler32.of (vec.view work.raw);
             let said := big data past;
             match 0 with
               | _ when sum ^ said = 0 -> ok ()
@@ -339,12 +339,12 @@ let unpacked : mut (buffers) -> u32 -> result () fault / state, fail bounds, div
 
 // The pixels of a picture go into out, which gets 4 bytes for each.
 let {pub} decode :
-  bytes -> mut (buffers) -> mut (vector u8) ->
+  bytes -> mut (buffers) -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
   | data work out -> match signed data with
     | false -> err not_png
     | true  -> (
-      let _ := vector.truncate 0 work.packed;
+      let _ := vec.truncate 0 work.packed;
       match chunks data 8 (size (width := 0, height := 0)) work.packed with
         | err why  -> err why
         | ok found -> pixels found work out
@@ -352,7 +352,7 @@ let {pub} decode :
 
 // The product of a width and a height that stays below 2^30 bytes.
 let pixels :
-  size -> mut (buffers) -> mut (vector u8) ->
+  size -> mut (buffers) -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
   | found work out
     when 0 < found.width
@@ -370,7 +370,7 @@ let pixels :
             match filter with
               | _ when 5 ≤ filter -> err damaged
               | _ -> (
-                let raw := vector.view work.raw;
+                let raw := vec.view work.raw;
                 first_row raw[1..1 + stride] out[0..stride] filter;
                 match rows raw out 1 found.height stride with
                   | false -> err damaged

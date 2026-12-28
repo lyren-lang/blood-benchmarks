@@ -3,7 +3,7 @@
 let env.core.arith.(bits, div, mod)
 let env.std.num.f64
 let env.std.text
-let env.std.vector
+let env.std.vec
 let env.dom
 let env.dom.(flaw, put, wrong)
 let env.strings.(peek)
@@ -230,7 +230,7 @@ let based : bytes -> u32 -> u32 -> u32 -> scalar / fail flaw, diverge :=
   | _ a _ _ -> wrong a
 
 // Put the bytes of a numeral without its low lines behind the others.
-let plain : bytes -> u32 -> u32 -> mut (vector u8) -> () / alloc, state, diverge :=
+let plain : bytes -> u32 -> u32 -> mut (vec u8) -> () / alloc, state, diverge :=
   | data a b out when a < b ∧ a < slice.len data -> (
     let c := data[a];
     match c with
@@ -254,9 +254,9 @@ let floating :
   bytes -> u32 -> u32 -> scalar / alloc, state, fail flaw, fail oom, diverge :=
   | data a b -> (
     let desk := arena 4294967295;
-    let out  := mut (vector.empty_in desk ());
+    let out  := mut (vec.empty_in desk ());
     plain data a b out;
-    match str.from_utf8 (vector.view out) with
+    match str.from_utf8 (vec.view out) with
       | err _ -> wrong a
       | ok numeral -> (
         match f64.parse numeral with
