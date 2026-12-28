@@ -1,17 +1,17 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1018-aws",
+  "release": "7.0.0-1020-azure",
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "3b62cebfbe70e0d75c01005aa99bb0da598e81ea0a850a68964b694424d976cc",
+    "lyren": "261467ca8e472539e6fc0c6311c530cab712c37716a85e40a94793c1a8cd8832",
     "lyren_sha256": {
-      "lyr": "a8af295bbe6f72039673789505cbc168f038e606ed7c20ce2bb1cbe5d82e3c24",
-      "next_coda": "71aee0b4283ff2323da249005a70befdb751f8eb0ff15020e9c1dd74cda35c1c",
-      "x64_linux": "384009a1e6ac8c9e2324f68ca6c40b55d2d532f7fa3b028d54c8c78a11f414c9"
+      "lyr": "8b9163b4198fe8f908423220c0d09a55cf80fd70772d154ae7631c105e4fcd66",
+      "next_coda": "a021950ae12428c8726e85bd92ed3178bfbc5a533776ef5eeb651da8ea8c8d19",
+      "x64_linux": "4301b072c13ca3ae80f3c8eecd45139667eba781a1365879ffa835848445c795"
     },
-    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)"
   },
   "mode": "bench",
@@ -76,9 +76,9 @@
       ]
     },
     "lyren": {
-      "bytes": 22742,
-      "stripped_bytes": 22742,
-      "sha256": "11306631373d488af884f27a858ba302d4cd0f9ba69b58038abe0ff22614657e",
+      "bytes": 22065,
+      "stripped_bytes": 22065,
+      "sha256": "e4244dfa27edc9e9df01f8ab21efec8a903abe38f8e46f1217f96bd95c3f0308",
       "flags": [
         "build",
         "--dialect",
@@ -86,7 +86,7 @@
       ]
     }
   },
-  "started": "2026-12-28T02:12:29.484944+00:00",
+  "started": "2026-12-28T02:19:40.940512+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -94,23 +94,23 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 808.311209,
-      "mad_ms": 0.029375500000014654,
-      "minimum_ms": 808.271204,
-      "maximum_ms": 809.320283
+      "median_ms": 1116.045639,
+      "mad_ms": 0.28417799999988347,
+      "minimum_ms": 1115.761461,
+      "maximum_ms": 1116.562942
     },
     "blood-0.0.25": {
-      "median_ms": 793.798096,
-      "mad_ms": 0.20991299999997182,
-      "minimum_ms": 793.461452,
-      "maximum_ms": 794.208911
+      "median_ms": 1115.977511,
+      "mad_ms": 0.2500039999999899,
+      "minimum_ms": 1115.655061,
+      "maximum_ms": 1116.227515
     },
     "lyren": {
-      "median_ms": 3042.906294,
-      "mad_ms": 0.7875899999999092,
-      "minimum_ms": 3041.65619,
-      "maximum_ms": 3047.56602
+      "median_ms": 4246.567218,
+      "mad_ms": 0.5532259999999951,
+      "minimum_ms": 4244.755877,
+      "maximum_ms": 4247.120444
     }
   },
-  "runs": 4
+  "runs": 3
 }
