@@ -78,7 +78,7 @@
     "rust": {
       "bytes": 531280,
       "stripped_bytes": 407352,
-      "sha256": "2bca55fffe56e063a9023b20247af1198c29be333cc7ee5be40046c1a5e72a83",
+      "sha256": "82ad34d9155a544607c4a40e7f72e4f3ca986999a389a869be7bdb324f2b5b28",
       "flags": [
         "--edition=2021",
         "-C",
@@ -90,7 +90,7 @@
       ]
     }
   },
-  "started": "2026-12-28T05:11:45.970621+00:00",
+  "started": "2026-12-28T05:29:13.242791+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -98,19 +98,19 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 1047.696,
-      "mad_ms": 57.94770799999992,
-      "minimum_ms": 970.35825,
-      "maximum_ms": 1201.203084,
+      "median_ms": 765.6433545,
+      "mad_ms": 5.250750000000039,
+      "minimum_ms": 737.924083,
+      "maximum_ms": 805.400791,
       "peak_rss_bytes": 118865920
     },
     "rust": {
-      "median_ms": 578.894917,
-      "mad_ms": 59.23187400000006,
-      "minimum_ms": 509.8,
-      "maximum_ms": 762.453792,
-      "peak_rss_bytes": 52019200
+      "median_ms": 407.116,
+      "mad_ms": 7.795436999999993,
+      "minimum_ms": 377.343125,
+      "maximum_ms": 434.596,
+      "peak_rss_bytes": 51871744
     }
   },
-  "runs": 9
+  "runs": 10
 }

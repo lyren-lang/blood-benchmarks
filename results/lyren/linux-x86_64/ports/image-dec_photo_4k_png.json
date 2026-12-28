@@ -11,7 +11,7 @@
       "next_coda": "81c39e7e7744fc81adcd16b4c147f4ee393e869d3f5b9f236a39d119017b3734",
       "x64_linux": "e14840a0c80c9dbf84c224229c16b0ab85f51b8b5e36e87a9f8ddd3e78965d64"
     },
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
     "go": "go1.27.5"
@@ -111,7 +111,7 @@
       ]
     }
   },
-  "started": "2026-12-28T05:08:29.952519+00:00",
+  "started": "2026-12-28T05:27:10.536926+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -119,23 +119,23 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 1156.9196204999998,
-      "mad_ms": 8.562196499999914,
-      "minimum_ms": 1127.746474,
-      "maximum_ms": 1175.101425
+      "median_ms": 2001.826618,
+      "mad_ms": 7.214005000000043,
+      "minimum_ms": 1973.36708,
+      "maximum_ms": 2009.040623
     },
     "c": {
-      "median_ms": 642.9904585,
-      "mad_ms": 2.4383940000000734,
-      "minimum_ms": 640.319538,
-      "maximum_ms": 675.898835
+      "median_ms": 1012.197862,
+      "mad_ms": 0.3307029999999713,
+      "minimum_ms": 1010.2099,
+      "maximum_ms": 1013.444674
     },
     "blood-0.0.25": {
-      "median_ms": 182.31530049999998,
-      "mad_ms": 2.1136179999999882,
-      "minimum_ms": 178.305917,
-      "maximum_ms": 235.90914
+      "median_ms": 266.501195,
+      "mad_ms": 0.7323880000000145,
+      "minimum_ms": 265.768807,
+      "maximum_ms": 269.063566
     }
   },
-  "runs": 8
+  "runs": 5
 }
