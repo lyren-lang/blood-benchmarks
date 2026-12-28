@@ -1,0 +1,490 @@
+let env.std.cmp.(equal, greater, less, ordering)
+let env.std.fs
+let env.std.host.(
+  argument, exit, failure, io_error, now, print, print_error, reason, success
+)
+let env.std.num.u64
+let env.std.parse
+let env.std.vector
+
+let fnv_offset : u64 := 14695981039346656037
+
+let fnv_prime : u64 := 1099511628211
+
+let mix_row : u64 := 0x9e3779b97f4a7c15
+
+let mix_sum_row : u64 := 0x517cc1b727220a95
+
+let mode := (
+  | by_boundary
+  | by_bytes
+  | by_sum
+)
+
+let limits := (
+  field_bytes    : u64,
+  fields_per_row : u64,
+)
+
+let totals := (
+  rows   : u64,
+  fields : u64,
+  unesc  : u64,
+  hash   : u64,
+)
+
+// An offset is where the reference takes the line of its message.
+let fault := (
+  | too_many  u32
+  | too_large u32
+  | unclosed  u32
+  | trailing  u32
+  | broken    string
+  | no_memory
+)
+
+// Where a field ends, and whether its row ends there too.
+let step := (
+  | next   u32
+  | last   u32
+  | faulty fault
+)
+
+// An arena only budgets: a program touches what it uses, and a local arena ends with
+// the function that made it.
+let memory := arena 4294967295
+
+let fold_boundary : u64 -> bytes -> u64 / fail bounds :=
+  | h f -> (
+    let n     := slice.len f;
+    let sized := (h ^ u64 n) * fnv_prime;
+    match n with
+      | 0 -> sized
+      | _ -> (
+        let first := (sized ^ u64 f[0]) * fnv_prime;
+        (first ^ u64 f[n - 1]) * fnv_prime
+      )
+  )
+
+let fold_bytes : u64 -> bytes -> u32 -> u64 / fail bounds, diverge :=
+  | h f i when i < slice.len f -> fold_bytes ((h ^ u64 f[i]) * fnv_prime) f (i + 1)
+  | h _ _ -> (h ^ 0xff) * fnv_prime
+
+let sum_bytes : u64 -> bytes -> u32 -> u64 / fail bounds, diverge :=
+  | s f i when i < slice.len f -> sum_bytes (s + u64 f[i]) f (i + 1)
+  | s f _ -> s + u64 (slice.len f) * mix_row
+
+let fold_field : mode -> u64 -> bytes -> u64 / fail bounds, diverge :=
+  | by_boundary h f -> fold_boundary h f
+  | by_bytes    h f -> fold_bytes h f 0
+  | by_sum      h f -> h + sum_bytes 0 f 0
+
+let fold_row_end : mode -> u64 -> u64 -> u64 :=
+  | by_boundary h nf -> (h ^ nf ^ mix_row) * fnv_prime
+  | by_bytes    h _  -> (h ^ 0xfe) * fnv_prime
+  | by_sum      h nf -> h + nf * mix_sum_row
+
+let init_hash : mode -> u64 :=
+  | by_sum -> 0
+  | _      -> fnv_offset
+
+// The byte at i, or 256 behind the last one.
+let peek : bytes -> u32 -> u32 :=
+  | f i when i < slice.len f -> u32 f[i]
+  | _ _ -> 256
+
+// The words of Utf8Error in Rust for the sequence that starts at k.
+let utf8_words : bytes -> u32 -> string / alloc, fail oom :=
+  | f k -> (
+    let lead := peek f k;
+    let width : u32 := match 0 with
+      | _ when 194 ≤ lead ∧ lead ≤ 223 -> 2
+      | _ when 224 ≤ lead ∧ lead ≤ 239 -> 3
+      | _ when 240 ≤ lead ∧ lead ≤ 244 -> 4
+      | _                              -> 1;
+    let low : u32 := match lead with
+      | 224 -> 160
+      | 240 -> 144
+      | _   -> 128;
+    let high : u32 := match lead with
+      | 237 -> 159
+      | 244 -> 143
+      | _   -> 191;
+    let second := peek f (k + 1);
+    let third  := peek f (k + 2);
+    let fourth := peek f (k + 3);
+    match width with
+      | 1 -> invalid 1 k
+      | _ when second = 256                 -> incomplete k
+      | _ when second < low ∨ high < second -> invalid 1 k
+      | _ when third = 256               -> incomplete k
+      | _ when third < 128 ∨ 191 < third -> invalid 2 k
+      | _ when fourth = 256              -> incomplete k
+      | _                                -> invalid 3 k
+  )
+
+let invalid : u32 -> u32 -> string / alloc, fail oom :=
+  | n k -> "invalid utf-8 sequence of ${n} bytes from index ${k}"
+
+let incomplete : u32 -> string / alloc, fail oom :=
+  | k -> "incomplete utf-8 byte sequence from index ${k}"
+
+// The bytes between quotes. Gives the offset behind the closing quote as next.
+let quoted :
+  bytes -> limits -> u32 -> mut (vector u8) ->
+    step / alloc, state, fail bounds, diverge :=
+  | data max i field when i < slice.len data -> (
+    let b := data[i];
+    match b with
+      | 34 when i + 1 < slice.len data ∧ (data[i + 1] = 34) ->
+        quoted_push data max (i + 2) 34 field
+      | 34 -> next (i + 1)
+      | _  -> quoted_push data max (i + 1) b field
+  )
+  | _ _ i _ -> faulty (unclosed i)
+
+let quoted_push :
+  bytes -> limits -> u32 -> u8 -> mut (vector u8) ->
+    step / alloc, state, fail bounds, diverge :=
+  | data max i b field -> match vector.push b field with
+    | err _ -> faulty no_memory
+    | ok _  -> match 0 with
+      | _ when max.field_bytes < u64 (vector.len field) -> faulty (too_large i)
+      | _                                               -> quoted data max i field
+
+// The bytes up to a comma or a line end. Gives the offset of that byte as next.
+let bare :
+  bytes -> limits -> u32 -> mut (vector u8) ->
+    step / alloc, state, fail bounds, diverge :=
+  | data max i field when i < slice.len data -> (
+    let b := data[i];
+    match b with
+      | 44 -> next i
+      | 10 -> next i
+      | 13 -> next i
+      | _  -> match vector.push b field with
+        | err _ -> faulty no_memory
+        | ok _  -> match 0 with
+          | _ when max.field_bytes < u64 (vector.len field) -> faulty (too_large i)
+          | _ -> bare data max (i + 1) field
+  )
+  | _ _ i _ -> next i
+
+// The offset behind a line end that starts at i with the byte CR.
+let after_cr : bytes -> u32 -> u32 / fail bounds :=
+  | data i when i + 1 < slice.len data ∧ (data[i + 1] = 10) -> i + 2
+  | _ i -> i + 1
+
+// What the byte behind a field says about its row.
+let delimited : bytes -> u32 -> step / fail bounds :=
+  | data i when i < slice.len data -> (
+    match data[i] with
+      | 44 -> next (i + 1)
+      | 10 -> last (i + 1)
+      | 13 -> last (after_cr data i)
+      | _  -> faulty (trailing i)
+  )
+  | _ i -> last i
+
+// Checks the text of a field and gives its vector to the row.
+let kept :
+  vector u8 -> mut (vector (vector u8)) ->
+    option fault / alloc, state, fail bounds, fail oom :=
+  | field row -> match str.from_utf8 (vector.view field) with
+    | err at -> some (broken (utf8_words (vector.view field) at))
+    | ok _   -> match vector.push field row with
+      | err _ -> some no_memory
+      | ok _  -> none
+
+// Reads the fields of one row from i on. last gives the offset behind the row.
+let row_fields :
+  bytes -> limits -> u32 -> provider -> mut (vector (vector u8)) ->
+    step / alloc, state, fail bounds, fail oom, diverge :=
+  | _ max i _ row when max.fields_per_row ≤ u64 (vector.len row) -> faulty (too_many i)
+  | data max i desk row -> (
+    let field := mut (vector.empty_in desk ());
+    match 0 with
+      | _ when i < slice.len data ∧ (data[i] = 34) -> (
+        match quoted data max (i + 1) field with
+          | faulty why -> faulty why
+          | last at    -> last at
+          | next at    -> match kept field row with
+            | some why -> faulty why
+            | none     -> more data max desk row (delimited data at)
+      )
+      | _ -> match bare data max i field with
+        | faulty why -> faulty why
+        | last at    -> last at
+        | next at    -> (
+          match (vector.len row, vector.len field) with
+            | (0, 0) when at < slice.len data -> (
+              // An empty line is a row without fields.
+              match data[at] with
+                | 44 -> taken_field data max desk at field row
+                | _  -> delimited data at
+            )
+            | _                               -> taken_field data max desk at field row
+        )
+  )
+
+// Gives the field to the row and goes on behind the byte at at.
+let taken_field :
+  bytes -> limits -> provider -> u32 -> vector u8 -> mut (vector (vector u8)) ->
+    step / alloc, state, fail bounds, fail oom, diverge :=
+  | data max desk at field row -> match kept field row with
+    | some why -> faulty why
+    | none     -> more data max desk row (delimited data at)
+
+let more :
+  bytes -> limits -> provider -> mut (vector (vector u8)) -> step ->
+    step / alloc, state, fail bounds, fail oom, diverge :=
+  | data max desk row (next i) -> row_fields data max i desk row
+  | _ _ _ _ other              -> other
+
+let fold_fields :
+  mode -> ref (vector (vector u8)) -> u32 -> u64 -> u64 ->
+    (u64, u64) / fail bounds, diverge :=
+  | how row k unesc h when k < vector.len row -> (
+    let (bytes_seen, hashed) := fold_one how row[k] h;
+    fold_fields how row (k + 1) (unesc + bytes_seen) hashed
+  )
+  | _ _ _ unesc h -> (unesc, h)
+
+let fold_one : mode -> ref (vector u8) -> u64 -> (u64, u64) / fail bounds, diverge :=
+  | how field h -> (
+    let f := vector.view field;
+    (u64 (slice.len f), fold_field how h f)
+  )
+
+// The row and its fields live in an arena of their own, which ends with this call.
+let one_row :
+  bytes -> mode -> limits -> u32 -> totals ->
+    result (u32, totals) fault / alloc, state, fail bounds, fail oom, diverge :=
+  | data how max i t -> (
+    let desk := arena 4294967295;
+    let row  := mut (vector.empty_in desk ());
+    match row_fields data max i desk row with
+      | faulty why -> err why
+      | next at    -> ok (at, t)
+      | last at    -> (
+        let nf := u64 (vector.len row);
+        let (unesc, h) := fold_fields how row 0 t.unesc t.hash;
+        let sum := totals (
+          rows   := t.rows   + 1,
+          fields := t.fields + nf,
+          unesc  := unesc,
+          hash   := fold_row_end how h nf
+        );
+        ok (at, sum)
+      )
+  )
+
+let rows_from :
+  bytes -> mode -> limits -> u32 -> totals ->
+    result totals fault / alloc, state, fail bounds, fail oom, diverge :=
+  | data how max i t when i < slice.len data -> (
+    match one_row data how max i t with
+      | err why      -> err why
+      | ok (at, sum) -> rows_from data how max at sum
+  )
+  | _ _ _ _ t -> ok t
+
+let run_pass :
+  bytes -> mode -> limits ->
+    result totals fault / alloc, state, fail bounds, fail oom, diverge :=
+  | data how max ->
+    rows_from data how max 0 (
+      totals (rows := 0, fields := 0, unesc := 0, hash := init_hash how)
+    )
+
+let line_at : bytes -> u32 -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | data end i line when i < end -> (
+    let c := data[i];
+    match c with
+      | 10 -> line_at data end (i + 1) (line + 1)
+      | 13 when end ≤ i + 1 -> line_at data end (i + 1) (line + 1)
+      | 13 -> (
+        match data[i + 1] with
+          | 10 -> line_at data end (i + 1) line
+          | _  -> line_at data end (i + 1) (line + 1)
+      )
+      | _  -> line_at data end (i + 1) line
+  )
+  | _ _ _ line -> line
+
+let line_of : bytes -> u32 -> u64 / fail bounds, diverge :=
+  | data at when at < slice.len data -> line_at data at 0 1
+  | data _ -> line_at data (slice.len data) 0 1
+
+let told : bytes -> fault -> string / alloc, fail bounds, fail oom, diverge :=
+  | data (too_many  at) -> "too many fields at line ${line_of data at}"
+  | data (too_large at) -> "field too large at line ${line_of data at}"
+  | data (unclosed  at) -> "unclosed quote at line ${line_of data at}"
+  | data (trailing  at) -> "trailing after quote at line ${line_of data at}"
+  | _ (broken why)      -> "utf8: ${why}"
+  | _ no_memory         -> "out of memory"
+
+let die : u8 -> ref string -> exit / io :=
+  | status text -> (
+    let _ := print_error "${text}\n";
+    failure status
+  )
+
+let same : totals -> totals -> bool :=
+  | a b ->
+    match (
+      a.rows ^ b.rows
+    ) | (a.fields ^ b.fields) | (a.unesc ^ b.unesc) | (a.hash ^ b.hash) with
+      | 0 -> true
+      | _ -> false
+
+let job := (
+  how    : mode,
+  max    : limits,
+  warmup : u64,
+  passes : u64,
+)
+
+let warm :
+  bytes -> ref job -> u64 -> option totals -> mut (vector u64) ->
+    exit / alloc, clock, io, state, fail bounds, fail oom, diverge :=
+  | data work 0 seen times -> timed data work work.passes seen times
+  | data work n seen times -> match run_pass data work.how work.max with
+    | err why -> die 2 "err: ${told data why}"
+    | ok out  -> match seen with
+      | none -> warm data work (n - 1) (some out) times
+      | some r when same out r -> warm data work (n - 1) (some r)   times
+      | some _                 -> die 3 "internal mismatch during warmup"
+
+let timed :
+  bytes -> ref job -> u64 -> option totals -> mut (vector u64) ->
+    exit / alloc, clock, io, state, fail bounds, fail oom, diverge :=
+  | data _    0 seen times -> report data seen times
+  | data work n seen times -> (
+    let start := now ();
+    match run_pass data work.how work.max with
+      | err why -> die 2 "err: ${told data why}"
+      | ok out  -> (
+        let spent := now () - start;
+        match vector.push spent times with
+          | err _ -> die 2 "err: out of memory"
+          | ok _  -> match seen with
+            | none -> timed data work (n - 1) (some out) times
+            | some r when same out r -> timed data work (n - 1) (some r)   times
+            | some _                 -> die 3 "internal mismatch during pass"
+      )
+  )
+
+let listed :
+  ref (vector u64) -> u32 -> mut (vector u8) ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | times i out when i < vector.len times -> (
+    let comma := match i with
+      | 0 -> ""
+      | _ -> ",";
+    let text := "${comma}${times[i]}";
+    match vector.append (str.bytes (string.view text)) out with
+      | err _ -> false
+      | ok _  -> listed times (i + 1) out
+  )
+  | _ _ _ -> true
+
+let rising : ref u64 -> ref u64 -> ordering :=
+  | x y -> match 0 with
+    | _ when x < y -> less
+    | _ when y < x -> greater
+    | _            -> equal
+
+let spread : ref (vector u64) -> (u64, u64, u64) / fail bounds :=
+  | sorted -> match vector.len sorted with
+    | 0 -> (0, 0, 0)
+    | n -> (sorted[n >> 1], sorted[0], sorted[n - 1])
+
+let report :
+  bytes -> option totals -> mut (vector u64) ->
+    exit / alloc, io, state, fail bounds, fail oom, diverge :=
+  | data seen times -> (
+    let raw := mut (vector.empty_in memory ());
+    match listed times 0 raw with
+      | false -> die 2 "err: out of memory"
+      | true  -> (
+        vector.sort rising times;
+        let (med, low, high) := spread times;
+        let r := match seen with
+          | some out -> out
+          | none     -> totals (rows := 0, fields := 0, unesc := 0, hash := 0);
+        match str.from_utf8 (vector.view raw) with
+          | err _     -> failure 1
+          | ok passes -> (
+            let text :=
+              "RESULT bytes=${slice.len data} rows=${r.rows} fields=${r.fields} unesc=${r.unesc} hash=${r.hash} line=0 med_ns=${med} min_ns=${low} max_ns=${high} passes=${passes}\n";
+            match print text with
+              | ok _  -> success
+              | err _ -> failure 1
+          )
+      )
+  )
+
+// A decimal number with an optional plus, or fallback without the argument.
+let number : u32 -> u64 -> option u64 / io :=
+  | at fallback -> match argument at with
+    | none -> some fallback
+    | some text ->
+      match parse.natural 18446744073709551615 (unsigned (string.view text)) with
+        | ok n  -> some n
+        | err _ -> none
+
+let unsigned : str -> str :=
+  | text -> match str.get 0 text with
+    | some 43 -> (
+      match str.slice 1 (str.len text) text with
+        | ok digits -> digits
+        | err _     -> text
+    )
+    | _       -> text
+
+let mode_of : ref string -> option mode :=
+  | text -> match 0 with
+    | _ when string.view text = "parse" -> some by_boundary
+    | _ when string.view text = "fnv"   -> some by_bytes
+    | _ when string.view text = "sum"   -> some by_sum
+    | _                                 -> none
+
+let loaded :
+  ref string -> job ->
+    exit / alloc, clock, fs.read, io, state, fail bounds, fail oom, diverge :=
+  | path work -> (
+    let data := mut (vector.empty_in memory ());
+    match fs.read_into path data with
+      | err cause -> die 2 "io error: ${path}: ${reason cause}"
+      | ok _ -> (
+        let times := mut (vector.empty_in memory ());
+        warm (vector.view data) work work.warmup none times
+      )
+  )
+
+let run :
+  ref string -> ref string ->
+    exit / alloc, clock, fs.read, io, state, fail bounds, fail oom, diverge :=
+  | path name -> match mode_of name with
+    | none     -> die 2 "bad mode"
+    | some how -> match (number 2 0, number 3 0) with
+      | (some warmup, some passes) -> (
+        match (number 4 16777216, number 5 65536) with
+          | (some field_bytes, some fields_per_row) -> (
+            let max := limits (
+              field_bytes    := field_bytes,
+              fields_per_row := fields_per_row
+            );
+            loaded path (
+              job (how := how, max := max, warmup := warmup, passes := passes)
+            )
+          )
+          | _                                       -> failure 2
+      )
+      | _                          -> failure 2
+
+let main :=
+  | () -> match (argument 0, argument 1, argument 2, argument 3) with
+    | (some path, some name, some _, some _) -> run path name
+    | _ -> die 2 "usage: bench FILE MODE WARMUP PASSES [MAX_FIELD] [MAX_FIELDS]"
