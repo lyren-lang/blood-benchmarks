@@ -1,0 +1,24 @@
+let env.std.vector
+
+let {pub} run : u32 -> u64 / alloc, fail oom, state, diverge :=
+  | n -> (
+    let memory := arena 100000000;
+    let v      := mut (vector.empty_in memory ());
+    push_all 0 n v;
+    pop_all 0 0 n v
+  )
+
+let push_all : u32 -> u32 -> mut (vector u64) -> () / alloc, fail oom, state, diverge :=
+  | i n v when i < n -> (
+    vector.push (u64 i) v;
+    push_all (i + 1) n v
+  )
+  | _ _ _ -> ()
+
+let pop_all : u32 -> u64 -> u32 -> mut (vector u64) -> u64 / state, diverge :=
+  | i total n v when i < n -> (
+    match vector.pop v with
+      | some x -> pop_all (i + 1) (total + x) n v
+      | none   -> pop_all (i + 1) total n v
+  )
+  | _ total _ _ -> total
