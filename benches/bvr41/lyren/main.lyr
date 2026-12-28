@@ -2,6 +2,7 @@ let env.cli.(emit, size)
 let env.std.host.(argument, exit, failure, print_error)
 let env.std.text
 let env.vec_sum_i64
+let env.hashmap
 let env.heapsort
 let env.str_split_lines
 let env.bitset_and
@@ -23,6 +24,7 @@ let run :
   | name when text.equal name "str_split_lines" ->
     emit (str_split_lines.run (size 4194304))
   | name when text.equal name "heapsort" -> emit (heapsort.run (size 1048576))
+  | name when text.equal name "hashmap"  -> emit (hashmap.run  (size 262144))
   | _                                    -> usage ()
 
 let usage : () -> exit / io :=
