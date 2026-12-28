@@ -69,6 +69,12 @@
           inherit compiler current pinned;
           verify = command "verify";
           bench = command "bench";
+          # Only the fonts given here, so that the picture does not depend on the host.
+          render = pkgs.writeShellScriptBin "lyren-render" ''
+            exec ${pkgs.resvg}/bin/resvg --zoom 2 --skip-system-fonts \
+              --use-fonts-dir ${pkgs.inter}/share/fonts \
+              --use-fonts-dir ${pkgs.jetbrains-mono}/share/fonts "$@"
+          '';
           default = verify;
         }
       );
