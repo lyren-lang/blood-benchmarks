@@ -1,0 +1,156 @@
+// The DOM tier: each pass parses the whole file into a tree with the parser of the
+// standard library and walks all of it. The counters are those of the references.
+// Arguments are a mode, a file and the number of passes.
+let env.core.arith.(bits)
+let env.core.failure.(oom)
+let env.std.encoding.json
+let env.std.encoding.json.(flag, items, json, members, null, number, text, whole)
+let env.std.fmt
+let env.std.fs
+let env.std.host.(argument, exit, failure, print, print_error, success)
+let env.std.list.(cons, list, nil)
+let env.std.num
+let env.std.num.f64
+let env.std.parse
+
+let memory := arena 4294967295
+
+// objs, arrs, keys, strs, nums, trues, falses, nulls, key_bytes, str_bytes,
+// key_hash, str_hash and num_bits_sum, in the order of the line of output.
+let zeros : () -> array u64 13 :=
+  | () -> [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+let fnv : bytes -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | data i h when i < slice.len data ->
+    fnv data (i + 1) ((h ^ u64 data[i]) * 1099511628211)
+  | _ _ h -> h
+
+let hashed : bytes -> u64 / fail bounds, diverge :=
+  | data -> fnv data 0 14695981039346656037
+
+let walk : ref json -> mut (array u64 13) -> () / state, fail bounds, diverge :=
+  | null c -> (
+    c[7] := c[7] + 1;
+  )
+  | (flag true) c  -> (
+    c[5] := c[5] + 1;
+  )
+  | (flag false) c -> (
+    c[6] := c[6] + 1;
+  )
+  | (whole n) c    -> (
+    c[4] := c[4] + 1;
+    c[12] := c[12] + bits.u64 (f64.of_i64 n);
+  )
+  | (number x) c   -> (
+    c[4] := c[4] + 1;
+    c[12] := c[12] + bits.u64 x;
+  )
+  | (text s) c     -> (
+    let data := str.bytes (string.view s);
+    c[3] := c[3] + 1;
+    c[9] := c[9] + u64 (slice.len data);
+    c[11] := c[11] + hashed data;
+  )
+  | (items xs) c   -> (
+    c[1] := c[1] + 1;
+    each_item xs c
+  )
+  | (members xs) c -> (
+    c[0] := c[0] + 1;
+    each_member xs c
+  )
+
+let each_item :
+  ref (list json) -> mut (array u64 13) -> () / state, fail bounds, diverge :=
+  | nil _ -> ()
+  | (cons (x, later)) c -> (
+    walk x c;
+    each_item later c
+  )
+
+let each_member :
+  ref (list (string, json)) -> mut (array u64 13) -> () / state, fail bounds, diverge :=
+  | nil _ -> ()
+  | (cons ((name, x), later)) c -> (
+    let data := str.bytes (string.view name);
+    c[2] := c[2] + 1;
+    c[8] := c[8] + u64 (slice.len data);
+    c[10] := c[10] + hashed data;
+    walk x c;
+    each_member later c
+  )
+
+// The tree lives in an arena that ends with the pass, as each reference frees its
+// document. false stands for a file that is not JSON.
+let one_pass :
+  bytes -> mut (array u64 13) -> bool / alloc, state, fail bounds, fail oom, diverge :=
+  | data c -> match str.from_utf8 data with
+    | err _     -> false
+    | ok source -> with (alloc (arena 4294967295)) (
+      match with (attempt json.problem) (json.parse source) with
+        | err _   -> false
+        | ok tree -> (
+          walk tree c;
+          true
+        )
+    )
+
+let passes :
+  bytes -> u64 -> mut (array u64 13) ->
+    bool / alloc, state, fail bounds, fail oom, diverge :=
+  | _ 0 _    -> true
+  | data n c -> match one_pass data c with
+    | false -> false
+    | true  -> passes data (n - 1) c
+
+let hex : u64 -> string / alloc, fail oom :=
+  | x -> fmt.based num.hexadecimal x |> fmt.zeros 16
+
+let line : u64 -> ref (array u64 13) -> string / alloc, fail oom :=
+  | iters c -> (
+    let counts :=
+      "iters=${iters} objs=${c[0]} arrs=${c[1]} keys=${c[2]} strs=${c[3]} nums=${c[4]}";
+    let more := "trues=${c[5]} falses=${c[6]} nulls=${c[7]} key_bytes=${c[8]}";
+    let tail := "str_bytes=${c[9]} key_hash=${hex c[10]} str_hash=${hex c[11]}";
+    "${counts} ${more} ${tail} num_bits_sum=${hex c[12]}\n"
+  )
+
+let stop : u8 -> ref string -> exit / io :=
+  | status message -> (
+    let _ := print_error message;
+    failure status
+  )
+
+let main :=
+  | () -> match (argument 0, argument 1, argument 2) with
+    | (some mode, some path, some count) ->
+      start (string.view mode) path (string.view count)
+    | _                                  -> stop 2 "usage: json MODE FILE ITERS\n"
+
+let start :
+  str -> ref string -> str ->
+    exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
+  | "dom" path count -> (
+    match parse.natural 1000000 count with
+      | ok iters -> run path iters
+      | err _    -> stop 2 "error: invalid iters\n"
+  )
+  | _ _ _ -> stop 2 "error: unknown mode\n"
+
+let run :
+  ref string -> u64 ->
+    exit / alloc, io, fs.read, state, fail bounds, fail oom, diverge :=
+  | path iters -> (
+    let data := mut (vector.empty_in memory ());
+    match fs.read_into path data with
+      | err _ -> stop 1 "io error\n"
+      | ok _  -> (
+        let c := mut (zeros ());
+        match passes (vector.view data) iters c with
+          | false -> stop 1 "json error\n"
+          | true  -> match print (line iters c) with
+            | ok () -> success
+            | err _ -> failure 1
+      )
+  )
