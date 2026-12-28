@@ -1,21 +1,21 @@
-let env.std.vector
+let env.std.vec
 
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n -> (
     let memory := arena 33554432;
-    let inputs := mut (vector.empty_in memory ());
-    let keys   := mut (vector.empty_in memory ());
-    let values := mut (vector.empty_in memory ());
-    vector.grow n       (| _ -> u64 0) inputs;
-    vector.grow 1048576 (| _ -> u64 0) keys;
-    vector.grow 1048576 (| _ -> u64 0) values;
-    draw 0 3 (mut inputs[0..vector.len inputs]);
-    fill 0 inputs[0..vector.len inputs] (mut keys[0..vector.len keys]) (
-      mut values[0..vector.len values]
+    let inputs := mut (vec.empty_in memory ());
+    let keys   := mut (vec.empty_in memory ());
+    let values := mut (vec.empty_in memory ());
+    vec.grow n       (| _ -> u64 0) inputs;
+    vec.grow 1048576 (| _ -> u64 0) keys;
+    vec.grow 1048576 (| _ -> u64 0) values;
+    draw 0 3 (mut inputs[0..vec.len inputs]);
+    fill 0 inputs[0..vec.len inputs] (mut keys[0..vec.len keys]) (
+      mut values[0..vec.len values]
     );
-    probe 0 (2 * n) 14695981039346656037 inputs[0..vector.len inputs] (
-      keys[0..vector.len keys]
-    ) values[0..vector.len values]
+    probe 0 (2 * n) 14695981039346656037 inputs[0..vec.len inputs] (
+      keys[0..vec.len keys]
+    ) values[0..vec.len values]
   )
 
 let draw : u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=

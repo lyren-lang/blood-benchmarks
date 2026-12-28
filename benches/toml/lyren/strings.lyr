@@ -1,7 +1,7 @@
 // Blanks, comments and the four kinds of strings of TOML 1.0. The pool starts with the
 // text of the document, so a string without an escape is where it stands. Any other one
 // goes to the end of the pool.
-let env.std.vector
+let env.std.vec
 let env.dom.(flaw, put, wrong)
 
 // The byte at an index, or 256 behind the last one.
@@ -73,7 +73,7 @@ let hex_value : bytes -> u32 -> u32 -> u32 -> u32 / fail flaw, diverge :=
   | _ _ _ value -> value
 
 // The UTF-8 bytes of a character that is no surrogate.
-let encoded : u32 -> u32 -> mut (vector u8) -> () / alloc, state, fail flaw :=
+let encoded : u32 -> u32 -> mut (vec u8) -> () / alloc, state, fail flaw :=
   | c at_escape pool -> (
     match 0 with
       | _ when (55296 ≤ c ∧ c ≤ 57343) ∨ 1114111 < c -> wrong at_escape
@@ -97,7 +97,7 @@ let encoded : u32 -> u32 -> mut (vector u8) -> () / alloc, state, fail flaw :=
 
 // Behind the escape whose backslash stands at i.
 let escape :
-  bytes -> u32 -> mut (vector u8) -> u32 / alloc, state, fail flaw, diverge :=
+  bytes -> u32 -> mut (vec u8) -> u32 / alloc, state, fail flaw, diverge :=
   | data i pool -> (
     let c := peek data (i + 1);
     match 0 with
@@ -141,9 +141,9 @@ let escape :
   )
 
 // The bytes from a up to b stand in the string as they are.
-let copied : bytes -> u32 -> u32 -> mut (vector u8) -> () / alloc, state, diverge :=
+let copied : bytes -> u32 -> u32 -> mut (vec u8) -> () / alloc, state, diverge :=
   | data a b pool when a < b ∧ b ≤ slice.len data -> (
-    let _ := vector.append data[a..b] pool;
+    let _ := vec.append data[a..b] pool;
     ()
   )
   | _ _ _ _ -> ()
@@ -171,7 +171,7 @@ let {pub} span := (
 
 // A string in double quotes on one line, from behind its opening quote.
 let {pub} basic :
-  bytes -> u32 -> mut (vector u8) -> span / alloc, state, fail flaw, diverge :=
+  bytes -> u32 -> mut (vec u8) -> span / alloc, state, fail flaw, diverge :=
   | data from pool -> (
     let j := plain_end data from 34 92;
     let c := peek data j;
@@ -179,7 +179,7 @@ let {pub} basic :
       | _ when (c = 34) ∧ j < 4294967295 ∧ from ≤ j ->
         span (start := from, length := j - from, end := j + 1)
       | _ when c = 92 -> (
-        let start := vector.len pool;
+        let start := vec.len pool;
         copied data from j pool;
         let next := escape data j pool;
         escaped data start next pool
@@ -189,7 +189,7 @@ let {pub} basic :
 
 // The rest of a string that has an escape, whose bytes start at this index of the pool.
 let escaped :
-  bytes -> u32 -> u32 -> mut (vector u8) -> span / alloc, state, fail flaw, diverge :=
+  bytes -> u32 -> u32 -> mut (vec u8) -> span / alloc, state, fail flaw, diverge :=
   | data start run pool -> (
     let j := plain_end data run 34 92;
     let c := peek data j;
@@ -197,8 +197,8 @@ let escaped :
       | _ when (c = 34) ∧ j < 4294967295 -> (
         copied data run j pool;
         match 0 with
-          | _ when start ≤ vector.len pool ->
-            span (start := start, length := vector.len pool - start, end := j + 1)
+          | _ when start ≤ vec.len pool ->
+            span (start := start, length := vec.len pool - start, end := j + 1)
           | _                              -> wrong j
       )
       | _ when c = 92 -> (
@@ -258,7 +258,7 @@ let folding : bytes -> u32 -> bool / diverge :=
 
 // The inside of a string in three quotes, which are double if escapes count.
 let {pub} long :
-  bytes -> u32 -> u32 -> u32 -> mut (vector u8) ->
+  bytes -> u32 -> u32 -> u32 -> mut (vec u8) ->
     u32 / alloc, state, fail flaw, diverge :=
   | data quote run i pool -> (
     let c := peek data i;

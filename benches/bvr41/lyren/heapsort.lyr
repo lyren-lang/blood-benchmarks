@@ -1,12 +1,12 @@
-let env.std.vector
+let env.std.vec
 
 let {pub} run :
   u32 -> u64 / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
   | n -> (
     let memory := arena 16777216;
-    let a      := mut (vector.empty_in memory ());
-    vector.grow n (| _ -> i64 0) a;
-    let xs := mut a[0..vector.len a];
+    let a      := mut (vec.empty_in memory ());
+    vec.grow n (| _ -> i64 0) a;
+    let xs := mut a[0..vec.len a];
     fill 0 2 xs;
     heapify (slice.len xs >> 1) xs;
     drain (slice.len xs) xs;

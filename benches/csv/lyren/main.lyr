@@ -5,7 +5,7 @@ let env.std.host.(
 )
 let env.std.num.u64
 let env.std.parse
-let env.std.vector
+let env.std.vec
 
 let fnv_offset : u64 := 14695981039346656037
 
@@ -131,7 +131,7 @@ let incomplete : u32 -> string / alloc, fail oom :=
 
 // The bytes between quotes. Gives the offset behind the closing quote as next.
 let quoted :
-  bytes -> limits -> u32 -> mut (vector u8) ->
+  bytes -> limits -> u32 -> mut (vec u8) ->
     step / alloc, state, fail bounds, diverge :=
   | data max i field when i < slice.len data -> (
     let b := data[i];
@@ -144,17 +144,17 @@ let quoted :
   | _ _ i _ -> faulty (unclosed i)
 
 let quoted_push :
-  bytes -> limits -> u32 -> u8 -> mut (vector u8) ->
+  bytes -> limits -> u32 -> u8 -> mut (vec u8) ->
     step / alloc, state, fail bounds, diverge :=
-  | data max i b field -> match vector.push b field with
+  | data max i b field -> match vec.push b field with
     | err _ -> faulty no_memory
     | ok _  -> match 0 with
-      | _ when max.field_bytes < u64 (vector.len field) -> faulty (too_large i)
+      | _ when max.field_bytes < u64 (vec.len field) -> faulty (too_large i)
       | _                                               -> quoted data max i field
 
 // The bytes up to a comma or a line end. Gives the offset of that byte as next.
 let bare :
-  bytes -> limits -> u32 -> mut (vector u8) ->
+  bytes -> limits -> u32 -> mut (vec u8) ->
     step / alloc, state, fail bounds, diverge :=
   | data max i field when i < slice.len data -> (
     let b := data[i];
@@ -162,10 +162,10 @@ let bare :
       | 44 -> next i
       | 10 -> next i
       | 13 -> next i
-      | _  -> match vector.push b field with
+      | _  -> match vec.push b field with
         | err _ -> faulty no_memory
         | ok _  -> match 0 with
-          | _ when max.field_bytes < u64 (vector.len field) -> faulty (too_large i)
+          | _ when max.field_bytes < u64 (vec.len field) -> faulty (too_large i)
           | _ -> bare data max (i + 1) field
   )
   | _ _ i _ -> next i
@@ -186,23 +186,23 @@ let delimited : bytes -> u32 -> step / fail bounds :=
   )
   | _ i -> last i
 
-// Checks the text of a field and gives its vector to the row.
+// Checks the text of a field and gives its vec to the row.
 let kept :
-  vector u8 -> mut (vector (vector u8)) ->
+  vec u8 -> mut (vec (vec u8)) ->
     option fault / alloc, state, fail bounds, fail oom :=
-  | field row -> match str.from_utf8 (vector.view field) with
-    | err at -> some (broken (utf8_words (vector.view field) at))
-    | ok _   -> match vector.push field row with
+  | field row -> match str.from_utf8 (vec.view field) with
+    | err at -> some (broken (utf8_words (vec.view field) at))
+    | ok _   -> match vec.push field row with
       | err _ -> some no_memory
       | ok _  -> none
 
 // Reads the fields of one row from i on. last gives the offset behind the row.
 let row_fields :
-  bytes -> limits -> u32 -> provider -> mut (vector (vector u8)) ->
+  bytes -> limits -> u32 -> provider -> mut (vec (vec u8)) ->
     step / alloc, state, fail bounds, fail oom, diverge :=
-  | _ max i _ row when max.fields_per_row ≤ u64 (vector.len row) -> faulty (too_many i)
+  | _ max i _ row when max.fields_per_row ≤ u64 (vec.len row) -> faulty (too_many i)
   | data max i desk row -> (
-    let field := mut (vector.empty_in desk ());
+    let field := mut (vec.empty_in desk ());
     match 0 with
       | _ when i < slice.len data ∧ (data[i] = 34) -> (
         match quoted data max (i + 1) field with
@@ -216,7 +216,7 @@ let row_fields :
         | faulty why -> faulty why
         | last at    -> last at
         | next at    -> (
-          match (vector.len row, vector.len field) with
+          match (vec.len row, vec.len field) with
             | (0, 0) when at < slice.len data -> (
               // An empty line is a row without fields.
               match data[at] with
@@ -229,30 +229,30 @@ let row_fields :
 
 // Gives the field to the row and goes on behind the byte at at.
 let taken_field :
-  bytes -> limits -> provider -> u32 -> vector u8 -> mut (vector (vector u8)) ->
+  bytes -> limits -> provider -> u32 -> vec u8 -> mut (vec (vec u8)) ->
     step / alloc, state, fail bounds, fail oom, diverge :=
   | data max desk at field row -> match kept field row with
     | some why -> faulty why
     | none     -> more data max desk row (delimited data at)
 
 let more :
-  bytes -> limits -> provider -> mut (vector (vector u8)) -> step ->
+  bytes -> limits -> provider -> mut (vec (vec u8)) -> step ->
     step / alloc, state, fail bounds, fail oom, diverge :=
   | data max desk row (next i) -> row_fields data max i desk row
   | _ _ _ _ other              -> other
 
 let fold_fields :
-  mode -> ref (vector (vector u8)) -> u32 -> u64 -> u64 ->
+  mode -> ref (vec (vec u8)) -> u32 -> u64 -> u64 ->
     (u64, u64) / fail bounds, diverge :=
-  | how row k unesc h when k < vector.len row -> (
+  | how row k unesc h when k < vec.len row -> (
     let (bytes_seen, hashed) := fold_one how row[k] h;
     fold_fields how row (k + 1) (unesc + bytes_seen) hashed
   )
   | _ _ _ unesc h -> (unesc, h)
 
-let fold_one : mode -> ref (vector u8) -> u64 -> (u64, u64) / fail bounds, diverge :=
+let fold_one : mode -> ref (vec u8) -> u64 -> (u64, u64) / fail bounds, diverge :=
   | how field h -> (
-    let f := vector.view field;
+    let f := vec.view field;
     (u64 (slice.len f), fold_field how h f)
   )
 
@@ -262,12 +262,12 @@ let one_row :
     result (u32, totals) fault / alloc, state, fail bounds, fail oom, diverge :=
   | data how max i t -> (
     let desk := arena 4294967295;
-    let row  := mut (vector.empty_in desk ());
+    let row  := mut (vec.empty_in desk ());
     match row_fields data max i desk row with
       | faulty why -> err why
       | next at    -> ok (at, t)
       | last at    -> (
-        let nf := u64 (vector.len row);
+        let nf := u64 (vec.len row);
         let (unesc, h) := fold_fields how row 0 t.unesc t.hash;
         let sum := totals (
           rows   := t.rows   + 1,
@@ -346,7 +346,7 @@ let job := (
 )
 
 let warm :
-  bytes -> ref job -> u64 -> option totals -> mut (vector u64) ->
+  bytes -> ref job -> u64 -> option totals -> mut (vec u64) ->
     exit / alloc, clock, io, state, fail bounds, fail oom, diverge :=
   | data work 0 seen times -> timed data work work.passes seen times
   | data work n seen times -> match run_pass data work.how work.max with
@@ -357,7 +357,7 @@ let warm :
       | some _                 -> die 3 "internal mismatch during warmup"
 
 let timed :
-  bytes -> ref job -> u64 -> option totals -> mut (vector u64) ->
+  bytes -> ref job -> u64 -> option totals -> mut (vec u64) ->
     exit / alloc, clock, io, state, fail bounds, fail oom, diverge :=
   | data _    0 seen times -> report data seen times
   | data work n seen times -> (
@@ -366,7 +366,7 @@ let timed :
       | err why -> die 2 "err: ${told data why}"
       | ok out  -> (
         let spent := now () - start;
-        match vector.push spent times with
+        match vec.push spent times with
           | err _ -> die 2 "err: out of memory"
           | ok _  -> match seen with
             | none -> timed data work (n - 1) (some out) times
@@ -376,14 +376,14 @@ let timed :
   )
 
 let listed :
-  ref (vector u64) -> u32 -> mut (vector u8) ->
+  ref (vec u64) -> u32 -> mut (vec u8) ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
-  | times i out when i < vector.len times -> (
+  | times i out when i < vec.len times -> (
     let comma := match i with
       | 0 -> ""
       | _ -> ",";
     let text := "${comma}${times[i]}";
-    match vector.append (str.bytes (string.view text)) out with
+    match vec.append (str.bytes (string.view text)) out with
       | err _ -> false
       | ok _  -> listed times (i + 1) out
   )
@@ -395,25 +395,25 @@ let rising : ref u64 -> ref u64 -> ordering :=
     | _ when y < x -> greater
     | _            -> equal
 
-let spread : ref (vector u64) -> (u64, u64, u64) / fail bounds :=
-  | sorted -> match vector.len sorted with
+let spread : ref (vec u64) -> (u64, u64, u64) / fail bounds :=
+  | sorted -> match vec.len sorted with
     | 0 -> (0, 0, 0)
     | n -> (sorted[n >> 1], sorted[0], sorted[n - 1])
 
 let report :
-  bytes -> option totals -> mut (vector u64) ->
+  bytes -> option totals -> mut (vec u64) ->
     exit / alloc, io, state, fail bounds, fail oom, diverge :=
   | data seen times -> (
-    let raw := mut (vector.empty_in memory ());
+    let raw := mut (vec.empty_in memory ());
     match listed times 0 raw with
       | false -> die 2 "err: out of memory"
       | true  -> (
-        vector.sort rising times;
+        vec.sort rising times;
         let (med, low, high) := spread times;
         let r := match seen with
           | some out -> out
           | none     -> totals (rows := 0, fields := 0, unesc := 0, hash := 0);
-        match str.from_utf8 (vector.view raw) with
+        match str.from_utf8 (vec.view raw) with
           | err _     -> failure 1
           | ok passes -> (
             let text :=
@@ -454,12 +454,12 @@ let loaded :
   ref string -> job ->
     exit / alloc, clock, fs.read, io, state, fail bounds, fail oom, diverge :=
   | path work -> (
-    let data := mut (vector.empty_in memory ());
+    let data := mut (vec.empty_in memory ());
     match fs.read_into path data with
       | err cause -> die 2 "io error: ${path}: ${reason cause}"
       | ok _ -> (
-        let times := mut (vector.empty_in memory ());
-        warm (vector.view data) work work.warmup none times
+        let times := mut (vec.empty_in memory ());
+        warm (vec.view data) work work.warmup none times
       )
   )
 

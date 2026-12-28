@@ -1,13 +1,13 @@
 let env.std.host.(exit, failure, success, print)
-let env.std.vector
+let env.std.vec
 
 let main :=
   | () -> (
     let n      := u32 500000;
     let memory := arena 16777216;
-    let xs     := mut (vector.empty_in memory ());
-    vector.grow n (| _ -> u64 0) xs;
-    let a := mut xs[0..vector.len xs];
+    let xs     := mut (vec.empty_in memory ());
+    vec.grow n (| _ -> u64 0) xs;
+    let a := mut xs[0..vec.len xs];
     fill 0 11400714819323198485 a;
     heapify (n >> 1) a;
     drain (n - 1) a;

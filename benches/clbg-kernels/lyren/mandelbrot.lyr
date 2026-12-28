@@ -17,25 +17,25 @@ let orbit : f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 -> u8 / diverge :=
   | _ _ _ _ _ _ _ -> 0
 
 let row :
-  u32 -> f64 -> f64 -> u32 -> u8 -> u8 -> mut (vector u8) ->
+  u32 -> f64 -> f64 -> u32 -> u8 -> u8 -> mut (vec u8) ->
     bool / alloc, state, diverge :=
   | n inv_n ci x acc bits out when x < n -> (
     let cr   := real x * inv_n - 1.5;
     let byte := (acc << 1) | orbit cr ci 0.0 0.0 0.0 0.0 0;
     match bits + 1 with
       | 8     -> (
-        match vector.push byte out with
+        match vec.push byte out with
           | err _ -> false
           | ok _  -> row n inv_n ci (x + 1) 0 0 out
       )
       | count -> row n inv_n ci (x + 1) byte count out
   )
   | _ _ _ _ _ 0 _ -> true
-  | _ _ _ _ acc bits out -> match vector.push (acc << ((8 - bits) & 7)) out with
+  | _ _ _ _ acc bits out -> match vec.push (acc << ((8 - bits) & 7)) out with
     | err _ -> false
     | ok _  -> true
 
-let rows : u32 -> f64 -> u32 -> mut (vector u8) -> bool / alloc, state, diverge :=
+let rows : u32 -> f64 -> u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
   | n inv_n y out when y < n -> (
     let ci := real y * inv_n - 1.0;
     match row n inv_n ci 0 0 0 out with
@@ -48,13 +48,13 @@ let main : () -> exit / io, alloc, state, diverge :=
   | () -> match size 4000 16000 with
     | none   -> failure 2
     | some n -> (
-      let out   := mut (vector.empty_in pixels ());
+      let out   := mut (vec.empty_in pixels ());
       let inv_n := 2.0 / real n;
       match rows n inv_n 0 out with
         | false -> failure 1
         | true  -> match emit "P4\n${n} ${n}\n" with
           | failure code -> failure code
-          | success -> match write_output (vector.view out) with
+          | success -> match write_output (vec.view out) with
             | err _ -> failure 1
             | ok _  -> success
     )
