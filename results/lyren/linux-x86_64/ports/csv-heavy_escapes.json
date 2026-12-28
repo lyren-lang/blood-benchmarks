@@ -11,7 +11,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "current": "blood 0.0.25 (store vintage #e480e909)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
@@ -75,7 +75,7 @@
     "rust": {
       "bytes": 518832,
       "stripped_bytes": 381824,
-      "sha256": "3159c59f68cb422f2571c82c13f59adafa82fbfcb957a2bec3bb2df1c3283ad0",
+      "sha256": "185b8f6cd49c4095b50cd72db1398326252c0d20406e1a34ee3c40f11e01adca",
       "flags": [
         "--edition=2021",
         "-C",
@@ -87,7 +87,7 @@
       ]
     }
   },
-  "started": "2026-12-28T04:12:48.936634+00:00",
+  "started": "2026-12-28T04:36:33.014408+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -95,16 +95,16 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 462.947175,
-      "mad_ms": 1.577885000000009,
-      "minimum_ms": 459.631576,
-      "maximum_ms": 489.45276
+      "median_ms": 547.3042145,
+      "mad_ms": 0.5338594999998918,
+      "minimum_ms": 546.76412,
+      "maximum_ms": 548.860215
     },
     "rust": {
-      "median_ms": 148.4730455,
-      "mad_ms": 0.485161500000018,
-      "minimum_ms": 146.51501,
-      "maximum_ms": 153.084486
+      "median_ms": 278.615112,
+      "mad_ms": 1.6028005000000007,
+      "minimum_ms": 276.753052,
+      "maximum_ms": 282.179885
     }
   },
   "runs": 10

@@ -77,7 +77,7 @@
     "go": {
       "bytes": 2348204,
       "stripped_bytes": 1519768,
-      "sha256": "c5167229129dfbd7e6360221fc803205b3b49e58ff067b9e5de380ae6a855f8e",
+      "sha256": "c1e66def8369a45f9fec8c1ed79f26d84afcac7a8b9338ce77d1489df65b6d53",
       "flags": [
         "GOAMD64=v3",
         "build"
@@ -93,7 +93,7 @@
       ]
     }
   },
-  "started": "2026-12-28T04:11:10.534583+00:00",
+  "started": "2026-12-28T04:34:12.091350+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -101,34 +101,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 65.014207,
-      "mad_ms": 0.49811249999999774,
-      "minimum_ms": 64.377776,
-      "maximum_ms": 65.676784
+      "median_ms": 65.217319,
+      "mad_ms": 0.7713084999999964,
+      "minimum_ms": 64.02161,
+      "maximum_ms": 67.063949
     },
     "c": {
-      "median_ms": 33.815758,
-      "mad_ms": 0.09435350000000042,
-      "minimum_ms": 33.680629,
-      "maximum_ms": 35.315774
+      "median_ms": 33.6855995,
+      "mad_ms": 0.11722650000000101,
+      "minimum_ms": 33.537142,
+      "maximum_ms": 35.285323
     },
     "rust": {
-      "median_ms": 33.9327935,
-      "mad_ms": 0.41399200000000036,
-      "minimum_ms": 33.506906,
-      "maximum_ms": 35.320196
+      "median_ms": 34.0273595,
+      "mad_ms": 0.5174994999999996,
+      "minimum_ms": 33.278734,
+      "maximum_ms": 35.819906
     },
     "go": {
-      "median_ms": 40.0698385,
-      "mad_ms": 0.1147209999999994,
-      "minimum_ms": 39.545051,
-      "maximum_ms": 40.811783
+      "median_ms": 39.7148275,
+      "mad_ms": 0.5605565000000006,
+      "minimum_ms": 38.721259,
+      "maximum_ms": 42.093809
     },
     "blood-0.0.25": {
-      "median_ms": 33.5456095,
-      "mad_ms": 0.2041039999999974,
-      "minimum_ms": 33.268442,
-      "maximum_ms": 34.78431
+      "median_ms": 33.472975000000005,
+      "mad_ms": 0.1775965000000035,
+      "minimum_ms": 33.26631,
+      "maximum_ms": 34.688379
     }
   },
   "runs": 10

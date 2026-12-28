@@ -77,7 +77,7 @@
     "go": {
       "bytes": 2353724,
       "stripped_bytes": 1523864,
-      "sha256": "4f098eedfa3e1f0fc3633991ab04221e642ed3e3e27e669f0c14ae8f8608b396",
+      "sha256": "24840a0df1492d685e01b870a47661e4ca947bb20d6caa128eb13cbe5d8b73b5",
       "flags": [
         "GOAMD64=v3",
         "build"
@@ -93,7 +93,7 @@
       ]
     }
   },
-  "started": "2026-12-28T04:11:28.889693+00:00",
+  "started": "2026-12-28T04:34:30.520192+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -101,34 +101,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 793.387489,
-      "mad_ms": 0.3013010000000236,
-      "minimum_ms": 792.903387,
-      "maximum_ms": 794.015448
+      "median_ms": 797.6137245,
+      "mad_ms": 2.261412000000007,
+      "minimum_ms": 795.31701,
+      "maximum_ms": 802.549422
     },
     "c": {
-      "median_ms": 165.412157,
-      "mad_ms": 0.33335950000000025,
-      "minimum_ms": 164.546955,
-      "maximum_ms": 166.067496
+      "median_ms": 165.6177175,
+      "mad_ms": 0.22653850000000375,
+      "minimum_ms": 164.989177,
+      "maximum_ms": 166.883274
     },
     "rust": {
-      "median_ms": 193.3093485,
-      "mad_ms": 0.2005229999999898,
-      "minimum_ms": 193.051484,
-      "maximum_ms": 193.664237
+      "median_ms": 194.1707545,
+      "mad_ms": 0.31616399999998634,
+      "minimum_ms": 193.794954,
+      "maximum_ms": 199.875709
     },
     "go": {
-      "median_ms": 340.62739350000004,
-      "mad_ms": 0.42743050000001404,
-      "minimum_ms": 339.905393,
-      "maximum_ms": 344.458045
+      "median_ms": 342.032669,
+      "mad_ms": 0.48597100000000637,
+      "minimum_ms": 340.607803,
+      "maximum_ms": 342.833705
     },
     "blood-0.0.25": {
-      "median_ms": 154.73698100000001,
-      "mad_ms": 0.07624450000000138,
-      "minimum_ms": 154.498381,
-      "maximum_ms": 155.222993
+      "median_ms": 155.305943,
+      "mad_ms": 0.2987500000000125,
+      "minimum_ms": 154.958402,
+      "maximum_ms": 156.083476
     }
   },
   "runs": 10
