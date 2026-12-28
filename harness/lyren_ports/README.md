@@ -74,5 +74,5 @@ and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes t
 | bvr41 | map_u64_lookup | Rust | std HashMap with SipHash; the port has env.std.hash_map with hash.mix |
 | bvr41 | vec_push_pop | Rust | its Vec reallocates; the arena of the port keeps the buffers it outgrew |
 | bvr41 | str_split_lines | Rust | reserves the input text at once; the port grows it in an arena |
-| float-url | float-parse | Blood, C++ | parses bytes with an Eisel-Lemire step; the port has none and checks that the file is UTF-8 first |
+| float-url | float-parse | Blood, C++ | parses bytes with Eisel-Lemire; the port checks that the file is UTF-8 first and takes the parser of the standard library of its revision |
 <!-- /designs -->
