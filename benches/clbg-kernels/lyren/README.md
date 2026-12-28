@@ -77,7 +77,8 @@ come from another machine.
   `binary-trees-arena`.
 - `nbody` keeps the seven arrays of the reference. Lyren never contracts `x * y + z`, so
   `c-off`, which is C with `-ffp-contract=off`, is the closer row there and in `spectral-norm`.
-- `fannkuch-redux` and `spectral-norm` use growable vectors, whose indexes are checked.
+- `fannkuch-redux` and `spectral-norm` keep their arrays in growable vectors and lend them as
+  slices to the loops. Each index is checked.
 - The largest sizes are 20 for `fannkuch-redux`, 16,000 for `mandelbrot`, 30 for
   `binary-trees`, 1,000,000,000 for `spectral-norm` and 4,294,967,295 for `nbody`.
 
