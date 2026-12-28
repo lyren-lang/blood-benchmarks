@@ -122,10 +122,12 @@ jobs:
           sh -n harness/run.sh
           sh -n benches/grep/run.sh
           bash benches/lossless/verify.sh
-          python3 -m py_compile harness/gen_site.py harness/gen_charts.py harness/validate_receipts.py benches/grep/run_grep.py
+          python3 -m py_compile harness/gen_site.py harness/gen_charts.py harness/gen_lyren.py harness/validate_receipts.py benches/grep/run_grep.py
 
       - name: Verify chart specs are up to date
-        run: python3 -B harness/gen_charts.py --check
+        run: |
+          python3 -B harness/gen_charts.py --check
+          python3 -B harness/gen_lyren.py --check
 
       - name: Verify README.md and site/index.html are up to date
         run: python3 -B harness/gen_site.py --check
