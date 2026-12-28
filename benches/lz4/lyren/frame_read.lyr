@@ -2,7 +2,7 @@
 let env.buffer.(add)
 let env.core.failure.(bounds, oom)
 let env.decoder
-let env.std.vector
+let env.std.vec
 let env.words.(word32)
 let env.xxh32
 
@@ -20,7 +20,7 @@ let block_bytes : u32 -> u32 :=
 // Appends the content of one frame that is all of src to out, which may grow up to
 // limit. false stands for a frame that is not one or whose checks do not hold.
 let {pub} decompress :
-  bytes -> u32 -> mut (vector u8) -> mut (vector u8) ->
+  bytes -> u32 -> mut (vec u8) -> mut (vec u8) ->
     bool / alloc, state, fail bounds, fail oom, diverge :=
   | src limit out tmp when 7 ≤ slice.len src -> (
     let mark  := word32 src 0;
@@ -35,11 +35,11 @@ let {pub} decompress :
       | _ -> match header_checks src head with
         | false -> false
         | true  -> (
-          let start := vector.len out;
+          let start := vec.len out;
           match each src (head + 1) flags (block_bytes id) start limit out tmp with
             | 0   -> false
             | end ->
-              sized_right src flags (vector.len out - start)
+              sized_right src flags (vec.len out - start)
                 ∧ trailer src end flags start out
         )
   )
@@ -64,7 +64,7 @@ let sized_right : bytes -> u32 -> u32 -> bool / fail bounds :=
 
 // The position behind the end mark, or 0 for a broken block.
 let each :
-  bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> mut (vector u8) -> mut (vector u8) ->
+  bytes -> u32 -> u32 -> u32 -> u32 -> u32 -> mut (vec u8) -> mut (vec u8) ->
     u32 / alloc, state, fail bounds, fail oom, diverge :=
   | src at flags most start limit out tmp
     when at < slice.len src ∧ 3 < slice.len src - at -> (
@@ -81,13 +81,13 @@ let each :
             // Linked blocks may copy from all that came before them in the frame.
             let floor := match flags & 32 with
               | 0 -> start
-              | _ -> vector.len out;
+              | _ -> vec.len out;
             let most_out := match 0 with
-              | _ when most < limit - vector.len out -> vector.len out + most
+              | _ when most < limit - vec.len out -> vec.len out + most
               | _                                    -> limit;
             let good := match word & stored with
               | 0 -> decoder.decompress src[body..body + n] floor most_out out tmp
-              | _ when vector.len out + n ≤ most_out -> (
+              | _ when vec.len out + n ≤ most_out -> (
                 add src[body..body + n] out;
                 true
               )
@@ -110,10 +110,10 @@ let block_checks : bytes -> u32 -> u32 -> u32 -> bool / fail bounds, diverge :=
 
 // The end of the frame: the content checksum, if there is one.
 let trailer :
-  bytes -> u32 -> u32 -> u32 -> mut (vector u8) -> bool / fail bounds, diverge :=
+  bytes -> u32 -> u32 -> u32 -> mut (vec u8) -> bool / fail bounds, diverge :=
   | src at flags _ _ when flags & 4 = 0 -> decide_bool (at = slice.len src)
   | src at _ start out when at < slice.len src ∧ (slice.len src - at = 4) -> (
-    let content := xxh32.checksum (vector.view out)[start..vector.len out];
+    let content := xxh32.checksum (vec.view out)[start..vec.len out];
     match word32 src at ^ content with
       | 0 -> true
       | _ -> false
