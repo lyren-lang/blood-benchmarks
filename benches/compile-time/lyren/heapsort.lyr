@@ -1,0 +1,81 @@
+let env.std.host.(exit, failure, success, print)
+let env.std.vector
+
+let main :=
+  | () -> (
+    let n      := u32 500000;
+    let memory := arena 16777216;
+    let xs     := mut (vector.empty_in memory ());
+    vector.grow n (| _ -> u64 0) xs;
+    let a := mut xs[0..vector.len xs];
+    fill 0 11400714819323198485 a;
+    heapify (n >> 1) a;
+    drain (n - 1) a;
+    emit "${fnv 0 14695981039346656037 a}\n"
+  )
+
+let emit : ref string -> exit / io :=
+  | text -> match print text with
+    | ok () -> success
+    | err _ -> failure 1
+
+let fill : u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | i s a when i < slice.len a -> (
+    let s1 := s ^ (s << 13);
+    let s2 := s1 ^ (s1 >> 7);
+    let s3 := s2 ^ (s2 << 17);
+    a[i] := s3;
+    fill (i + 1) s3 a
+  )
+  | _ _ _ -> ()
+
+let heapify : u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | 0 _ -> ()
+  | i a -> (
+    sift_down (i - 1) (slice.len a - 1) a;
+    heapify (i - 1) a
+  )
+
+let drain : u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | 0 _   -> ()
+  | end a -> (
+    swap end 0 a;
+    sift_down 0 (end - 1) a;
+    drain (end - 1) a
+  )
+
+let sift_down : u32 -> u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | root end a when root * 2 + 1 ≤ end -> (
+    let child := root * 2 + 1;
+    let first := match a[root] < a[child] with
+      | true  -> child
+      | false -> root;
+    match larger first (child + 1) end a with
+      | sw when sw = root -> ()
+      | sw -> (
+        swap root sw a;
+        sift_down sw end a
+      )
+  )
+  | _ _ _ -> ()
+
+let larger :
+  u32 -> u32 -> u32 -> mut (slice u64) -> u32 / state, diverge, fail bounds :=
+  | sw other end a when other ≤ end -> (
+    match a[sw] < a[other] with
+      | true  -> other
+      | false -> sw
+  )
+  | sw _ _ _ -> sw
+
+let swap : u32 -> u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | i j a -> (
+    let x := a[i];
+    a[i] := a[j];
+    a[j] := x;
+    ()
+  )
+
+let fnv : u32 -> u64 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=
+  | i h a when i < slice.len a -> fnv (i + 1) ((h ^ a[i]) * 1099511628211) a
+  | _ h _ -> h
