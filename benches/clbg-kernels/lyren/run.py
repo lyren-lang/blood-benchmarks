@@ -19,6 +19,9 @@ from datetime import datetime, timezone
 
 HERE = Path(__file__).resolve().parent
 SUITE = HERE.parent
+# The release of Blood to compare with. lyren.yml keeps this file at the latest one.
+BLOOD_PIN = json.loads((HERE / "blood.json").read_text())["version"]
+BLOOD = f"blood-{BLOOD_PIN}"
 DARWIN = sys.platform == "darwin"
 CPU = "apple-m1" if DARWIN else "x86-64-v3"
 TARGET = "-mcpu=apple-m1" if DARWIN else "-march=x86-64-v3"
@@ -79,11 +82,15 @@ def host_tools(opts):
     return versions
 
 
+def blood_version(driver):
+    version = command([driver, "--version"]).decode().strip()
+    if version.split()[:2] != ["blood", BLOOD_PIN]:
+        raise ValueError(f"expected Blood {BLOOD_PIN}, found {version}")
+    return version
+
+
 def tools(opts):
-    version = command([opts.blood, "--version"]).decode().strip()
-    if version.split()[:2] != ["blood", "0.0.25"]:
-        raise ValueError(f"expected Blood 0.0.25, found {version}")
-    return dict(host_tools(opts), current=version)
+    return dict(host_tools(opts), current=blood_version(opts.blood))
 
 
 def build(row, opts, work):
@@ -108,9 +115,9 @@ def build(row, opts, work):
     command([*blood, "check", "."], cwd=package)
     command([*blood, "lint", "."], cwd=package)
     release = [*blood, "build", "--release", row["entry"]]
-    command([*release, "-o", target("blood-0.0.25")], cwd=package)
+    command([*release, "-o", target(BLOOD)], cwd=package)
     if opts.thin:
-        command([*release, "--lto=thin", "-o", target("thin-0.0.25")], cwd=package)
+        command([*release, "--lto=thin", "-o", target(f"thin-{BLOOD_PIN}")], cwd=package)
 
     source = HERE / (name.replace("-", "_") + ".lyr")
     drivers = {"lyren": opts.lyr}

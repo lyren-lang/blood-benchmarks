@@ -35,10 +35,11 @@ RUNNER_README = "harness/lyren_ports/README.md"
 HOSTS = ("linux-x86_64", "macos-arm64")
 KERNELS = ("binary-trees", "fannkuch-redux", "mandelbrot", "spectral-norm", "nbody")
 KERNEL_SUITE = "clbg-kernels"
-# Each language keeps its colour and its place. Lyren is the reference line.
-BLOOD_LABEL = "blood-0.0.25"
+# Each language keeps its colour and its place. Lyren is the reference line. Blood follows
+# its latest release, so the receipts say which one it is.
+BLOOD_LABEL = "blood"
 RIVALS = (("c", "C", "#338ced"), ("rust", "Rust", "#e76624"), ("go", "Go", "#00a888"),
-          (BLOOD_LABEL, "Blood 0.0.25", "#9887ef"))
+          (BLOOD_LABEL, "Blood", "#9887ef"))
 # Only float-url has C++. Its numbers are in the tables of the comment, not in the chart.
 TABLE_RIVALS = (*RIVALS, ("cpp", "C++", None))
 GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
@@ -106,11 +107,39 @@ def picture(chart: str) -> str:
     return chart.removesuffix(".svg") + ".png"
 
 
+def blood_of(tools: dict[str, Any]) -> str | None:
+    """The version output of the Blood of a receipt. Receipts of the other ports from before
+    the pin was a file have it under the name of its row."""
+    return tools.get("current") or next(
+        (value for key, value in tools.items() if key.startswith("blood-")), None)
+
+
+def receipt(path: pathlib.Path) -> dict[str, Any]:
+    """A receipt, with the row of its release of Blood under one name."""
+    doc = json.loads(path.read_text())
+    release = blood_of(doc["tools"])
+    if release:
+        row = doc["summary"].pop(f"blood-{release.split()[1]}", None)
+        if row:
+            doc["summary"][BLOOD_LABEL] = row
+    return doc
+
+
+def blood_name(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
+    """The release of Blood that every receipt with one has measured."""
+    found = {release.split()[1]
+             for docs in (*hosts.values(), *(ports or {}).values())
+             for doc in docs.values() if (release := blood_of(doc["tools"]))}
+    if len(found) != 1:
+        raise ValueError(f"the receipts measured these releases of Blood: {sorted(found)}")
+    return f"Blood {found.pop()}"
+
+
 def load(root: pathlib.Path) -> dict[str, Docs]:
     hosts = {}
     for host in HOSTS:
         folder = root / "results" / "lyren" / host
-        docs = {k: json.loads((folder / f"{k}.json").read_text()) for k in KERNELS}
+        docs = {k: receipt(folder / f"{k}.json") for k in KERNELS}
         first = docs[KERNELS[0]]
         for name, doc in docs.items():
             if doc["mode"] != "bench" or doc["kernel"] != name:
@@ -139,7 +168,7 @@ def load_ports(root: pathlib.Path, clbg: dict[str, Docs]) -> dict[str, Docs] | N
     hosts = {}
     revision = clbg[HOSTS[0]][KERNELS[0]]["tools"]["lyren"]
     for host, folder in folders.items():
-        found = {path.stem: json.loads(path.read_text()) for path in folder.glob("*.json")}
+        found = {path.stem: receipt(path) for path in folder.glob("*.json")}
         if not found:
             raise ValueError(f"{host}: no receipt of the ports, but another host has them")
         docs = dict(sorted(found.items(), key=port_order))
@@ -245,15 +274,16 @@ def cut(x: float, y: float) -> str:
                    'stroke-width="2.5"/>' for at in (14, 8))
 
 
-def panel(heading: str, tools: str, groups: list[tuple[str, list[Row]]], top: float,
-          domain: float) -> tuple[list[str], float]:
+def panel(heading: str, tools: str, blood: str, groups: list[tuple[str, list[Row]]],
+          top: float, domain: float) -> tuple[list[str], float]:
     """One host. Returns the elements and the lower end of the last row."""
     scale = BAR / domain
     out = [text(LEFT, top, heading, 18, "#f4f4f5", font_weight="600"),
            text(LEFT + NAMES, top, tools, 13, "#a1a1aa")]
     y = top + 30
-    for index, (_, name, colour) in enumerate(RIVALS):
+    for index, (label, name, colour) in enumerate(RIVALS):
         x = column(index)
+        name = blood if label == BLOOD_LABEL else name
         out.append(f'<rect x="{x}" y="{y - 11:g}" width="12" height="12" rx="3" '
                    f'fill="{colour}"/>')
         out.append(text(x + 18, y, name, 14, "#e4e4e7", font_weight="600"))
@@ -323,7 +353,7 @@ def draw(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
     for host in HOSTS:
         docs = list((hosts[host] if ports is None else ports[host]).values())
         elements, bottom = panel(system_name(hosts[host][KERNELS[0]]), compilers(docs),
-                                 groups[host], top, domain)
+                                 blood_name(hosts, ports), groups[host], top, domain)
         out += elements
         top = bottom + 46
     height = int(top) + 8
@@ -377,7 +407,8 @@ def readme_lines(root: pathlib.Path) -> list[str]:
     return [f"![{TITLE}]({picture(CHART)})", "",
             f"Lyren at {lyren_link(revision)} on the {sources}, measured on shared CI "
             "runners. These numbers are directional and not a result under "
-            "[METHODOLOGY.md](METHODOLOGY.md). Raw samples: [`results/lyren/`]"
+            "[METHODOLOGY.md](METHODOLOGY.md). Lyren and Blood follow their latest versions "
+            "every day, and the receipts hold the exact ones. Raw samples: [`results/lyren/`]"
             "(results/lyren/).", ""]
 
 
@@ -401,9 +432,10 @@ def cells(doc: dict[str, Any], rivals: list[tuple[str, str, str | None]],
                      if label in found else "–" for label, _, _ in rivals]
 
 
-def columns(rivals: list[tuple[str, str, str | None]]) -> list[str]:
-    return [*(f"{name} (ms)" for name in ("Lyren", *(name for _, name, _ in rivals))),
-            *(f"{name} ÷ Lyren" for _, name, _ in rivals)]
+def columns(rivals: list[tuple[str, str, str | None]], blood: str) -> list[str]:
+    names = [blood if label == BLOOD_LABEL else name for label, name, _ in rivals]
+    return [*(f"{name} (ms)" for name in ("Lyren", *names)),
+            *(f"{name} ÷ Lyren" for name in names)]
 
 
 def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
@@ -412,6 +444,7 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
     hosts = load(root)
     ports = load_ports(root, hosts)
     first = hosts[HOSTS[0]][KERNELS[0]]
+    blood = blood_name(hosts, ports)
     out = ["> [!NOTE]",
            f"> 🤖 **GitHub Actions responding on behalf of {owner}**", "",
            f"Generated automatically by this [`lyren.yml` run]({run}). Every number comes "
@@ -437,7 +470,7 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
             measured.update({(KERNEL_SUITE, kernel), (KERNEL_SUITE, "*")})
             rows.append([kernel, docs[kernel]["scope"], str(docs[kernel]["runs"]),
                          *cells(docs[kernel], rivals, differs(KERNEL_SUITE, kernel))])
-        out += table(["Kernel", "Tier", "Rounds", *columns(rivals)], 2, rows)
+        out += table(["Kernel", "Tier", "Rounds", *columns(rivals, blood)], 2, rows)
         if ports is None:
             continue
         docs = ports[host]
@@ -447,7 +480,8 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
             measured.update({(d["suite"], d["program"]), (d["suite"], "*")})
             rows.append([d["suite"], d["program"], d["scope"], str(d["runs"]),
                          *cells(d, rivals, differs(d["suite"], d["program"]))])
-        out += ["", *table(["Suite", "Program", "Tier", "Rounds", *columns(rivals)], 3, rows)]
+        out += ["", *table(["Suite", "Program", "Tier", "Rounds", *columns(rivals, blood)], 3,
+                       rows)]
     out += ["", "† The design differs from that of the Lyren port:", "",
             *designs_table({key for key in DIFFERS if key in measured})]
     return "\n".join(out) + "\n"
