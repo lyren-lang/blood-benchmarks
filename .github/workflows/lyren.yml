@@ -15,6 +15,7 @@ on:
       - benches/csv/**
       - benches/bvr41/**
       - benches/float-url/**
+      - benches/image/**
       - harness/lyren_ports/**
       - .github/workflows/lyren.yml
   workflow_dispatch:
@@ -90,12 +91,14 @@ jobs:
         os: [ubuntu-24.04, macos-15]
         # A program and all its rivals stay in one job, since every job may get another
         # processor. The groups take about the same time.
-        group: [clbg, compile-bvr41, hash-csv-float]
+        group: [clbg, compile-bvr41, hash-csv-float, toml-image]
         include:
           - group: compile-bvr41
             suites: compile-time bvr41
           - group: hash-csv-float
             suites: smhasher3-hash csv float-url
+          - group: toml-image
+            suites: image
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -180,7 +183,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -rf results/lyren
-          for group in clbg compile-bvr41 hash-csv-float; do
+          for group in clbg compile-bvr41 hash-csv-float toml-image; do
             gh run download "$GITHUB_RUN_ID" -n "lyren-ubuntu-24.04-$group" \
               -D results/lyren/linux-x86_64
             gh run download "$GITHUB_RUN_ID" -n "lyren-macos-15-$group" \

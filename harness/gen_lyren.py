@@ -44,13 +44,15 @@ RIVALS = (("c", "C", "#338ced"), ("rust", "Rust", "#e76624"), ("go", "Go", "#00a
 TABLE_RIVALS = (*RIVALS, ("cpp", "C++", None))
 GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
           ("csv", "csv, parse mode"), ("bvr41", "bvr41, against the Rust standard library"),
-          ("float-url", "float-url, float parsing"))
+          ("float-url", "float-url, float parsing"), ("image", "image, PNG decoding"))
 # The programs whose design is not that of the Lyren port, by suite and program; "*" stands
 # for every program of a suite. The chart marks them, the comment and the README of the
 # runner give the reason.
 ARRAY_OF_STRUCTS = "keeps an array of five bodies; the port keeps one array for each field"
 WORDS = ("reads whole words from a buffer that is allocated once; the port puts each word "
          "together from bytes and grows its buffer")
+PICTURES = ("decodes every kind of PNG with a library; the port has its own inflate and "
+            "reads the 8-bit RGBA of the corpus")
 # The pin of Lyren moves every day, so this names no step that its parser may get.
 FLOATS = ("parses bytes with Eisel-Lemire; the port checks that the file is UTF-8 first and "
           "takes the parser of the standard library of its revision")
@@ -76,6 +78,7 @@ DIFFERS = {
         "rust": "reserves the input text at once; the port grows it in an arena",
     },
     ("float-url", "float-parse"): dict.fromkeys((BLOOD_LABEL, "cpp"), FLOATS),
+    ("image", "*"): dict.fromkeys(("c", BLOOD_LABEL), PICTURES),
 }
 # The languages that the runner measures for each suite. Receipts that lack one of them are
 # from before it did, which is no missing version.
@@ -86,6 +89,7 @@ MEASURED = {
     "csv": ("rust",),
     "bvr41": ("rust",),
     "float-url": (BLOOD_LABEL,),
+    "image": ("c", BLOOD_LABEL),
 }
 # Where a suite has a program in a language that the runner cannot build, the chart may not
 # say that there is no version. The README of the runner says why it cannot.

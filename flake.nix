@@ -48,6 +48,18 @@
             url = "https://github.com/fastfloat/fast_float/releases/download/v9.0.1/fast_float.h";
             sha256 = "2ddd7c80bd601c65a55d4dff9a82791f030df877311af2c56d12fe21603ba97e";
           };
+          # What the C driver of benches/image links, and the source of pkg/image for its
+          # Blood driver. The release archive of Blood has no packages.
+          imageLibs = lib.concatMapStringsSep " "
+            (p: "-I${lib.getDev p}/include -L${lib.getLib p}/lib "
+              + "-Wl,-rpath,${lib.getLib p}/lib")
+            [ pkgs.libpng pkgs.libjpeg pkgs.libwebp pkgs.zlib ];
+          bloodSource = pkgs.fetchFromGitHub {
+            owner = "anomalyco";
+            repo = "blood";
+            rev = "427981f4d5a53da52eaa1f70b75170bd23c2de46"; # v0.0.25
+            hash = "sha256-2u4qny62ikTgKrgdQzO0ZXVj7nXwHL4GJCtEB6c1bFE=";
+          };
           lock = builtins.fromJSON (builtins.readFile ./flake.lock);
           rev = lib.removeSuffix ".tar.gz" (baseNameOf lock.nodes.lyren.locked.url);
           suite = ./benches/clbg-kernels;
@@ -76,6 +88,7 @@
               ./benches/csv
               ./benches/bvr41
               ./benches/float-url
+              ./benches/image
             ];
           };
           ports = mode: pkgs.writeShellScriptBin "lyren-ports-${mode}" ''
@@ -89,7 +102,9 @@
             ]}
             exec ${pkgs.python3}/bin/python3 -I ${sources}/harness/lyren_ports/run.py ${mode} \
               --lyr ${compiler}/bin/lyr \
-              --blood ${blood}/blood --fast-float ${fastFloat} "$@"
+              --blood ${blood}/blood --fast-float ${fastFloat} \
+              --image-libs ${lib.escapeShellArg imageLibs} \
+              --blood-source ${bloodSource} "$@"
           '';
         in
         rec {
