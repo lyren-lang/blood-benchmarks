@@ -125,7 +125,7 @@ baseline only has the original ports, so these runs omit it.
 | `tuned` | [fannkuch-redux](variants/fannkuch_redux.lyr) | Use 32-bit arrays for permutations, work and counters. Keep the first item across flips and unroll two inner swaps. |
 | `tuned` | [spectral-norm](variants/spectral_norm.lyr) | Share each input load among five rows or columns. Convert denominators with `f64.round`, preserve the order of each sum and finish the tail one row at a time. |
 | `tuned` | [mandelbrot](variants/mandelbrot.lyr) | Fill the output buffer up front. Count down two orbits together until one escapes. Finish the other pixel and any odd tail with the scalar loop. |
-| `simd` | [nbody](variants/nbody.lyr) | Use two binary64 lanes for pairs of planets. Each body receives all four velocity changes in the original order. |
+| `simd` | [nbody](variants/nbody.lyr) | Pair the Sun with Jupiter and Saturn with Uranus. Pack Neptune's x and y components together. Keep positions, velocities and masses in the loop arguments and apply each body's four changes in order. |
 
 The [argument reader](variants/cli.lyr) and [decimal formatter](variants/decimal.lyr)
 keep these programs on the direct Coda path. The original helper modules can
