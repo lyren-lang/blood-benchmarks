@@ -75,7 +75,7 @@ def large_tables(suite, built, agree):
     and the port refuses a key that any of them has twice."""
     folder = suite.work / "toml-large"
     folder.mkdir()
-    exe = built["lyren"][0]
+    ports = {name: exe for name, (exe, _) in built.items() if name.startswith("lyren")}
     made = []
     for size in (1, 15, 16, 17, 18, 40, 1000):
         keys = "".join(f"k{i} = {i}\n" for i in range(size))
@@ -86,11 +86,13 @@ def large_tables(suite, built, agree):
         made.append(path.name)
         for twice in (0, size // 2, size - 1):
             for again in (f"k{twice} = 0\n", f"[wide.k{twice}]\n", f"k{twice}.x = 0\n"):
-                (folder / "twice.toml").write_text(f"[wide]\n{keys}{again}")
-                run = subprocess.run([exe, "parse", folder / "twice.toml"],
-                                     capture_output=True, timeout=60)
-                if run.returncode != 1:
-                    raise ValueError(f"a second {again!r} behind {size} keys passed")
+                path = folder / "twice.toml"
+                path.write_text(f"[wide]\n{keys}{again}")
+                for label, exe in ports.items():
+                    run = subprocess.run([exe, "parse", path], capture_output=True, timeout=60)
+                    if run.returncode != 1:
+                        raise ValueError(f"{label}: duplicate {again!r} after {size} keys "
+                                         f"gave status {run.returncode}, expected 1")
     return made
 
 
