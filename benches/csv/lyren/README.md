@@ -21,9 +21,11 @@ lyr build --dialect full main.lyr --out csv_lyren
 
 ## Differences from the reference
 
-- Each row and its fields live in an arena of their own, which gives its memory back at the
-  end of the row. The reference frees each `String` and the `Vec` of the row.
-- A field is a vector of bytes whose UTF-8 is checked, not a `String`.
+- Unquoted and unescaped quoted fields are sliced zero-copy from the input buffer and folded
+  inline; only quoted fields with `""` escapes copy into a single reusable scratch buffer.
+  The reference allocates and frees a `String` for each field and a `Vec` for each row.
+- Delimiter and quote scanning reads eight bytes at a time, skipping `str.from_utf8` on
+  fields whose bytes are all below `0x80` and running full UTF-8 validation otherwise.
 - An `io error` line names the cause in the words of Lyren, without the system's number.
 - The clock of Lyren gave whole microseconds on macOS.
 - `run.sh` does not build or check this port;

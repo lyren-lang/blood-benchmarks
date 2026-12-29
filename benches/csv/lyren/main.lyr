@@ -1,20 +1,20 @@
-let env.core.array.(slice, vec)
-let env.core.bool.(bool, false, true)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, arena, mut, provider, ref)
-let env.core.num.(u8, u32, u64)
-let env.core.option.(none, option, some)
-let env.core.result.(err, ok, result)
-let env.core.text.(bytes, str, string)
-let env.std.cmp.(equal, greater, less, ordering)
-let env.std.fs
-let env.std.host.(
-  argument, exit, failure, io_error, now, print, print_error, reason, success
+let env.core.(
+  array.(slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut, ref),
+  num.(u8, u32, u64),
+  option.(none, option, some),
+  result.(err, ok, result),
+  text.(bytes, str, string),
 )
-let env.std.num.u64
-let env.std.parse
-let env.std.vec
+let env.std.(
+  cmp.(equal, greater, less, ordering),
+  fs,
+  host.(argument, exit, failure, io_error, now, print, print_error, reason, success),
+  num.u64, parse, vec,
+)
 
 let fnv_offset : u64 := 14695981039346656037
 
@@ -52,16 +52,55 @@ let fault := (
   | no_memory
 )
 
+// Where a row ends, with the accumulated fields and hash of that row.
+let row_step := (
+  | row_done   (u32, u64, u64, u64)
+  | row_faulty fault
+)
+
 // Where a field ends, and whether its row ends there too.
-let step := (
+let delim_step := (
   | next   u32
   | last   u32
   | faulty fault
 )
 
-// An arena only budgets: a program touches what it uses, and a local arena ends with
-// the function that made it.
+// Result of scanning a quoted field (either zero-copy slice or unescaped in scratch).
+let quoted_out := (
+  | q_slice  (u32, u32, u32, u64)
+  | q_copied (u32, u64)
+  | q_fault  fault
+)
+
+// An arena only budgets: a program touches what it uses.
 let memory := arena 4294967295
+
+let swar_ones : u64 := 0x0101010101010101
+
+let swar_high : u64 := 0x8080808080808080
+
+let swar_all : u64 := 0xffffffffffffffff
+
+let swar_comma : u64 := 0x2c2c2c2c2c2c2c2c
+
+let swar_lf : u64 := 0x0a0a0a0a0a0a0a0a
+
+let swar_cr : u64 := 0x0d0d0d0d0d0d0d0d
+
+let swar_quote : u64 := 0x2222222222222222
+
+// Byte index (0..7) of the lowest set bit in m, given m has bits only in swar_high.
+let hit_index : u64 -> u32 :=
+  | span -> u32 (((span & swar_ones) * swar_ones) >> 56) - 1
+
+// Upper bound min(len, start + max_field_bytes + 1) without u32 overflow.
+let field_cap : u32 -> u32 -> u64 -> u32 :=
+  | start len limit -> (
+    let room := len - start;
+    match u64 room ≤ limit with
+      | true  -> len
+      | false -> start + u32 limit + 1
+  )
 
 let fold_boundary : u64 -> bytes -> u64 / fail bounds :=
   | h f -> (
@@ -138,46 +177,144 @@ let invalid : u32 -> u32 -> string / alloc, fail oom :=
 let incomplete : u32 -> string / alloc, fail oom :=
   | k -> "incomplete utf-8 byte sequence from index ${k}"
 
-// The bytes between quotes. Gives the offset behind the closing quote as next.
-let quoted :
-  bytes -> limits -> u32 -> mut (vec u8) ->
-    step / alloc, state, fail bounds, diverge :=
-  | data max i field when i < slice.len data -> (
+// Scan an unquoted field up to cap, stopping at ',', '\n', or '\r'.
+// Returns (stop, hi) where (hi & swar_high) == 0 guarantees pure ASCII.
+let bare_scan : bytes -> u32 -> u32 -> u64 -> (u32, u64) / fail bounds, diverge :=
+  | data cap i hi
+    when 7 < slice.len data ∧ 7 < cap ∧ i ≤ cap - 8 ∧ i < slice.len data - 7 -> (
+      let lo := u32 data[
+        i
+      ] | (u32 data[i + 1] << 8) | (u32 data[i + 2] << 16) | (u32 data[i + 3] << 24);
+      let top := u32 data[
+        i + 4
+      ] | (u32 data[i + 5] << 8) | (u32 data[i + 6] << 16) | (u32 data[i + 7] << 24);
+      let w  := u64 lo | (u64 top << 32);
+      let xc := w ^ swar_comma;
+      let xl := w ^ swar_lf;
+      let xr := w ^ swar_cr;
+      let mc := (xc - swar_ones) & (xc ^ swar_all);
+      let ml := (xl - swar_ones) & (xl ^ swar_all);
+      let mr := (xr - swar_ones) & (xr ^ swar_all);
+      let m  := (mc | ml | mr) & swar_high;
+      match m with
+        | 0 -> bare_scan data cap (i + 8) (hi | w)
+        | _ -> (
+          let span := (m - 1) ^ m;
+          (i + hit_index span, hi | (w & (span >> 8)))
+        )
+    )
+  | data cap i hi -> bare_scan_tail data cap i hi
+
+let bare_scan_tail : bytes -> u32 -> u32 -> u64 -> (u32, u64) / fail bounds, diverge :=
+  | data cap i hi when i < cap ∧ i < slice.len data -> (
     let b := data[i];
     match b with
-      | 34 when i + 1 < slice.len data ∧ (data[i + 1] = 34) ->
-        quoted_push data max (i + 2) 34 field
-      | 34 -> next (i + 1)
-      | _  -> quoted_push data max (i + 1) b field
+      | 44 -> (i, hi)
+      | 10 -> (i, hi)
+      | 13 -> (i, hi)
+      | _  -> bare_scan_tail data cap (i + 1) (hi | u64 b)
   )
-  | _ _ i _ -> faulty (unclosed i)
+  | _ _ i hi -> (i, hi)
 
-let quoted_push :
-  bytes -> limits -> u32 -> u8 -> mut (vec u8) ->
-    step / alloc, state, fail bounds, diverge :=
-  | data max i b field -> match vec.push b field with
-    | err _ -> faulty no_memory
-    | ok _  -> match 0 with
-      | _ when max.field_bytes < u64 (vec.len field) -> faulty (too_large i)
-      | _                                               -> quoted data max i field
+// Scan for '"' up to cap. Returns (hit, hi), with hit == cap if no quote found.
+let quote_scan : bytes -> u32 -> u32 -> u64 -> (u32, u64) / fail bounds, diverge :=
+  | data cap i hi
+    when 7 < slice.len data ∧ 7 < cap ∧ i ≤ cap - 8 ∧ i < slice.len data - 7 -> (
+      let lo := u32 data[
+        i
+      ] | (u32 data[i + 1] << 8) | (u32 data[i + 2] << 16) | (u32 data[i + 3] << 24);
+      let top := u32 data[
+        i + 4
+      ] | (u32 data[i + 5] << 8) | (u32 data[i + 6] << 16) | (u32 data[i + 7] << 24);
+      let w := u64 lo | (u64 top << 32);
+      let x := w ^ swar_quote;
+      let m := (x - swar_ones) & (x ^ swar_all) & swar_high;
+      match m with
+        | 0 -> quote_scan data cap (i + 8) (hi | w)
+        | _ -> (
+          let span := (m - 1) ^ m;
+          (i + hit_index span, hi | (w & (span >> 8)))
+        )
+    )
+  | data cap i hi -> quote_scan_tail data cap i hi
 
-// The bytes up to a comma or a line end. Gives the offset of that byte as next.
-let bare :
-  bytes -> limits -> u32 -> mut (vec u8) ->
-    step / alloc, state, fail bounds, diverge :=
-  | data max i field when i < slice.len data -> (
+let quote_scan_tail : bytes -> u32 -> u32 -> u64 -> (u32, u64) / fail bounds, diverge :=
+  | data cap i hi when i < cap ∧ i < slice.len data -> (
     let b := data[i];
     match b with
-      | 44 -> next i
-      | 10 -> next i
-      | 13 -> next i
-      | _  -> match vec.push b field with
-        | err _ -> faulty no_memory
-        | ok _  -> match 0 with
-          | _ when max.field_bytes < u64 (vec.len field) -> faulty (too_large i)
-          | _ -> bare data max (i + 1) field
+      | 34 -> (i, hi)
+      | _  -> quote_scan_tail data cap (i + 1) (hi | u64 b)
   )
-  | _ _ i _ -> next i
+  | _ _ i hi -> (i, hi)
+
+// Parse a quoted field whose content begins at cstart (behind the opening '"').
+let quoted_start :
+  bytes -> limits -> u32 -> mut (vec u8) ->
+    quoted_out / alloc, state, fail bounds, diverge :=
+  | data max cstart scratch -> (
+    let len := slice.len data;
+    let cap := field_cap cstart len max.field_bytes;
+    let (hit, hi) := quote_scan data cap cstart 0;
+    match hit < cap with
+      | false -> (
+        match max.field_bytes < u64 (cap - cstart) with
+          | true  -> q_fault (too_large cap)
+          | false -> q_fault (unclosed  len)
+      )
+      | true  -> (
+        match 0 with
+          | _ when hit + 1 < len ∧ (data[hit + 1] = 34) -> (
+            match max.field_bytes < u64 (hit - cstart + 1) with
+              | true  -> q_fault (too_large (hit + 2))
+              | false -> (
+                vec.truncate 0 scratch;
+                match vec.append data[cstart..hit + 1] scratch with
+                  | err _ -> q_fault no_memory
+                  | ok _  -> quoted_escaped data max (hit + 2) hi scratch
+              )
+          )
+          | _ -> q_slice (cstart, hit, hit + 1, hi)
+      )
+  )
+
+// Continue parsing an escaped quoted field into scratch from p on.
+let quoted_escaped :
+  bytes -> limits -> u32 -> u64 -> mut (vec u8) ->
+    quoted_out / alloc, state, fail bounds, diverge :=
+  | data max p hi scratch -> (
+    let len := slice.len data;
+    let cur := u64 (vec.len scratch);
+    let rem := max.field_bytes - cur;
+    let cap := field_cap p len rem;
+    let (hit, hi2) := quote_scan data cap p hi;
+    match hit < cap with
+      | false -> (
+        match rem < u64 (cap - p) with
+          | true  -> q_fault (too_large cap)
+          | false -> q_fault (unclosed  len)
+      )
+      | true  -> (
+        match 0 with
+          | _ when hit + 1 < len ∧ (data[hit + 1] = 34) -> (
+            match rem < u64 (hit - p + 1) with
+              | true  -> q_fault (too_large (hit + 2))
+              | false -> (
+                match vec.append data[p..hit + 1] scratch with
+                  | err _ -> q_fault no_memory
+                  | ok _  -> quoted_escaped data max (hit + 2) hi2 scratch
+              )
+          )
+          | _ -> (
+            match p < hit with
+              | true  -> (
+                match vec.append data[p..hit] scratch with
+                  | err _ -> q_fault no_memory
+                  | ok _  -> q_copied (hit + 1, hi2)
+              )
+              | false -> q_copied (hit + 1, hi2)
+          )
+      )
+  )
 
 // The offset behind a line end that starts at i with the byte CR.
 let after_cr : bytes -> u32 -> u32 / fail bounds :=
@@ -185,7 +322,7 @@ let after_cr : bytes -> u32 -> u32 / fail bounds :=
   | _ i -> i + 1
 
 // What the byte behind a field says about its row.
-let delimited : bytes -> u32 -> step / fail bounds :=
+let delimited : bytes -> u32 -> delim_step / fail bounds :=
   | data i when i < slice.len data -> (
     match data[i] with
       | 44 -> next (i + 1)
@@ -195,116 +332,106 @@ let delimited : bytes -> u32 -> step / fail bounds :=
   )
   | _ i -> last i
 
-// Checks the text of a field and gives its vec to the row.
-let kept :
-  vec u8 -> mut (vec (vec u8)) ->
-    option fault / alloc, state, fail bounds, fail oom :=
-  | field row -> match str.from_utf8 (vec.view field) with
-    | err at -> some (broken (utf8_words (vec.view field) at))
-    | ok _   -> match vec.push field row with
-      | err _ -> some no_memory
-      | ok _  -> none
+// Validate UTF-8 only when scanning observed a byte >= 0x80.
+let check_utf8 : bytes -> u64 -> option fault / alloc, fail bounds, fail oom :=
+  | f hi -> match hi & swar_high with
+    | 0 -> none
+    | _ -> match str.from_utf8 f with
+      | err at -> some (broken (utf8_words f at))
+      | ok _   -> none
 
-// Reads the fields of one row from i on. last gives the offset behind the row.
+// Validate and fold one field inline. Ends any loan of f before the caller moves on.
+let fold_checked :
+  mode -> bytes -> u64 -> u64 -> u64 ->
+    result (u64, u64) fault / alloc, fail bounds, fail oom, diverge :=
+  | how f hi unesc h -> match check_utf8 f hi with
+    | some why -> err why
+    | none     -> ok (unesc + u64 (slice.len f), fold_field how h f)
+
+// Advance past the delimiter behind an accepted field.
+let advance_row :
+  bytes -> mode -> limits -> u32 -> u64 -> u64 -> u64 -> mut (vec u8) ->
+    row_step / alloc, state, fail bounds, fail oom, diverge :=
+  | data how max at nf unesc h scratch -> match delimited data at with
+    | faulty why -> row_faulty why
+    | last end   -> row_done (end, nf, unesc, h)
+    | next nexti -> row_fields data how max nexti nf unesc h scratch
+
+// Reads and folds the fields of one row from i on.
 let row_fields :
-  bytes -> limits -> u32 -> provider -> mut (vec (vec u8)) ->
-    step / alloc, state, fail bounds, fail oom, diverge :=
-  | _ max i _ row when max.fields_per_row ≤ u64 (vec.len row) -> faulty (too_many i)
-  | data max i desk row -> (
-    let field := mut (vec.empty_in desk ());
+  bytes -> mode -> limits -> u32 -> u64 -> u64 -> u64 -> mut (vec u8) ->
+    row_step / alloc, state, fail bounds, fail oom, diverge :=
+  | _ _ max i nf _ _ _ when max.fields_per_row ≤ nf -> row_faulty (too_many i)
+  | data how max i nf unesc h scratch -> (
+    let len := slice.len data;
     match 0 with
-      | _ when i < slice.len data ∧ (data[i] = 34) -> (
-        match quoted data max (i + 1) field with
-          | faulty why -> faulty why
-          | last at    -> last at
-          | next at    -> match kept field row with
-            | some why -> faulty why
-            | none     -> more data max desk row (delimited data at)
+      | _ when i < len ∧ (data[i] = 34) -> (
+        match quoted_start data max (i + 1) scratch with
+          | q_fault why -> row_faulty why
+          | q_slice (a, b, at, hi) -> (
+            match fold_checked how data[a..b] hi unesc h with
+              | err why     -> row_faulty why
+              | ok (u2, h2) -> advance_row data how max at (nf + 1) u2 h2 scratch
+          )
+          | q_copied (at, hi) -> (
+            match fold_checked how (vec.view scratch) hi unesc h with
+              | err why     -> row_faulty why
+              | ok (u2, h2) -> advance_row data how max at (nf + 1) u2 h2 scratch
+          )
       )
-      | _ -> match bare data max i field with
-        | faulty why -> faulty why
-        | last at    -> last at
-        | next at    -> (
-          match (vec.len row, vec.len field) with
-            | (0, 0) when at < slice.len data -> (
-              // An empty line is a row without fields.
-              match data[at] with
-                | 44 -> taken_field data max desk at field row
-                | _  -> delimited data at
-            )
-            | _                               -> taken_field data max desk at field row
-        )
+      | _ -> (
+        let cap := field_cap i len max.field_bytes;
+        let (stop, hi) := bare_scan data cap i 0;
+        match max.field_bytes < u64 (stop - i) with
+          | true  -> row_faulty (too_large (stop - 1))
+          | false -> (
+            match (nf, stop - i) with
+              | (0, 0) when stop < len -> (
+                // An empty line is a row without fields.
+                match data[stop] with
+                  | 44 -> (
+                    match fold_checked how data[i..stop] hi unesc h with
+                      | err why     -> row_faulty why
+                      | ok (u2, h2) -> advance_row data how max stop 1 u2 h2 scratch
+                  )
+                  | _  -> advance_row data how max stop 0 unesc h scratch
+              )
+              | _ -> (
+                match fold_checked how data[i..stop] hi unesc h with
+                  | err why     -> row_faulty why
+                  | ok (u2, h2) -> advance_row data how max stop (nf + 1) u2 h2 scratch
+              )
+          )
+      )
   )
 
-// Gives the field to the row and goes on behind the byte at at.
-let taken_field :
-  bytes -> limits -> provider -> u32 -> vec u8 -> mut (vec (vec u8)) ->
-    step / alloc, state, fail bounds, fail oom, diverge :=
-  | data max desk at field row -> match kept field row with
-    | some why -> faulty why
-    | none     -> more data max desk row (delimited data at)
-
-let more :
-  bytes -> limits -> provider -> mut (vec (vec u8)) -> step ->
-    step / alloc, state, fail bounds, fail oom, diverge :=
-  | data max desk row (next i) -> row_fields data max i desk row
-  | _ _ _ _ other              -> other
-
-let fold_fields :
-  mode -> ref (vec (vec u8)) -> u32 -> u64 -> u64 ->
-    (u64, u64) / fail bounds, diverge :=
-  | how row k unesc h when k < vec.len row -> (
-    let (bytes_seen, hashed) := fold_one how row[k] h;
-    fold_fields how row (k + 1) (unesc + bytes_seen) hashed
-  )
-  | _ _ _ unesc h -> (unesc, h)
-
-let fold_one : mode -> ref (vec u8) -> u64 -> (u64, u64) / fail bounds, diverge :=
-  | how field h -> (
-    let f := vec.view field;
-    (u64 (slice.len f), fold_field how h f)
-  )
-
-// The row and its fields live in an arena of their own, which ends with this call.
-let one_row :
-  bytes -> mode -> limits -> u32 -> totals ->
-    result (u32, totals) fault / alloc, state, fail bounds, fail oom, diverge :=
-  | data how max i t -> (
-    let desk := arena 4294967295;
-    let row  := mut (vec.empty_in desk ());
-    match row_fields data max i desk row with
-      | faulty why -> err why
-      | next at    -> ok (at, t)
-      | last at    -> (
-        let nf := u64 (vec.len row);
-        let (unesc, h) := fold_fields how row 0 t.unesc t.hash;
+let rows_from :
+  bytes -> mode -> limits -> u32 -> totals -> mut (vec u8) ->
+    result totals fault / alloc, state, fail bounds, fail oom, diverge :=
+  | data how max i t scratch when i < slice.len data -> (
+    match row_fields data how max i 0 t.unesc t.hash scratch with
+      | row_faulty why -> err why
+      | row_done (at, nf, unesc, h) -> (
         let sum := totals (
           rows   := t.rows   + 1,
           fields := t.fields + nf,
           unesc  := unesc,
           hash   := fold_row_end how h nf
         );
-        ok (at, sum)
+        rows_from data how max at sum scratch
       )
   )
-
-let rows_from :
-  bytes -> mode -> limits -> u32 -> totals ->
-    result totals fault / alloc, state, fail bounds, fail oom, diverge :=
-  | data how max i t when i < slice.len data -> (
-    match one_row data how max i t with
-      | err why      -> err why
-      | ok (at, sum) -> rows_from data how max at sum
-  )
-  | _ _ _ _ t -> ok t
+  | _ _ _ _ t _ -> ok t
 
 let run_pass :
   bytes -> mode -> limits ->
     result totals fault / alloc, state, fail bounds, fail oom, diverge :=
-  | data how max ->
+  | data how max -> (
+    let scratch := mut (vec.empty_in memory ());
     rows_from data how max 0 (
       totals (rows := 0, fields := 0, unesc := 0, hash := init_hash how)
-    )
+    ) scratch
+  )
 
 let line_at : bytes -> u32 -> u32 -> u64 -> u64 / fail bounds, diverge :=
   | data end i line when i < end -> (

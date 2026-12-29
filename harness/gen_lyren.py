@@ -65,8 +65,9 @@ DIFFERS = {
         ("c", "rust", "go", BLOOD_LABEL), ARRAY_OF_STRUCTS),
     ("smhasher3-hash", "*"): dict.fromkeys(("c", BLOOD_LABEL), WORDS),
     ("csv", "*"): {
-        "rust": "allocates and frees a String for each field; the port gives each row an "
-                "arena",
+        "rust": "allocates and frees a String for each field; the port slices unescaped "
+                "fields zero-copy, reuses one scratch buffer for escaped quotes and folds "
+                "fields inline",
     },
     ("bvr41", "map_u64_lookup"): {
         "rust": "std HashMap with SipHash; the port has env.std.hash_map with hash.mix",
