@@ -1,7 +1,9 @@
 {
   "system": "Linux",
   "machine": "x86_64",
-  "release": "7.0.0-1020-azure",
+  "release": "6.6.141",
+  "runner": "blacksmith-32vcpu-ubuntu-2404",
+  "logical_cpus": 32,
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
@@ -18,7 +20,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "cpu": "AMD EPYC",
     "current": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)"
   },
   "mode": "bench",
@@ -28,7 +30,7 @@
   "blood_cpu": "x86-64-v3",
   "blood_jobs": 3,
   "thin": false,
-  "driver_sha256": "40511c5754cb9a5bf83b75f3cde5ec775d88f5b82cc9515e7a256a5ee812a4df",
+  "driver_sha256": "348e835479433b7a456e12884cb045484f7c654a35fd9cdb3c4bac512795c6de",
   "manifest_sha256": "d0dae5ad91ff64d2c8e47f059efe2210a168f93d66e2590c3cadc5195371d8ab",
   "kernel": "fannkuch-redux",
   "n": 10,
@@ -101,7 +103,7 @@
       ]
     }
   },
-  "started": "2026-12-29T03:45:12.614062+00:00",
+  "started": "2026-12-29T17:58:01.136785+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -109,28 +111,32 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 215.063794,
-      "mad_ms": 1.0637470000000064,
-      "minimum_ms": 213.38846,
-      "maximum_ms": 219.994749
+      "median_ms": 168.3318725,
+      "mad_ms": 0.8033405000000045,
+      "minimum_ms": 165.488857,
+      "maximum_ms": 173.623869,
+      "instructions": 40
     },
     "blood-0.0.26": {
-      "median_ms": 216.719537,
-      "mad_ms": 1.5169294999999892,
-      "minimum_ms": 214.677062,
-      "maximum_ms": 219.551108
+      "median_ms": 165.851722,
+      "mad_ms": 1.615040499999992,
+      "minimum_ms": 162.449036,
+      "maximum_ms": 169.942807,
+      "instructions": 40
     },
     "lyren": {
-      "median_ms": 302.91634150000004,
-      "mad_ms": 1.1867850000000146,
-      "minimum_ms": 300.588948,
-      "maximum_ms": 310.833474
+      "median_ms": 192.086345,
+      "mad_ms": 1.501499999999993,
+      "minimum_ms": 190.530275,
+      "maximum_ms": 210.570862,
+      "instructions": 0
     },
     "lyren-baseline": {
-      "median_ms": 325.05246150000005,
-      "mad_ms": 2.8153804999999466,
-      "minimum_ms": 320.551726,
-      "maximum_ms": 328.818886
+      "median_ms": 197.183832,
+      "mad_ms": 1.7882220000000046,
+      "minimum_ms": 194.936127,
+      "maximum_ms": 200.203548,
+      "instructions": 0
     }
   },
   "runs": 10
