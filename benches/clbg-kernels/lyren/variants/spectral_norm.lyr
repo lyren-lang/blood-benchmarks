@@ -1,0 +1,125 @@
+let env.cli.(size, emit)
+let env.core.array.(slice, vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, out_of_range)
+let env.core.mem.(arena, mut, ref)
+let env.core.num.(f64, u32, u64)
+let env.core.option.(none, some)
+let env.std.host.(failure)
+let env.decimal.(nine)
+let env.std.math.(sqrt)
+let env.std.num.f64
+let env.std.vec
+
+let entry : u64 -> u64 -> f64 / fail out_of_range :=
+  | i j -> (
+    let s := i + j;
+    let d := ((s * (s + 1)) >> 1) + i + 1;
+    1.0 / f64.round d
+  )
+
+let row : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
+  | x i j sum when j < slice.len x -> row x i (j + 1) (sum + entry i (u64 j) * x[j])
+  | _ _ _ sum -> sum
+
+let column : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
+  | x i j sum when j < slice.len x -> column x i (j + 1) (sum + entry (u64 j) i * x[j])
+  | _ _ _ sum -> sum
+
+// T(s + 1) - T(s) = s + 1. Moving down a row also increments i,
+// so successive denominator gaps start at s + 2 and grow by one.
+let five_rows :
+  ref (slice f64) -> u32 -> u64 ->
+  f64 -> f64 -> f64 -> f64 -> f64 ->
+    (f64, f64, f64, f64, f64) / diverge, fail out_of_range :=
+  | x j i v0 v1 v2 v3 v4 when j < slice.len x -> (
+    let a := x[j];
+    let s := i + u64 j;
+    let d := ((s * (s + 1)) >> 1) + i + 1;
+    let y0 := v0 + (1.0 / f64.round d) * a;
+    let y1 := v1 + (1.0 / f64.round (d + (s + 2))) * a;
+    let y2 := v2 + (1.0 / f64.round (d + 2 * (s + 2) + 1)) * a;
+    let y3 := v3 + (1.0 / f64.round (d + 3 * (s + 2) + 3)) * a;
+    let y4 := v4 + (1.0 / f64.round (d + 4 * (s + 2) + 6)) * a;
+    five_rows x (j + 1) i y0 y1 y2 y3 y4
+  )
+  | _ _ _ v0 v1 v2 v3 v4 -> (v0, v1, v2, v3, v4)
+
+// Across columns the row stays fixed, so the first gap is s + 1.
+let five_columns :
+  ref (slice f64) -> u32 -> u64 ->
+  f64 -> f64 -> f64 -> f64 -> f64 ->
+    (f64, f64, f64, f64, f64) / diverge, fail out_of_range :=
+  | x j i v0 v1 v2 v3 v4 when j < slice.len x -> (
+    let a := x[j];
+    let s := i + u64 j;
+    let d := ((s * (s + 1)) >> 1) + u64 j + 1;
+    let y0 := v0 + (1.0 / f64.round d) * a;
+    let y1 := v1 + (1.0 / f64.round (d + (s + 1))) * a;
+    let y2 := v2 + (1.0 / f64.round (d + 2 * (s + 1) + 1)) * a;
+    let y3 := v3 + (1.0 / f64.round (d + 3 * (s + 1) + 3)) * a;
+    let y4 := v4 + (1.0 / f64.round (d + 4 * (s + 1) + 6)) * a;
+    five_columns x (j + 1) i y0 y1 y2 y3 y4
+  )
+  | _ _ _ v0 v1 v2 v3 v4 -> (v0, v1, v2, v3, v4)
+
+let multiply :
+  ref (slice f64) -> mut (slice f64) -> bool -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | x y transpose i when i < slice.len y && i + 4 < slice.len y -> (
+    let (s0, s1, s2, s3, s4) := match transpose with
+      | false -> five_rows x 0 (u64 i) 0.0 0.0 0.0 0.0 0.0
+      | true  -> five_columns x 0 (u64 i) 0.0 0.0 0.0 0.0 0.0;
+    y[i] := s0;
+    y[i + 1] := s1;
+    y[i + 2] := s2;
+    y[i + 3] := s3;
+    y[i + 4] := s4;
+    multiply x y transpose (i + 5)
+  )
+  | x y transpose i when i < slice.len y -> (
+    y[i] := match transpose with
+      | false -> row x (u64 i) 0 0.0
+      | true  -> column x (u64 i) 0 0.0;
+    multiply x y transpose (i + 1)
+  )
+  | _ _ _ _ -> ()
+
+let power :
+  mut (vec f64) -> mut (vec f64) -> mut (vec f64) -> u32 ->
+    () / state, diverge, fail bounds, fail out_of_range :=
+  | _ _ _ 0 -> ()
+  | u v tmp rounds -> (
+    multiply (vec.view u)   (mut tmp[0..vec.len tmp]) false 0;
+    multiply (vec.view tmp) (mut v[0..vec.len   v])   true  0;
+    multiply (vec.view v)   (mut tmp[0..vec.len tmp]) false 0;
+    multiply (vec.view tmp) (mut u[0..vec.len   u])   true  0;
+    power u v tmp (rounds - 1)
+  )
+
+let norm :
+  ref (slice f64) -> ref (slice f64) -> u32 -> f64 -> f64 ->
+    f64 / diverge, fail bounds :=
+  | u v i vbv vv when i < slice.len v -> (
+    let vi := v[i];
+    norm u v (i + 1) (vbv + u[i] * vi) (vv + vi * vi)
+  )
+  | _ _ _ vbv vv -> sqrt (vbv / vv)
+
+let main :=
+  | () -> match size 2500 1000000000 with
+    | none   -> failure 2
+    | some n -> (
+      let a := arena 2147483647;
+      let b := arena 2147483647;
+      let c := arena 2147483647;
+      let u   : vec f64 := mut (vec.empty_in a ());
+      let v   : vec f64 := mut (vec.empty_in b ());
+      let tmp : vec f64 := mut (vec.empty_in c ());
+      vec.grow n (| _ -> 1.0) u;
+      vec.grow n (| _ -> 0.0) v;
+      vec.grow n (| _ -> 0.0) tmp;
+      power u v tmp 10;
+      emit "${nine (norm (vec.view u) (vec.view v) 0 0.0 0.0)}\n"
+    )

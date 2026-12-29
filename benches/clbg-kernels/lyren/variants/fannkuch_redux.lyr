@@ -1,0 +1,123 @@
+let env.cli.(size, emit)
+let env.core.array.(slice)
+let env.core.bool.(false, true)
+let env.core.effect.(diverge, fail, state)
+let env.core.failure.(bounds, out_of_range)
+let env.core.mem.(arena, mut, ref)
+let env.core.num.(i64, u32, u64)
+let env.core.option.(none, some)
+let env.std.host.(failure)
+let env.std.vec
+
+let main :=
+  | () -> match size 10 20 with
+    | none   -> failure 2
+    | some n -> (
+      let memory := arena 256;
+      let perm   := mut (vec.empty_in memory ());
+      let work   := mut (vec.empty_in memory ());
+      let counts := mut (vec.empty_in memory ());
+      vec.grow n (| i -> i) perm;
+      vec.grow n (| _ -> u32 0) work;
+      vec.grow n (| _ -> u32 0) counts;
+      let (sum, best) := permutations n 0 0 0
+        (mut perm[0..vec.len perm])
+        (mut work[0..vec.len work])
+        (mut counts[0..vec.len counts]);
+      emit "${sum}\nPfannkuchen(${n}) = ${best}\n"
+    )
+
+let permutations :
+  u32 -> u64 -> i64 -> i64 -> mut (slice u32) -> mut (slice u32) -> mut (slice u32) ->
+    (i64, i64) / state, diverge, fail bounds, fail out_of_range :=
+  | 0 _ sum best _ _ _     -> (sum, best)
+  | r index sum best perm work counts -> (
+    reset r counts;
+    copy 0 perm work;
+    let count := flips 0 work[0] work;
+    let total := match index & 1 with
+      | 0 -> sum + count
+      | _ -> sum - count;
+    let top := match best < count with
+      | true  -> count
+      | false -> best;
+    match advance 1 perm counts with
+      | 0    -> (total, top)
+      | next -> permutations next (index + 1) total top perm work counts
+  )
+
+let reset : u32 -> mut (slice u32) -> () / state, diverge, fail bounds :=
+  | 1 _ -> ()
+  | r counts -> (
+    counts[r - 1] := r;
+    reset (r - 1) counts
+  )
+
+let copy :
+  u32 -> ref (slice u32) -> mut (slice u32) -> () / state, diverge, fail bounds :=
+  | i perm work when i < slice.len perm -> (
+    work[i] := perm[i];
+    copy (i + 1) perm work
+  )
+  | _ _ _ -> ()
+
+// A flip moves first to work[first] and brings the old endpoint to the front.
+// Only the interior remains to reverse, so the new first can stay in a register.
+let flips :
+  i64 -> u32 -> mut (slice u32) ->
+    i64 / state, diverge, fail bounds, fail out_of_range :=
+  | count 0 _ -> count
+  | count first work -> (
+    let next := work[first];
+    work[first] := first;
+    match first with
+      | _ when 2 < first -> (
+        let tmp := work[1];
+        work[1] := work[first - 1];
+        work[first - 1] := tmp;
+        ()
+      )
+      | _ -> ();
+    match first with
+      | _ when 4 < first -> (
+        let tmp := work[2];
+        work[2] := work[first - 2];
+        work[first - 2] := tmp;
+        ()
+      )
+      | _ -> ();
+    match first with
+      | _ when 6 < first -> reverse 3 (first - 3) work
+      | _ -> ();
+    flips (count + 1) next work
+  )
+
+let reverse : u32 -> u32 -> mut (slice u32) -> () / state, diverge, fail bounds :=
+  | i j work when i < j -> (
+    let x := work[i];
+    work[i] := work[j];
+    work[j] := x;
+    reverse (i + 1) (j - 1) work
+  )
+  | _ _ _ -> ()
+
+let advance :
+  u32 -> mut (slice u32) -> mut (slice u32) -> u32 / state, diverge, fail bounds :=
+  | r perm counts when r < slice.len perm -> (
+    let first := perm[0];
+    shift 0 r perm;
+    perm[r] := first;
+    let remaining := counts[r] - 1;
+    counts[r] := remaining;
+    match remaining with
+      | 0 -> advance (r + 1) perm counts
+      | _ -> r
+  )
+  | _ _ _ -> 0
+
+let shift : u32 -> u32 -> mut (slice u32) -> () / state, diverge, fail bounds :=
+  | i r perm when i < r -> (
+    perm[i] := perm[i + 1];
+    shift (i + 1) r perm
+  )
+  | _ _ _ -> ()
