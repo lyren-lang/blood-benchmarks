@@ -308,11 +308,14 @@ def can_count():
     if not shutil.which("perf"):
         return False
     try:
-        probe, count = perf_stat("true", [])
+        # Some virtual counters accept the event but report only a few dozen instructions.
+        steps = 10000
+        probe, count = perf_stat(sys.executable, ["-I", "-S", "-c",
+                                                   f"for i in range({steps}): pass"])
     except (OSError, subprocess.TimeoutExpired) as error:
         print(f"  Counter probe failed: {error}", flush=True)
         return False
-    if probe.returncode or probe.stderr or count is None:
+    if probe.returncode or probe.stderr or count is None or count < steps:
         print("  No instruction counts on this runner", flush=True)
         return False
     return True
@@ -325,7 +328,7 @@ def counters(exe, args, expected, canon=None):
             raise ValueError(f"{exe.name} {args} exited {run.returncode}: {run.stderr[:400]!r}")
         if (canon(run.stdout) if canon else run.stdout) != expected:
             raise ValueError(f"{exe.name}: output changed during counter collection")
-        return {"instructions": count} if count is not None else {}
+        return {"instructions": count} if count else {}
     run = subprocess.run(["/usr/bin/time", "-lp", exe, *map(str, args)],
                          stdin=subprocess.DEVNULL, capture_output=True,
                          check=True, timeout=180)

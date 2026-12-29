@@ -10,7 +10,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import run as clbg
 
@@ -35,7 +35,7 @@ class Sources(unittest.TestCase):
         self.assertEqual(clbg.lyren_source("lyren-previous", opts, source, relative),
                          clbg.HERE / relative)
         with self.assertRaises(FileNotFoundError):
-            clbg.build_lyren("lyren-previous", "example", lambda: Path("absent").read_bytes())
+            clbg.build_lyren("lyren-previous", "example", Mock(side_effect=FileNotFoundError))
 
     def test_incomplete_source_comparison_is_refused(self):
         parser = argparse.ArgumentParser()
@@ -87,11 +87,16 @@ mode = os.environ['FAKE_COUNTER']
 if mode == 'denied':
     sys.exit('Permission denied')
 report = Path(sys.argv[sys.argv.index('-o') + 1])
-if mode == 'absent' or mode == 'lost' and Path(target[0]).name != 'true':
+probe = target[1:3] == ['-I', '-S']
+if mode == 'absent' or mode == 'lost' and not probe:
     report.write_text('<not supported>;;instructions:u\\n')
+elif mode == 'stuck':
+    report.write_text('40;;instructions:u\\n')
+elif mode == 'zero' or mode == 'lost_zero' and not probe:
+    report.write_text('0;;instructions:u\\n')
 else:
-    report.write_text('714;;instructions:u\\n')
-if Path(target[0]).name != 'true':
+    report.write_text('20000;;instructions:u\\n' if probe else '714;;instructions:u\\n')
+if not probe:
     os.environ['WRAPPED'] = 'yes'
 os.execvp(target[0], target)
 """)
@@ -139,6 +144,18 @@ if os.environ.get('WRAPPED'):
     def test_no_event_still_warms_up(self):
         self.assertNotIn("instructions", self.measure("absent"))
         self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_zero_counter_still_warms_up(self):
+        self.assertNotIn("instructions", self.measure("zero"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_stuck_counter_still_warms_up(self):
+        self.assertNotIn("instructions", self.measure("stuck"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_zero_after_a_good_probe_keeps_the_checked_warmup(self):
+        self.assertNotIn("instructions", self.measure("lost_zero"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["yes", "no"])
 
     def test_lost_event_keeps_the_checked_warmup(self):
         self.assertNotIn("instructions", self.measure("lost"))
