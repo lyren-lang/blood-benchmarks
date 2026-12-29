@@ -5,11 +5,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "46be5d931c4b33a869d92d677e6249579195c52dbd06a452257b306f845e3133",
+    "lyren": "5057c9996b354c496292e4824cc69b191b5778eae291e532fcc2dab58e4d0aab",
     "lyren_sha256": {
-      "lyr": "2886154a579c5eca91f69828444897faa14e0adb0d30c4b9368f2e55fdceba93",
-      "next_coda": "10e761264507ec3d78b5c671a91dce0c3707a5777cf148c148a0e4d76f0eacf5",
-      "x64_linux": "624311d05c6ac697965b5dbc2a09f2945b7173c69c2188120c0d166ff723213e"
+      "lyr": "98824894e6ac8d251138a1767242497d9178d484f41e28e662f2a66e4319dac9",
+      "next_coda": "bd1fe622e30c96e715bb236d88476c6277ebd9fd1a181d8be56c39c0ababeefd",
+      "x64_linux": "1ff914a3eb0648c6735cac06ed7e39dfd4729633c156c602ae5478c4d9872201"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -18,7 +18,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "Intel(R) Xeon(R) 6973P-C",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
     "current": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)",
     "go": "go1.27.5"
@@ -53,7 +53,7 @@
     "lyren": {
       "bytes": 3826,
       "stripped_bytes": 3826,
-      "sha256": "c913e9137db395557c20873ae90d76d29a1b59f140c29999ded9978c4bf14ae5",
+      "sha256": "1b1bc1cff547623be82d1726d9f2c866a2980de451b7f197a04aed499ee2e549",
       "flags": [
         "build",
         "--dialect",
@@ -95,7 +95,7 @@
     "go": {
       "bytes": 2348568,
       "stripped_bytes": 1519800,
-      "sha256": "e27977e3286f9011f92a3c8edb5b12065676f95858912c5144f40e2a5d442e4c",
+      "sha256": "aa5be929b79af1530f86393fe5b136f03c4493871e605c7016ed3351d26d8766",
       "flags": [
         "GOAMD64=v3",
         "build",
@@ -112,7 +112,7 @@
       ]
     }
   },
-  "started": "2026-12-29T03:36:00.843084+00:00",
+  "started": "2026-12-29T03:43:41.955922+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -120,40 +120,40 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 190.1105715,
-      "mad_ms": 0.17167500000000757,
-      "minimum_ms": 189.847728,
-      "maximum_ms": 190.577846
+      "median_ms": 191.71594,
+      "mad_ms": 0.6742289999999826,
+      "minimum_ms": 189.846684,
+      "maximum_ms": 194.152354
     },
     "lyren-baseline": {
-      "median_ms": 226.15407199999999,
-      "mad_ms": 0.19360549999998966,
-      "minimum_ms": 225.819495,
-      "maximum_ms": 254.264523
+      "median_ms": 216.8225355,
+      "mad_ms": 0.8580320000000086,
+      "minimum_ms": 214.991133,
+      "maximum_ms": 218.727773
     },
     "c": {
-      "median_ms": 186.84665,
-      "mad_ms": 0.15627250000000004,
-      "minimum_ms": 186.546272,
-      "maximum_ms": 201.702533
+      "median_ms": 190.443439,
+      "mad_ms": 0.3284060000000011,
+      "minimum_ms": 189.828136,
+      "maximum_ms": 194.502603
     },
     "rust": {
-      "median_ms": 186.4566665,
-      "mad_ms": 0.13053999999999633,
-      "minimum_ms": 186.075655,
-      "maximum_ms": 186.949963
+      "median_ms": 190.10769399999998,
+      "mad_ms": 0.8358830000000097,
+      "minimum_ms": 188.64837,
+      "maximum_ms": 194.147854
     },
     "go": {
-      "median_ms": 196.6273765,
-      "mad_ms": 0.6112610000000132,
-      "minimum_ms": 195.745355,
-      "maximum_ms": 201.327048
+      "median_ms": 204.472214,
+      "mad_ms": 0.8608519999999942,
+      "minimum_ms": 203.420175,
+      "maximum_ms": 212.059832
     },
     "blood-0.0.26": {
-      "median_ms": 187.43114500000001,
-      "mad_ms": 0.13569450000001382,
-      "minimum_ms": 187.266891,
-      "maximum_ms": 188.222804
+      "median_ms": 191.541515,
+      "mad_ms": 1.3251185000000163,
+      "minimum_ms": 189.81664,
+      "maximum_ms": 209.348857
     }
   },
   "runs": 10

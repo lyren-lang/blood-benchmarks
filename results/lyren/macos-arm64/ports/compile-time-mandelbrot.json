@@ -5,12 +5,12 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "46be5d931c4b33a869d92d677e6249579195c52dbd06a452257b306f845e3133",
+    "lyren": "5057c9996b354c496292e4824cc69b191b5778eae291e532fcc2dab58e4d0aab",
     "lyren_sha256": {
-      "lyr": "89eb2083657fbd3945fec3c0903539f56402a1c3077006d5d127e49c87b3f71e",
-      "next_coda": "3e6bd704cfcba5ef57d1256e659b3d980152d2f61828b35b54e6a9dc980a2a63",
-      "aarch64_macos": "cb0606ab2a728a189a1b64ea76b6acdee24ab97ba84ab21b9b9f2f6f7518cad4",
-      "x64_linux": "0750076bd0bd0d6fddf66e38bb003b898ad4b7473ff20dcc3d5b4eeee8eebad7"
+      "lyr": "92559919cf1b0de8173b21a52177eec2ba52222ec5eb2e86217f0689fcdb9ff0",
+      "next_coda": "1d6a80f43380e711dea6d6dcad34891fdbf76519672fcc375d52d7abe5349c52",
+      "aarch64_macos": "613590a4d3862ed4feb4108144592d83bdd918d1993dda359e0ecf94ca5eee91",
+      "x64_linux": "e0cc82ca076ba008834d02894f9fae4263e51514016874fd29ae48bce4e3eedb"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -57,7 +57,7 @@
     "lyren": {
       "bytes": 33896,
       "stripped_bytes": 33928,
-      "sha256": "4ae06a5a40c8dc0dfcb01420c97b48f4b95ca8cef81dfa47d8185c7103cdc346",
+      "sha256": "893522f68e6681a2b49e2860284fc03857d3322e7dd8b9bed650b0a4c31cfc7d",
       "flags": [
         "build",
         "--dialect",
@@ -99,7 +99,7 @@
     "go": {
       "bytes": 2429746,
       "stripped_bytes": 2330816,
-      "sha256": "6d5e7d77b5afb397cc1ef2fb938cd71fb1e4192c73682c63a1570ffb65661126",
+      "sha256": "b6970d9afb302906e675aba50c925794a18b529745c7ba6c8baf0983ed607b4d",
       "flags": [
         "build",
         "-gcflags=-d=fmahash=n"
@@ -115,7 +115,7 @@
       ]
     }
   },
-  "started": "2026-12-29T03:37:55.529414+00:00",
+  "started": "2026-12-29T03:45:24.968226+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -123,45 +123,45 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 285.52770799999996,
-      "mad_ms": 19.170124499999957,
-      "minimum_ms": 254.183,
-      "maximum_ms": 378.254792,
+      "median_ms": 320.7411875,
+      "mad_ms": 16.394353999999993,
+      "minimum_ms": 295.180333,
+      "maximum_ms": 360.459834,
       "peak_rss_bytes": 1228800
     },
     "lyren-baseline": {
-      "median_ms": 322.71335450000004,
-      "mad_ms": 21.946812499999993,
-      "minimum_ms": 291.108125,
-      "maximum_ms": 422.457083,
+      "median_ms": 336.88575000000003,
+      "mad_ms": 26.551833500000043,
+      "minimum_ms": 285.975167,
+      "maximum_ms": 374.560958,
       "peak_rss_bytes": 1359872
     },
     "c": {
-      "median_ms": 373.80797900000005,
-      "mad_ms": 18.534562999999963,
-      "minimum_ms": 312.668333,
-      "maximum_ms": 461.839625,
+      "median_ms": 375.460417,
+      "mad_ms": 19.99739599999998,
+      "minimum_ms": 339.405334,
+      "maximum_ms": 437.731583,
       "peak_rss_bytes": 1146880
     },
     "rust": {
-      "median_ms": 319.2761875,
-      "mad_ms": 17.420604499999996,
-      "minimum_ms": 294.69875,
-      "maximum_ms": 383.453625,
+      "median_ms": 331.622083,
+      "mad_ms": 8.36325050000002,
+      "minimum_ms": 312.503708,
+      "maximum_ms": 352.915625,
       "peak_rss_bytes": 1409024
     },
     "go": {
-      "median_ms": 364.6902085,
-      "mad_ms": 15.48720849999998,
-      "minimum_ms": 332.747667,
-      "maximum_ms": 393.685334,
-      "peak_rss_bytes": 3751936
+      "median_ms": 405.0814995,
+      "mad_ms": 44.68718749999999,
+      "minimum_ms": 340.832417,
+      "maximum_ms": 495.323917,
+      "peak_rss_bytes": 3719168
     },
     "blood-0.0.26": {
-      "median_ms": 313.26681299999996,
-      "mad_ms": 21.05564599999994,
-      "minimum_ms": 290.330459,
-      "maximum_ms": 360.858542,
+      "median_ms": 355.3520625,
+      "mad_ms": 14.840146000000004,
+      "minimum_ms": 306.220125,
+      "maximum_ms": 386.725667,
       "peak_rss_bytes": 1343488
     }
   },
