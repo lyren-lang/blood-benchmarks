@@ -33,7 +33,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "5d6f58166a9d58b607207ccecc5944c4b424ee031983cdfeef22cdbb291442e1",
-  "clbg_driver_sha256": "5a8ee495a19e38d8837c76b4049ec87dd2a5cdfd671e30b229f9809199979f3b",
+  "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
   "suite": "smhasher3-hash",
   "program": "64mib",
   "scope": "idiomatic-safe",
@@ -106,7 +106,7 @@
       ]
     }
   },
-  "started": "2026-12-29T19:27:49.822245+00:00",
+  "started": "2026-12-29T19:39:07.120127+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -114,31 +114,31 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 628.4233959999999,
-      "mad_ms": 2.6668125000000487,
-      "minimum_ms": 610.421041,
-      "maximum_ms": 633.695125,
+      "median_ms": 612.3701455,
+      "mad_ms": 0.3432705000000169,
+      "minimum_ms": 611.893875,
+      "maximum_ms": 664.373833,
       "peak_rss_bytes": 135675904
     },
     "lyren-baseline": {
-      "median_ms": 3067.8827295,
-      "mad_ms": 8.13389600000005,
-      "minimum_ms": 3058.132208,
-      "maximum_ms": 3159.342542,
+      "median_ms": 3036.852729,
+      "mad_ms": 1.4635830000001988,
+      "minimum_ms": 3034.577667,
+      "maximum_ms": 3065.148792,
       "peak_rss_bytes": 202784768
     },
     "c": {
-      "median_ms": 148.680542,
-      "mad_ms": 0.8432085000000029,
-      "minimum_ms": 147.343208,
-      "maximum_ms": 150.344334,
+      "median_ms": 138.28052100000002,
+      "mad_ms": 0.5301249999999982,
+      "minimum_ms": 137.441333,
+      "maximum_ms": 139.009542,
       "peak_rss_bytes": 68337664
     },
     "blood-0.0.26": {
-      "median_ms": 148.57999999999998,
-      "mad_ms": 0.8797920000000232,
-      "minimum_ms": 146.220625,
-      "maximum_ms": 149.614167,
+      "median_ms": 138.2819585,
+      "mad_ms": 0.8325209999999998,
+      "minimum_ms": 137.388875,
+      "maximum_ms": 140.049292,
       "peak_rss_bytes": 68583424
     }
   },
