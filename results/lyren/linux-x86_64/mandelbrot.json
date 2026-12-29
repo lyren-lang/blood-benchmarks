@@ -18,7 +18,7 @@
       "next_coda": "9e6f4bc992cd627511f097920f5b69f7bbfb12607a6534e26160e993c0dbcf7d",
       "x64_linux": "bf39d55d669ae1c2c4127d1d67e8fa5fef799970169a013886e688ec2cee23f2"
     },
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
     "current": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)"
   },
   "mode": "bench",
@@ -103,7 +103,7 @@
       ]
     }
   },
-  "started": "2026-12-29T02:28:08.960638+00:00",
+  "started": "2026-12-29T03:36:59.119799+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -111,28 +111,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 981.6033305000001,
-      "mad_ms": 0.6009315000000015,
-      "minimum_ms": 980.714326,
-      "maximum_ms": 982.338012
+      "median_ms": 1116.5122595,
+      "mad_ms": 0.07799149999993915,
+      "minimum_ms": 1116.41495,
+      "maximum_ms": 1116.975447
     },
     "blood-0.0.26": {
-      "median_ms": 983.282045,
-      "mad_ms": 0.4352869999999598,
-      "minimum_ms": 982.382083,
-      "maximum_ms": 984.074543
+      "median_ms": 1116.2744910000001,
+      "mad_ms": 0.05992350000008173,
+      "minimum_ms": 1116.161491,
+      "maximum_ms": 1116.423836
     },
     "lyren": {
-      "median_ms": 1009.397573,
-      "mad_ms": 0.25777900000002774,
-      "minimum_ms": 1008.955741,
-      "maximum_ms": 1009.752283
+      "median_ms": 1116.56535,
+      "mad_ms": 0.20426150000002963,
+      "minimum_ms": 1116.359154,
+      "maximum_ms": 1116.810938
     },
     "lyren-baseline": {
-      "median_ms": 1051.921747,
-      "mad_ms": 0.3034210000000712,
-      "minimum_ms": 1051.594715,
-      "maximum_ms": 1053.015104
+      "median_ms": 1194.8858165000001,
+      "mad_ms": 0.3904944999999316,
+      "minimum_ms": 1194.225971,
+      "maximum_ms": 1195.420195
     }
   },
   "runs": 4

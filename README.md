@@ -1,6 +1,6 @@
 # The Lyren ports against C, Rust, Go and Blood
 
-[Interactive report](https://ryoppippi.github.io/blood-benchmarks/) · [Workflow run](https://github.com/ryoppippi/blood-benchmarks/actions/runs/52432996628) · [Compiler pins](pins.json) · [Receipts and samples](results/lyren/) · [Source](https://github.com/ryoppippi/blood-benchmarks/tree/7fc9cf6276df9d01cfd0d314b951e9faa3b70e39)
+[Interactive report](https://ryoppippi.github.io/blood-benchmarks/) · [Workflow run](https://github.com/ryoppippi/blood-benchmarks/actions/runs/52442041804) · [Compiler pins](pins.json) · [Receipts and samples](results/lyren/) · [Source](https://github.com/ryoppippi/blood-benchmarks/tree/ff0be6d068476b2118b833d23da6f524b6b4825c)
 
 Directional measurements on shared runners without a lock. Lyren [`46be5d931`](https://github.com/ubugeeei-prod/lyren/commit/46be5d931c4b33a869d92d677e6249579195c52dbd06a452257b306f845e3133). Times are whole-process medians. Above 1.00×, Lyren takes less time than the rival. Each program works on one thread. The Go runtime may collect garbage on others. A dash marks a missing implementation or an unsupported build. See the [runner guide](https://github.com/ryoppippi/blood-benchmarks/blob/main/harness/lyren_ports/README.md).
 
@@ -10,46 +10,46 @@ Directional measurements on shared runners without a lock. Lyren [`46be5d931`](h
 
 clang version 23.1.7 · rustc 1.100.1 · go 1.27.5
 
-Processors: clbg-kernels on AMD EPYC 9V74 80-Core Processor; compile-time, smhasher3-hash, csv, bvr41, float-url on AMD EPYC 7763 64-Core Processor; image, toml on AMD EPYC 9V45 96-Core Processor.
+Processors: clbg-kernels, smhasher3-hash, csv, float-url, image, toml on AMD EPYC 7763 64-Core Processor; compile-time, bvr41 on Intel(R) Xeon(R) 6973P-C.
 
 | Kernel | Tier | Rounds | Lyren (ms) | C (ms) | Blood 0.0.26 (ms) | C ÷ Lyren | Blood 0.0.26 ÷ Lyren |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| binary-trees | strict-1to1-per-node-alloc | 10 | 120.4 | 297.2 | 322.3 | 2.47× † | 2.68× † |
-| fannkuch-redux | strict-1to1 | 10 | 231.6 | 219.3 | 204.9 | 0.95× | 0.88× |
-| mandelbrot | strict-1to1-ieee754 | 4 | 1,009.4 | 981.6 | 983.3 | 0.97× | 0.97× |
-| spectral-norm | strict-1to1 | 9 | 331.6 | 310.6 | 323.6 | 0.94× | 0.98× |
-| nbody | strict-1to1-soa | 9 | 496.7 | 174.9 | 203.1 | 0.35× | 0.41× |
+| binary-trees | strict-1to1-per-node-alloc | 10 | 153.4 | 394.7 | 425.8 | 2.57× † | 2.78× † |
+| fannkuch-redux | strict-1to1 | 10 | 256.0 | 244.4 | 216.6 | 0.95× | 0.85× |
+| mandelbrot | strict-1to1-ieee754 | 4 | 1,116.6 | 1,116.5 | 1,116.3 | 1.00× | 1.00× |
+| spectral-norm | strict-1to1 | 8 | 355.1 | 352.4 | 360.9 | 0.99× | 1.02× |
+| nbody | strict-1to1-soa | 7 | 578.9 | 203.8 | 247.4 | 0.35× | 0.43× |
 
 | Suite | Program | Tier | Rounds | Lyren (ms) | C (ms) | Rust (ms) | Go (ms) | Blood 0.0.26 (ms) | C++ (ms) | C ÷ Lyren | Rust ÷ Lyren | Go ÷ Lyren | Blood 0.0.26 ÷ Lyren | C++ ÷ Lyren |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| compile-time | heapsort | idiomatic-safe | 10 | 77.0 | 56.0 | 70.6 | 71.1 | 59.3 | – | 0.73× | 0.92× | 0.92× | 0.77× | – |
-| compile-time | mandelbrot | idiomatic-safe | 9 | 285.3 | 277.9 | 277.3 | 287.4 | 278.3 | – | 0.97× | 0.97× | 1.01× | 0.98× | – |
-| compile-time | nbody | idiomatic-safe | 6 | 566.7 | 251.6 | 259.3 | 423.7 | 246.4 | – | 0.44× † | 0.46× † | 0.75× † | 0.43× † | – |
-| compile-time | sieve | idiomatic-safe | 10 | 55.9 | 25.2 | 19.5 | 31.4 | 19.6 | – | 0.45× | 0.35× | 0.56× | 0.35× | – |
-| smhasher3-hash | 16b | idiomatic-safe | 10 | 302.9 | 226.4 | – | – | 250.2 | – | 0.75× † | – | – | 0.83× † | – |
-| smhasher3-hash | 64b | idiomatic-safe | 9 | 280.3 | 226.4 | – | – | 225.3 | – | 0.81× † | – | – | 0.80× † | – |
-| smhasher3-hash | 256b | idiomatic-safe | 4 | 626.6 | 278.3 | – | – | 255.7 | – | 0.44× † | – | – | 0.41× † | – |
-| smhasher3-hash | 64mib | idiomatic-safe | 3 | 1,505.0 | 564.4 | – | – | 589.4 | – | 0.38× † | – | – | 0.39× † | – |
-| csv | heavy_escapes | safe-tuned | 10 | 335.6 | – | 277.9 | – | – | – | – | 0.83× † | – | – | – |
-| csv | mixed_quotes | safe-tuned | 10 | 480.1 | – | 364.5 | – | – | – | – | 0.76× † | – | – | – |
-| csv | plain_ascii | safe-tuned | 9 | 647.9 | – | 389.4 | – | – | – | – | 0.60× † | – | – | – |
-| csv | unicode_utf8 | safe-tuned | 9 | 562.2 | – | 402.3 | – | – | – | – | 0.72× † | – | – | – |
-| csv | wide_50col | safe-tuned | 6 | 804.0 | – | 695.1 | – | – | – | – | 0.86× † | – | – | – |
-| bvr41 | bitset_and | strict-1to1 | 10 | 127.3 | – | 110.0 | – | – | – | – | 0.86× | – | – | – |
-| bvr41 | hashmap | strict-1to1 | 10 | 24.1 | – | 18.3 | – | – | – | – | 0.76× | – | – | – |
-| bvr41 | heapsort | strict-1to1 | 10 | 192.9 | – | 132.1 | – | – | – | – | 0.68× | – | – | – |
-| bvr41 | map_u64_lookup | strict-1to1 | 10 | 13.9 | – | 14.4 | – | – | – | – | 1.04× † | – | – | – |
-| bvr41 | str_split_lines | strict-1to1 | 10 | 18.7 | – | 12.3 | – | – | – | – | 0.66× † | – | – | – |
-| bvr41 | vec_index_write | strict-1to1 | 10 | 2.8 | – | 2.2 | – | – | – | – | 0.76× | – | – | – |
-| bvr41 | vec_push_pop | strict-1to1 | 10 | 26.7 | – | 21.1 | – | – | – | – | 0.79× † | – | – | – |
-| bvr41 | vec_sum_i64 | strict-1to1 | 10 | 28.9 | – | 22.3 | – | – | – | – | 0.77× | – | – | – |
-| float-url | float-parse | idiomatic-safe-vs-cpp-library | 10 | 128.1 | – | – | – | 49.3 | 74.8 | – | – | – | 0.38× † | 0.58× † |
-| image | dec_photo_4k_png | idiomatic-safe | 6 | 644.4 | 618.8 | – | – | 173.0 | – | 0.96× † | – | – | 0.27× † | – |
-| image | dec_ui_4k_png | idiomatic-safe | 10 | 427.9 | 408.7 | – | – | 82.6 | – | 0.96× † | – | – | 0.19× † | – |
-| toml | parse_locks_batch_5x | idiomatic-safe | 10 | 26.3 | – | 66.7 | 197.5 | – | – | – | 2.54× † | 7.50× † | – | – |
-| toml | parse_manifests_batch_20x | idiomatic-safe | 10 | 15.0 | – | 30.5 | 125.5 | – | – | – | 2.03× † | 8.35× † | – | – |
-| toml | parse_rich_config_1x | idiomatic-safe | 10 | 36.6 | – | 93.4 | 245.8 | – | – | – | 2.55× † | 6.72× † | – | – |
-| toml | parse_zed_lock_10x | idiomatic-safe | 10 | 15.6 | – | 37.7 | 111.9 | – | – | – | 2.42× † | 7.19× † | – | – |
+| compile-time | heapsort | idiomatic-safe | 10 | 67.7 | 48.4 | 57.2 | 58.1 | 52.6 | – | 0.72× | 0.85× | 0.86× | 0.78× | – |
+| compile-time | mandelbrot | idiomatic-safe | 10 | 190.1 | 186.8 | 186.5 | 196.6 | 187.4 | – | 0.98× | 0.98× | 1.03× | 0.99× | – |
+| compile-time | nbody | idiomatic-safe | 9 | 300.7 | 154.5 | 180.0 | 317.3 | 144.1 | – | 0.51× † | 0.60× † | 1.06× † | 0.48× † | – |
+| compile-time | sieve | idiomatic-safe | 10 | 55.7 | 33.1 | 33.1 | 40.3 | 34.2 | – | 0.60× | 0.59× | 0.72× | 0.61× | – |
+| smhasher3-hash | 16b | idiomatic-safe | 10 | 303.1 | 226.4 | – | – | 250.3 | – | 0.75× † | – | – | 0.83× † | – |
+| smhasher3-hash | 64b | idiomatic-safe | 9 | 279.2 | 226.5 | – | – | 225.1 | – | 0.81× † | – | – | 0.81× † | – |
+| smhasher3-hash | 256b | idiomatic-safe | 4 | 628.3 | 278.2 | – | – | 255.4 | – | 0.44× † | – | – | 0.41× † | – |
+| smhasher3-hash | 64mib | idiomatic-safe | 3 | 1,500.0 | 565.2 | – | – | 569.5 | – | 0.38× † | – | – | 0.38× † | – |
+| csv | heavy_escapes | safe-tuned | 10 | 336.5 | – | 278.2 | – | – | – | – | 0.83× † | – | – | – |
+| csv | mixed_quotes | safe-tuned | 10 | 480.9 | – | 364.3 | – | – | – | – | 0.76× † | – | – | – |
+| csv | plain_ascii | safe-tuned | 9 | 648.3 | – | 387.8 | – | – | – | – | 0.60× † | – | – | – |
+| csv | unicode_utf8 | safe-tuned | 9 | 563.3 | – | 400.8 | – | – | – | – | 0.71× † | – | – | – |
+| csv | wide_50col | safe-tuned | 6 | 807.2 | – | 703.9 | – | – | – | – | 0.87× † | – | – | – |
+| bvr41 | bitset_and | strict-1to1 | 10 | 111.8 | – | 98.9 | – | – | – | – | 0.88× | – | – | – |
+| bvr41 | hashmap | strict-1to1 | 10 | 17.4 | – | 14.4 | – | – | – | – | 0.83× | – | – | – |
+| bvr41 | heapsort | strict-1to1 | 10 | 178.7 | – | 124.3 | – | – | – | – | 0.70× | – | – | – |
+| bvr41 | map_u64_lookup | strict-1to1 | 10 | 11.8 | – | 9.6 | – | – | – | – | 0.81× † | – | – | – |
+| bvr41 | str_split_lines | strict-1to1 | 10 | 10.6 | – | 8.3 | – | – | – | – | 0.78× † | – | – | – |
+| bvr41 | vec_index_write | strict-1to1 | 10 | 1.6 | – | 1.3 | – | – | – | – | 0.81× | – | – | – |
+| bvr41 | vec_push_pop | strict-1to1 | 10 | 16.6 | – | 13.3 | – | – | – | – | 0.80× † | – | – | – |
+| bvr41 | vec_sum_i64 | strict-1to1 | 10 | 20.4 | – | 13.8 | – | – | – | – | 0.67× | – | – | – |
+| float-url | float-parse | idiomatic-safe-vs-cpp-library | 10 | 128.4 | – | – | – | 49.1 | 74.4 | – | – | – | 0.38× † | 0.58× † |
+| image | dec_photo_4k_png | idiomatic-safe | 4 | 951.1 | 866.5 | – | – | 247.5 | – | 0.91× † | – | – | 0.26× † | – |
+| image | dec_ui_4k_png | idiomatic-safe | 7 | 633.9 | 553.6 | – | – | 110.7 | – | 0.87× † | – | – | 0.17× † | – |
+| toml | parse_locks_batch_5x | idiomatic-safe | 10 | 44.6 | – | 106.6 | 349.8 | – | – | – | 2.39× † | 7.84× † | – | – |
+| toml | parse_manifests_batch_20x | idiomatic-safe | 10 | 25.9 | – | 51.6 | 225.6 | – | – | – | 1.99× † | 8.71× † | – | – |
+| toml | parse_rich_config_1x | idiomatic-safe | 10 | 61.2 | – | 135.3 | 412.2 | – | – | – | 2.21× † | 6.74× † | – | – |
+| toml | parse_zed_lock_10x | idiomatic-safe | 10 | 29.4 | – | 59.8 | 198.8 | – | – | – | 2.03× † | 6.75× † | – | – |
 
 #### macOS arm64
 
@@ -59,42 +59,42 @@ Processors: clbg-kernels, compile-time, smhasher3-hash, csv, bvr41, float-url, i
 
 | Kernel | Tier | Rounds | Lyren (ms) | C (ms) | Blood 0.0.26 (ms) | C ÷ Lyren | Blood 0.0.26 ÷ Lyren |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| binary-trees | strict-1to1-per-node-alloc | 10 | 218.6 | 375.2 | 492.8 | 1.72× † | 2.25× † |
-| fannkuch-redux | strict-1to1 | 10 | 292.0 | 226.2 | 219.2 | 0.77× | 0.75× |
-| mandelbrot | strict-1to1-ieee754 | 3 | 1,364.0 | 1,189.2 | 1,260.4 | 0.87× | 0.92× |
-| spectral-norm | strict-1to1 | 7 | 385.9 | 410.5 | 337.9 | 1.06× | 0.88× |
-| nbody | strict-1to1-soa | 9 | 384.5 | 221.8 | 199.9 | 0.58× | 0.52× |
+| binary-trees | strict-1to1-per-node-alloc | 10 | 186.4 | 324.2 | 428.6 | 1.74× † | 2.30× † |
+| fannkuch-redux | strict-1to1 | 10 | 296.0 | 230.6 | 224.9 | 0.78× | 0.76× |
+| mandelbrot | strict-1to1-ieee754 | 3 | 1,226.6 | 1,233.8 | 1,226.0 | 1.01× | 1.00× |
+| spectral-norm | strict-1to1 | 8 | 373.9 | 407.5 | 309.0 | 1.09× | 0.83× |
+| nbody | strict-1to1-soa | 9 | 351.3 | 217.1 | 199.2 | 0.62× | 0.57× |
 
 | Suite | Program | Tier | Rounds | Lyren (ms) | C (ms) | Rust (ms) | Go (ms) | Blood 0.0.26 (ms) | C++ (ms) | C ÷ Lyren | Rust ÷ Lyren | Go ÷ Lyren | Blood 0.0.26 ÷ Lyren | C++ ÷ Lyren |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| compile-time | heapsort | idiomatic-safe | 10 | 84.3 | 45.4 | 61.9 | 55.3 | 46.0 | – | 0.54× | 0.73× | 0.66× | 0.55× | – |
-| compile-time | mandelbrot | idiomatic-safe | 9 | 249.2 | 304.4 | 271.2 | 316.4 | 263.8 | – | 1.22× | 1.09× | 1.27× | 1.06× | – |
-| compile-time | nbody | idiomatic-safe | 9 | 299.2 | 156.5 | 148.8 | 274.0 | 216.0 | – | 0.52× † | 0.50× † | 0.92× † | 0.72× † | – |
-| compile-time | sieve | idiomatic-safe | 10 | 47.3 | 18.2 | 18.6 | 21.8 | 15.7 | – | 0.38× | 0.39× | 0.46× | 0.33× | – |
-| smhasher3-hash | 16b | idiomatic-safe | 8 | 323.4 | 275.7 | – | – | 272.1 | – | 0.85× † | – | – | 0.84× † | – |
-| smhasher3-hash | 64b | idiomatic-safe | 8 | 293.6 | 248.1 | – | – | 245.7 | – | 0.85× † | – | – | 0.84× † | – |
-| smhasher3-hash | 256b | idiomatic-safe | 4 | 585.9 | 238.5 | – | – | 241.0 | – | 0.41× † | – | – | 0.41× † | – |
-| smhasher3-hash | 64mib | idiomatic-safe | 3 | 1,441.1 | 341.9 | – | – | 276.2 | – | 0.24× † | – | – | 0.19× † | – |
-| csv | heavy_escapes | safe-tuned | 10 | 291.2 | – | 204.5 | – | – | – | – | 0.70× † | – | – | – |
-| csv | mixed_quotes | safe-tuned | 10 | 452.1 | – | 326.9 | – | – | – | – | 0.72× † | – | – | – |
-| csv | plain_ascii | safe-tuned | 8 | 695.1 | – | 477.9 | – | – | – | – | 0.69× † | – | – | – |
-| csv | unicode_utf8 | safe-tuned | 10 | 513.3 | – | 366.8 | – | – | – | – | 0.71× † | – | – | – |
-| csv | wide_50col | safe-tuned | 7 | 907.3 | – | 591.6 | – | – | – | – | 0.65× † | – | – | – |
-| bvr41 | bitset_and | strict-1to1 | 10 | 111.6 | – | 104.1 | – | – | – | – | 0.93× | – | – | – |
-| bvr41 | hashmap | strict-1to1 | 10 | 19.6 | – | 10.4 | – | – | – | – | 0.53× | – | – | – |
-| bvr41 | heapsort | strict-1to1 | 10 | 198.3 | – | 86.4 | – | – | – | – | 0.44× | – | – | – |
-| bvr41 | map_u64_lookup | strict-1to1 | 10 | 9.4 | – | 9.7 | – | – | – | – | 1.03× † | – | – | – |
-| bvr41 | str_split_lines | strict-1to1 | 10 | 14.3 | – | 9.3 | – | – | – | – | 0.65× † | – | – | – |
-| bvr41 | vec_index_write | strict-1to1 | 10 | 5.8 | – | 4.5 | – | – | – | – | 0.77× | – | – | – |
-| bvr41 | vec_push_pop | strict-1to1 | 10 | 27.4 | – | 12.2 | – | – | – | – | 0.44× † | – | – | – |
-| bvr41 | vec_sum_i64 | strict-1to1 | 10 | 20.3 | – | 15.3 | – | – | – | – | 0.75× | – | – | – |
-| float-url | float-parse | idiomatic-safe-vs-cpp-library | 10 | 105.9 | – | – | – | 35.3 | 50.4 | – | – | – | 0.33× † | 0.48× † |
-| image | dec_photo_4k_png | idiomatic-safe | 4 | 1,225.8 | 903.6 | – | – | 296.5 | – | 0.74× † | – | – | 0.24× † | – |
-| image | dec_ui_4k_png | idiomatic-safe | 7 | 706.7 | 442.3 | – | – | 110.8 | – | 0.63× † | – | – | 0.16× † | – |
-| toml | parse_locks_batch_5x | idiomatic-safe | 10 | 48.3 | – | 95.0 | 263.4 | – | – | – | 1.97× † | 5.45× † | – | – |
-| toml | parse_manifests_batch_20x | idiomatic-safe | 10 | 33.5 | – | 45.1 | 175.6 | – | – | – | 1.35× † | 5.25× † | – | – |
-| toml | parse_rich_config_1x | idiomatic-safe | 10 | 46.9 | – | 71.0 | 279.7 | – | – | – | 1.51× † | 5.96× † | – | – |
-| toml | parse_zed_lock_10x | idiomatic-safe | 10 | 28.0 | – | 57.5 | 158.1 | – | – | – | 2.06× † | 5.65× † | – | – |
+| compile-time | heapsort | idiomatic-safe | 10 | 116.2 | 64.8 | 87.0 | 69.6 | 73.9 | – | 0.56× | 0.75× | 0.60× | 0.64× | – |
+| compile-time | mandelbrot | idiomatic-safe | 8 | 285.5 | 373.8 | 319.3 | 364.7 | 313.3 | – | 1.31× | 1.12× | 1.28× | 1.10× | – |
+| compile-time | nbody | idiomatic-safe | 6 | 426.0 | 226.0 | 184.3 | 350.0 | 275.8 | – | 0.53× † | 0.43× † | 0.82× † | 0.65× † | – |
+| compile-time | sieve | idiomatic-safe | 10 | 62.3 | 19.7 | 23.2 | 32.3 | 26.4 | – | 0.32× | 0.37× | 0.52× | 0.42× | – |
+| smhasher3-hash | 16b | idiomatic-safe | 7 | 402.3 | 322.1 | – | – | 314.0 | – | 0.80× † | – | – | 0.78× † | – |
+| smhasher3-hash | 64b | idiomatic-safe | 7 | 319.3 | 262.3 | – | – | 259.3 | – | 0.82× † | – | – | 0.81× † | – |
+| smhasher3-hash | 256b | idiomatic-safe | 4 | 542.1 | 237.4 | – | – | 245.1 | – | 0.44× † | – | – | 0.45× † | – |
+| smhasher3-hash | 64mib | idiomatic-safe | 3 | 1,275.8 | 260.9 | – | – | 268.8 | – | 0.20× † | – | – | 0.21× † | – |
+| csv | heavy_escapes | safe-tuned | 10 | 382.6 | – | 289.9 | – | – | – | – | 0.76× † | – | – | – |
+| csv | mixed_quotes | safe-tuned | 9 | 550.7 | – | 385.4 | – | – | – | – | 0.70× † | – | – | – |
+| csv | plain_ascii | safe-tuned | 6 | 804.5 | – | 575.5 | – | – | – | – | 0.72× † | – | – | – |
+| csv | unicode_utf8 | safe-tuned | 10 | 533.4 | – | 388.4 | – | – | – | – | 0.73× † | – | – | – |
+| csv | wide_50col | safe-tuned | 7 | 861.6 | – | 576.5 | – | – | – | – | 0.67× † | – | – | – |
+| bvr41 | bitset_and | strict-1to1 | 10 | 130.6 | – | 111.4 | – | – | – | – | 0.85× | – | – | – |
+| bvr41 | hashmap | strict-1to1 | 10 | 28.1 | – | 13.7 | – | – | – | – | 0.49× | – | – | – |
+| bvr41 | heapsort | strict-1to1 | 10 | 361.4 | – | 190.0 | – | – | – | – | 0.53× | – | – | – |
+| bvr41 | map_u64_lookup | strict-1to1 | 10 | 13.8 | – | 13.7 | – | – | – | – | 1.00× † | – | – | – |
+| bvr41 | str_split_lines | strict-1to1 | 10 | 17.0 | – | 10.9 | – | – | – | – | 0.64× † | – | – | – |
+| bvr41 | vec_index_write | strict-1to1 | 10 | 9.4 | – | 6.5 | – | – | – | – | 0.69× | – | – | – |
+| bvr41 | vec_push_pop | strict-1to1 | 10 | 32.5 | – | 19.7 | – | – | – | – | 0.60× † | – | – | – |
+| bvr41 | vec_sum_i64 | strict-1to1 | 10 | 31.9 | – | 21.7 | – | – | – | – | 0.68× | – | – | – |
+| float-url | float-parse | idiomatic-safe-vs-cpp-library | 10 | 117.8 | – | – | – | 38.0 | 55.4 | – | – | – | 0.32× † | 0.47× † |
+| image | dec_photo_4k_png | idiomatic-safe | 4 | 1,046.3 | 757.2 | – | – | 230.8 | – | 0.72× † | – | – | 0.22× † | – |
+| image | dec_ui_4k_png | idiomatic-safe | 7 | 643.1 | 412.1 | – | – | 102.1 | – | 0.64× † | – | – | 0.16× † | – |
+| toml | parse_locks_batch_5x | idiomatic-safe | 10 | 56.7 | – | 112.1 | 352.6 | – | – | – | 1.98× † | 6.22× † | – | – |
+| toml | parse_manifests_batch_20x | idiomatic-safe | 10 | 38.7 | – | 53.9 | 214.5 | – | – | – | 1.39× † | 5.54× † | – | – |
+| toml | parse_rich_config_1x | idiomatic-safe | 10 | 65.3 | – | 93.1 | 364.8 | – | – | – | 1.43× † | 5.59× † | – | – |
+| toml | parse_zed_lock_10x | idiomatic-safe | 10 | 29.1 | – | 58.5 | 152.6 | – | – | – | 2.01× † | 5.24× † | – | – |
 
 #### Lyren now against the baseline
 
@@ -102,39 +102,39 @@ Before ÷ now of Lyren, both measured in the same job and so on the same process
 
 | Suite | Program | Linux x86-64: time | Linux x86-64: instructions | Linux x86-64: processor | macOS arm64: time | macOS arm64: instructions | macOS arm64: processor |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| clbg-kernels | binary-trees | 1.32× | – | AMD EPYC 9V74 80-Core Processor | 1.33× | – | Apple M1 (Virtual) |
-| clbg-kernels | fannkuch-redux | 1.08× | – | AMD EPYC 9V74 80-Core Processor | 1.11× | – | Apple M1 (Virtual) |
-| clbg-kernels | mandelbrot | 1.04× | – | AMD EPYC 9V74 80-Core Processor | 1.02× | – | Apple M1 (Virtual) |
-| clbg-kernels | spectral-norm | 2.64× | – | AMD EPYC 9V74 80-Core Processor | 2.73× | – | Apple M1 (Virtual) |
-| clbg-kernels | nbody | 1.86× | – | AMD EPYC 9V74 80-Core Processor | 2.47× | – | Apple M1 (Virtual) |
-| compile-time | heapsort | 1.10× | – | AMD EPYC 7763 64-Core Processor | ≈ 0.92× | – | Apple M1 (Virtual) |
-| compile-time | mandelbrot | 1.06× | – | AMD EPYC 7763 64-Core Processor | 1.05× | – | Apple M1 (Virtual) |
-| compile-time | nbody | 2.08× | – | AMD EPYC 7763 64-Core Processor | 2.42× | – | Apple M1 (Virtual) |
-| compile-time | sieve | 1.15× | – | AMD EPYC 7763 64-Core Processor | 1.26× | – | Apple M1 (Virtual) |
+| clbg-kernels | binary-trees | 1.43× | – | AMD EPYC 7763 64-Core Processor | 1.47× | – | Apple M1 (Virtual) |
+| clbg-kernels | fannkuch-redux | 1.12× | – | AMD EPYC 7763 64-Core Processor | 1.16× | – | Apple M1 (Virtual) |
+| clbg-kernels | mandelbrot | 1.07× | – | AMD EPYC 7763 64-Core Processor | 1.11× | – | Apple M1 (Virtual) |
+| clbg-kernels | spectral-norm | 2.89× | – | AMD EPYC 7763 64-Core Processor | 2.69× | – | Apple M1 (Virtual) |
+| clbg-kernels | nbody | 2.01× | – | AMD EPYC 7763 64-Core Processor | 2.86× | – | Apple M1 (Virtual) |
+| compile-time | heapsort | 1.16× | – | Intel(R) Xeon(R) 6973P-C | ≈ 0.92× | – | Apple M1 (Virtual) |
+| compile-time | mandelbrot | 1.19× | – | Intel(R) Xeon(R) 6973P-C | ≈ 1.13× | – | Apple M1 (Virtual) |
+| compile-time | nbody | 2.46× | – | Intel(R) Xeon(R) 6973P-C | 2.48× | – | Apple M1 (Virtual) |
+| compile-time | sieve | 1.14× | – | Intel(R) Xeon(R) 6973P-C | ≈ 1.20× | – | Apple M1 (Virtual) |
 | smhasher3-hash | 16b | 2.64× | – | AMD EPYC 7763 64-Core Processor | 3.19× | – | Apple M1 (Virtual) |
-| smhasher3-hash | 64b | 3.65× | – | AMD EPYC 7763 64-Core Processor | 4.26× | – | Apple M1 (Virtual) |
-| smhasher3-hash | 256b | 4.33× | – | AMD EPYC 7763 64-Core Processor | 5.18× | – | Apple M1 (Virtual) |
-| smhasher3-hash | 64mib | 3.80× | – | AMD EPYC 7763 64-Core Processor | 4.61× | – | Apple M1 (Virtual) |
-| csv | heavy_escapes | 1.63× | – | AMD EPYC 7763 64-Core Processor | 1.26× | – | Apple M1 (Virtual) |
-| csv | mixed_quotes | 1.44× | – | AMD EPYC 7763 64-Core Processor | 1.28× | – | Apple M1 (Virtual) |
-| csv | plain_ascii | 1.24× | – | AMD EPYC 7763 64-Core Processor | 1.23× | – | Apple M1 (Virtual) |
-| csv | unicode_utf8 | 1.38× | – | AMD EPYC 7763 64-Core Processor | 1.21× | – | Apple M1 (Virtual) |
-| csv | wide_50col | 1.30× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.21× | – | Apple M1 (Virtual) |
-| bvr41 | bitset_and | 1.24× | – | AMD EPYC 7763 64-Core Processor | 1.32× | – | Apple M1 (Virtual) |
-| bvr41 | hashmap | 1.51× | – | AMD EPYC 7763 64-Core Processor | 1.33× | – | Apple M1 (Virtual) |
-| bvr41 | heapsort | 1.09× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.01× | – | Apple M1 (Virtual) |
-| bvr41 | map_u64_lookup | 1.33× | – | AMD EPYC 7763 64-Core Processor | 1.31× | – | Apple M1 (Virtual) |
-| bvr41 | str_split_lines | 2.59× | – | AMD EPYC 7763 64-Core Processor | 1.25× | – | Apple M1 (Virtual) |
-| bvr41 | vec_index_write | 1.16× | – | AMD EPYC 7763 64-Core Processor | ≈ 1.06× | – | Apple M1 (Virtual) |
-| bvr41 | vec_push_pop | 1.81× | – | AMD EPYC 7763 64-Core Processor | ≈ 0.96× | – | Apple M1 (Virtual) |
-| bvr41 | vec_sum_i64 | 1.95× | – | AMD EPYC 7763 64-Core Processor | 1.55× | – | Apple M1 (Virtual) |
-| float-url | float-parse | 1.68× | – | AMD EPYC 7763 64-Core Processor | 1.48× | – | Apple M1 (Virtual) |
-| image | dec_photo_4k_png | 1.82× | – | AMD EPYC 9V45 96-Core Processor | 1.90× | – | Apple M1 (Virtual) |
-| image | dec_ui_4k_png | 1.51× | – | AMD EPYC 9V45 96-Core Processor | 1.56× | – | Apple M1 (Virtual) |
-| toml | parse_locks_batch_5x | 1.63× | – | AMD EPYC 9V45 96-Core Processor | 1.76× | – | Apple M1 (Virtual) |
-| toml | parse_manifests_batch_20x | 1.60× | – | AMD EPYC 9V45 96-Core Processor | 1.42× | – | Apple M1 (Virtual) |
-| toml | parse_rich_config_1x | 1.35× | – | AMD EPYC 9V45 96-Core Processor | 1.59× | – | Apple M1 (Virtual) |
-| toml | parse_zed_lock_10x | 1.55× | – | AMD EPYC 9V45 96-Core Processor | 1.74× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 64b | 3.66× | – | AMD EPYC 7763 64-Core Processor | 4.42× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 256b | 4.32× | – | AMD EPYC 7763 64-Core Processor | 5.72× | – | Apple M1 (Virtual) |
+| smhasher3-hash | 64mib | 3.81× | – | AMD EPYC 7763 64-Core Processor | 5.03× | – | Apple M1 (Virtual) |
+| csv | heavy_escapes | 1.63× | – | AMD EPYC 7763 64-Core Processor | 1.34× | – | Apple M1 (Virtual) |
+| csv | mixed_quotes | 1.43× | – | AMD EPYC 7763 64-Core Processor | 1.29× | – | Apple M1 (Virtual) |
+| csv | plain_ascii | 1.24× | – | AMD EPYC 7763 64-Core Processor | 1.37× | – | Apple M1 (Virtual) |
+| csv | unicode_utf8 | 1.37× | – | AMD EPYC 7763 64-Core Processor | 1.20× | – | Apple M1 (Virtual) |
+| csv | wide_50col | 1.30× | – | AMD EPYC 7763 64-Core Processor | 1.18× | – | Apple M1 (Virtual) |
+| bvr41 | bitset_and | 1.17× | – | Intel(R) Xeon(R) 6973P-C | 1.20× | – | Apple M1 (Virtual) |
+| bvr41 | hashmap | 1.52× | – | Intel(R) Xeon(R) 6973P-C | 1.28× | – | Apple M1 (Virtual) |
+| bvr41 | heapsort | 1.10× | – | Intel(R) Xeon(R) 6973P-C | 0.79× | – | Apple M1 (Virtual) |
+| bvr41 | map_u64_lookup | 1.32× | – | Intel(R) Xeon(R) 6973P-C | 1.37× | – | Apple M1 (Virtual) |
+| bvr41 | str_split_lines | 3.11× | – | Intel(R) Xeon(R) 6973P-C | 1.23× | – | Apple M1 (Virtual) |
+| bvr41 | vec_index_write | 1.31× | – | Intel(R) Xeon(R) 6973P-C | ≈ 1.34× | – | Apple M1 (Virtual) |
+| bvr41 | vec_push_pop | 2.09× | – | Intel(R) Xeon(R) 6973P-C | 1.23× | – | Apple M1 (Virtual) |
+| bvr41 | vec_sum_i64 | 1.92× | – | Intel(R) Xeon(R) 6973P-C | 1.45× | – | Apple M1 (Virtual) |
+| float-url | float-parse | 1.67× | – | AMD EPYC 7763 64-Core Processor | 1.41× | – | Apple M1 (Virtual) |
+| image | dec_photo_4k_png | 2.14× | – | AMD EPYC 7763 64-Core Processor | 1.86× | – | Apple M1 (Virtual) |
+| image | dec_ui_4k_png | 1.50× | – | AMD EPYC 7763 64-Core Processor | 1.58× | – | Apple M1 (Virtual) |
+| toml | parse_locks_batch_5x | 1.81× | – | AMD EPYC 7763 64-Core Processor | 1.78× | – | Apple M1 (Virtual) |
+| toml | parse_manifests_batch_20x | 1.65× | – | AMD EPYC 7763 64-Core Processor | 1.33× | – | Apple M1 (Virtual) |
+| toml | parse_rich_config_1x | 1.42× | – | AMD EPYC 7763 64-Core Processor | 1.42× | – | Apple M1 (Virtual) |
+| toml | parse_zed_lock_10x | 1.51× | – | AMD EPYC 7763 64-Core Processor | 1.99× | – | Apple M1 (Virtual) |
 
 † The design differs from that of the Lyren port:
 

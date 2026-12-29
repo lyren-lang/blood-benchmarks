@@ -109,13 +109,13 @@
     "go": {
       "bytes": 3133634,
       "stripped_bytes": 3001960,
-      "sha256": "07ce38eb29809073852a01029235e0be2ac234579458b3917685e06f6f7a0501",
+      "sha256": "c262afdd489be8c53722b65e17a1a2e60ba9d398302a49629c00852546feb6c5",
       "flags": [
         "build"
       ]
     }
   },
-  "started": "2026-12-29T02:29:51.167539+00:00",
+  "started": "2026-12-29T03:39:12.997730+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -123,39 +123,39 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 48.287479000000005,
-      "mad_ms": 2.889479000000005,
-      "minimum_ms": 42.847083,
-      "maximum_ms": 58.55675,
+      "median_ms": 56.7164165,
+      "mad_ms": 4.0585415000000005,
+      "minimum_ms": 51.556334,
+      "maximum_ms": 80.455417,
       "peak_rss_bytes": 7421952
     },
     "lyren-baseline": {
-      "median_ms": 85.17977099999999,
-      "mad_ms": 4.662875,
-      "minimum_ms": 79.337,
-      "maximum_ms": 100.287708,
+      "median_ms": 101.17570850000001,
+      "mad_ms": 7.278437500000003,
+      "minimum_ms": 89.38075,
+      "maximum_ms": 116.161375,
       "peak_rss_bytes": 6701056
     },
     "rust": {
-      "median_ms": 95.00339600000001,
-      "mad_ms": 3.882917000000006,
-      "minimum_ms": 80.066917,
-      "maximum_ms": 115.886125,
-      "peak_rss_bytes": 25706496
+      "median_ms": 112.1435835,
+      "mad_ms": 4.090458499999997,
+      "minimum_ms": 93.799375,
+      "maximum_ms": 145.769834,
+      "peak_rss_bytes": 32014336
     },
     "rust-owned": {
-      "median_ms": 131.736583,
-      "mad_ms": 4.591082999999998,
-      "minimum_ms": 116.53375,
-      "maximum_ms": 151.310959,
-      "peak_rss_bytes": 17154048
+      "median_ms": 152.71800000000002,
+      "mad_ms": 10.386166500000002,
+      "minimum_ms": 139.724666,
+      "maximum_ms": 184.424666,
+      "peak_rss_bytes": 38797312
     },
     "go": {
-      "median_ms": 263.3848335,
-      "mad_ms": 14.648438000000013,
-      "minimum_ms": 236.725542,
-      "maximum_ms": 343.4285,
-      "peak_rss_bytes": 15368192
+      "median_ms": 352.64310450000005,
+      "mad_ms": 16.735312499999992,
+      "minimum_ms": 309.5565,
+      "maximum_ms": 409.950584,
+      "peak_rss_bytes": 14827520
     }
   },
   "runs": 10
