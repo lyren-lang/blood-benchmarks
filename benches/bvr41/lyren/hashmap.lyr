@@ -9,74 +9,52 @@ let env.core.(
   result.(err, ok),
 )
 
+// Interleave (key, value) pairs in one 2,097,152-word table so each probe
+// fetches both fields from the same cache line and TLB entry.
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n when n ≤ 262144 -> (
     let inputs := mut (stack.array u64 262144);
-    let keys   := mut (stack.array u64 1048576);
-    let values := mut (stack.array u64 1048576);
+    let table  := mut (stack.array u64 2097152);
     let _      := draw_chunk 0 n 3 (mut inputs[0..n]);
-    let mask   := u32 1048575;
-    fill 0 mask inputs[0..n] (mut keys[0..1048576]) (mut values[0..1048576]);
+    fill 0 inputs[0..n] (mut table[0..2097152]);
     match n with
       | 0     -> 14695981039346656037
       | count ->
         probe 0 (2 * n) 0 (
           rem 7 count
-        ) count mask 14695981039346656037 inputs[
-          0..count
-        ] keys[0..1048576] values[0..1048576]
+        ) count 14695981039346656037 inputs[0..count] table[0..2097152]
   )
   | n -> (
     let memory := arena 33554432;
     let inputs := mut (vec.empty_in memory ());
-    let keys   := mut (stack.array u64 1048576);
-    let values := mut (stack.array u64 1048576);
+    let table  := mut (stack.array u64 2097152);
     fill_inputs n 3 inputs;
-    let mask := u32 1048575;
-    fill 0 mask inputs[0..vec.len inputs] (mut keys[0..1048576]) (
-      mut values[0..1048576]
-    );
+    fill 0 inputs[0..vec.len inputs] (mut table[0..2097152]);
     match vec.len inputs with
       | 0     -> 14695981039346656037
       | count ->
         probe 0 (2 * n) 0 (
           rem 7 count
-        ) count mask 14695981039346656037 inputs[
-          0..count
-        ] keys[0..1048576] values[0..1048576]
+        ) count 14695981039346656037 inputs[0..count] table[0..2097152]
   )
 
 let first_chunk : u32 -> u32 -> u32 / diverge :=
   | step n when step < n -> first_chunk step ((n + 1) >> 1)
   | _ n -> n
 
-let zero_u64 :
-  u32 -> mut (vec u64) -> () / alloc, fail oom, fail bounds, state, diverge :=
-  | 0 _   -> ()
-  | n out -> (
-    let zeros := stack.array u64 65536;
-    let step  := first_chunk 65536 n;
-    match vec.append zeros[0..step] out with
-      | ok _  -> zero_rest (n - step) step zeros[0..65536] out
-      | err _ -> fail (oom ())
-  )
-
-let zero_rest :
-  u32 -> u32 -> ref (slice u64) -> mut (vec u64) ->
-    () / alloc, fail oom, fail bounds, state, diverge :=
-  | 0 _ _ _ -> ()
-  | left step zeros out when step ≤ slice.len zeros -> (
-    let take := match left < step with
-      | true  -> left
-      | false -> step;
-    match vec.append zeros[0..take] out with
-      | ok _  -> zero_rest (left - take) step zeros out
-      | err _ -> fail (oom ())
-  )
-  | _ _ _ _ -> ()
-
 let draw_chunk :
   u32 -> u32 -> u64 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=
+  | i len seed buf when i < len ∧ 3 < len - i ∧ len ≤ slice.len buf -> (
+    let s0 := seed * 6364136223846793005 + 1442695040888963407;
+    let s1 := s0   * 6364136223846793005 + 1442695040888963407;
+    let s2 := s1   * 6364136223846793005 + 1442695040888963407;
+    let s3 := s2   * 6364136223846793005 + 1442695040888963407;
+    buf[i]     := s0 | 1;
+    buf[i + 1] := s1 | 1;
+    buf[i + 2] := s2 | 1;
+    buf[i + 3] := s3 | 1;
+    draw_chunk (i + 4) len s3 buf
+  )
   | i len seed buf when i < len ∧ len ≤ slice.len buf -> (
     let next := seed * 6364136223846793005 + 1442695040888963407;
     buf[i] := next | 1;
@@ -111,69 +89,81 @@ let fill_inputs_rest :
   )
   | _ _ _ _ _ -> ()
 
-let slot_of : u64 -> u32 -> u32 :=
-  | key mask -> u32 ((key * 11400714819323198485) >> 44) & mask
+let insert_slow :
+  u32 -> u64 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | slot key value table when 2097152 ≤ slice.len table -> (
+    let off := (slot & 1048575) << 1;
+    match table[off] with
+      | 0 -> (
+        table[off] := key;
+        table[off + 1] := value;
+      )
+      | there when there = key -> (
+        table[off + 1] := value;
+      )
+      | _ -> insert_slow ((slot + 1) & 1048575) key value table
+  )
+  | _ _ _ _ -> ()
 
 let fill :
-  u32 -> u32 -> ref (slice u64) -> mut (slice u64) -> mut (slice u64) ->
-    () / state, diverge, fail bounds :=
-  | i mask inputs keys values when i < slice.len inputs -> (
-    let key := inputs[i];
-    insert (slot_of key mask) mask key (u64 i) keys values;
-    fill (i + 1) mask inputs keys values
+  u32 -> ref (slice u64) -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | i inputs table when i < slice.len inputs ∧ 2097152 ≤ slice.len table -> (
+    let key  := inputs[i];
+    let slot := u32 ((key * 11400714819323198485) >> 44) & 1048575;
+    let off  := slot << 1;
+    match table[off] with
+      | 0 -> (
+        table[off] := key;
+        table[off + 1] := u64 i;
+      )
+      | there when there = key -> (
+        table[off + 1] := u64 i;
+      )
+      | _ -> insert_slow ((slot + 1) & 1048575) key (u64 i) table;
+    fill (i + 1) inputs table
   )
-  | _ _ _ _ _ -> ()
+  | _ _ _ -> ()
 
-let insert :
-  u32 -> u32 -> u64 -> u64 -> mut (slice u64) -> mut (slice u64) ->
-    () / state, diverge, fail bounds :=
-  | i mask key value keys values
-    when 1048576 ≤ slice.len keys ∧ 1048576 ≤ slice.len values -> (
-      let slot := i & 1048575;
-      match keys[slot] with
-        | 0 -> (
-          keys[slot] := key;
-          values[slot] := value;
-        )
-        | there when there = key -> (
-          values[slot] := value;
-        )
-        | _ -> insert ((slot + 1) & mask) mask key value keys values
-    )
-  | _ _ _ _ _ _ -> ()
-
-let lookup :
-  u32 -> u32 -> u64 -> ref (slice u64) -> ref (slice u64) ->
-    u64 / diverge, fail bounds :=
-  | i mask key keys values
-    when 1048576 ≤ slice.len keys ∧ 1048576 ≤ slice.len values -> (
-      let slot := i & 1048575;
-      match keys[slot] with
-        | 0 -> 0
-        | there when there = key -> values[slot] + 1
-        | _                      -> lookup ((slot + 1) & mask) mask key keys values
-    )
-  | _ _ _ _ _ -> 0
+let lookup_slow :
+  u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | slot key table when 2097152 ≤ slice.len table -> (
+    let off := (slot & 1048575) << 1;
+    match table[off] with
+      | 0                      -> 0
+      | there when there = key -> table[off + 1] + 1
+      | _                      -> lookup_slow ((slot + 1) & 1048575) key table
+  )
+  | _ _ _ -> 0
 
 let probe :
-  u32 -> u32 -> u32 -> u32 -> u32 -> u32 -> u64 -> ref (slice u64) -> ref (slice u64) ->
-    ref (slice u64) -> u64 / diverge, fail bounds :=
-  | j end idx step count mask h inputs keys values
-    when j < end ∧ 1 < end - j ∧ idx < slice.len inputs -> (
-      let k0   := inputs[idx];
-      let f0   := lookup (slot_of k0 mask) mask k0 keys values;
+  u32 -> u32 -> u32 -> u32 -> u32 -> u64 -> ref (slice u64) -> ref (slice u64) ->
+    u64 / diverge, fail bounds :=
+  | j end idx step count h inputs table
+    when j < end ∧ 1 < end - j ∧ idx < slice.len inputs ∧ 2097152 ≤ slice.len table -> (
+      let k0 := inputs[idx];
+      let s0 := u32 ((k0 * 11400714819323198485) >> 44) & 1048575;
+      let o0 := s0 << 1;
+      let f0 := match table[o0] with
+        | 0                      -> 0
+        | there when there = k0  -> table[o0 + 1] + 1
+        | _                      -> lookup_slow ((s0 + 1) & 1048575) k0 table;
       let h1   := (h ^ f0) * 1099511628211;
       let sum1 := idx + step;
       let idx1 := match sum1 < count with
         | true  -> sum1
         | false -> sum1 - count;
-      let k1   := inputs[idx1] ^ 2;
-      let f1   := lookup (slot_of k1 mask) mask k1 keys values;
+      let k1 := inputs[idx1] ^ 2;
+      let s1 := u32 ((k1 * 11400714819323198485) >> 44) & 1048575;
+      let o1 := s1 << 1;
+      let f1 := match table[o1] with
+        | 0                      -> 0
+        | there when there = k1  -> table[o1 + 1] + 1
+        | _                      -> lookup_slow ((s1 + 1) & 1048575) k1 table;
       let h2   := (h1 ^ f1) * 1099511628211;
       let sum2 := idx1 + step;
       let idx2 := match sum2 < count with
         | true  -> sum2
         | false -> sum2 - count;
-      probe (j + 2) end idx2 step count mask h2 inputs keys values
+      probe (j + 2) end idx2 step count h2 inputs table
     )
-  | _ _ _ _ _ _ h _ _ _ -> h
+  | _ _ _ _ _ h _ _ -> h

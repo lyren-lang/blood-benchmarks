@@ -2,18 +2,22 @@ let env.core.(
   array.(slice),
   bool.(false, true),
   effect.(diverge, fail, state),
-  failure.(bounds, oom, out_of_range),
+  failure.(bounds, oom),
   mem.(alloc, arena, mut, ref),
-  num.(i64, u32, u64),
+  num.(u32, u64),
 )
 let env.std.vec
 
+// Flip the sign bit so signed i64 ordering matches unsigned u64 ordering across
+// the full 64-bit signed range, enabling the branchless carry-top sift.
+let sign_bit : u64 := 0x8000000000000000
+
 let {pub} run :
-  u32 -> u64 / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n -> (
     let memory := arena 16777216;
     let a      := mut (vec.empty_in memory ());
-    vec.grow n (| _ -> i64 0) a;
+    vec.grow n (| _ -> u64 0) a;
     let xs := mut a[0..vec.len a];
     fill 0 2 xs;
     heapify (slice.len xs >> 1) xs;
@@ -21,63 +25,71 @@ let {pub} run :
     hash 0 0 xs
   )
 
-let fill : u32 -> u64 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+let fill : u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
   | i seed a when i < slice.len a -> (
     let next := seed * 6364136223846793005 + 1442695040888963407;
-    a[i] := i64 (next >> 33) - 1073741824;
+    let signed_word := (next >> 33) - 1073741824;
+    a[i] := signed_word ^ sign_bit;
     fill (i + 1) next a
   )
   | _ _ _ -> ()
 
-let sift : u32 -> u32 -> mut (slice i64) -> () / state, diverge, fail bounds :=
-  | root end a -> (
-    let left := 2 * root + 1;
-    match left < end with
-      | false -> ()
-      | true  -> (
-        let child := match left + 1 < end with
-          | true  -> (
-            match a[left] < a[left + 1] with
-              | true  -> left + 1
-              | false -> left
-          )
-          | false -> left;
-        let top  := a[root];
-        let next := a[child];
-        match top < next with
-          | false -> ()
-          | true  -> (
-            a[root] := next;
-            a[child] := top;
-            sift child end a
-          )
-      )
-  )
-
-let heapify : u32 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+let heapify : u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
   | 0 _ -> ()
   | i a -> (
-    sift (i - 1) (slice.len a) a;
-    heapify (i - 1) a
+    let root := i - 1;
+    let top  := a[root];
+    sift root (slice.len a) top a;
+    heapify root a
   )
 
-let drain : u32 -> mut (slice i64) -> () / state, diverge, fail bounds :=
+let drain : u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
   | end a when 1 < end -> (
-    let last  := end - 1;
-    let first := a[0];
-    a[0] := a[last];
-    a[last] := first;
-    sift 0 last a;
+    let last := end - 1;
+    let top  := a[last];
+    a[last] := a[0];
+    sift 0 last top a;
     drain last a
   )
   | _ _ -> ()
 
-let hash :
-  u32 -> u64 -> ref (slice i64) -> u64 / diverge, fail bounds, fail out_of_range :=
-  | i h a when i < slice.len a -> hash (i + 1) (h + word a[i] * (u64 i + 1)) a
-  | _ h _ -> h
+// Move the larger child into the hole on each descent and write top once.
+let sift : u32 -> u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | root end top a when root * 2 + 2 < end -> (
+    let left  := root * 2 + 1;
+    let x     := a[left];
+    let y     := a[left + 1];
+    let delta := match x < y with
+      | false -> u32 0
+      | true  -> u32 1;
+    let child := left + delta;
+    let next  := x ^ ((x ^ y) & (0 - u64 delta));
+    match top < next with
+      | false -> (
+        a[root] := top;
+      )
+      | true  -> (
+        a[root] := next;
+        sift child end top a
+      )
+  )
+  | root end top a when root * 2 + 2 = end -> (
+    let next := a[end - 1];
+    match top < next with
+      | false -> (
+        a[root] := top;
+      )
+      | true  -> (
+        a[root] := next;
+        a[end - 1] := top;
+      )
+  )
+  | root _ top a -> (
+    a[root] := top;
+  )
 
-// The two's complement word of the value, which Rust's `as u64` gives.
-let word : i64 -> u64 / fail out_of_range :=
-  | x when x < 0 -> 0 - u64 (0 - x)
-  | x            -> u64 x
+let hash :
+  u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i h a when i < slice.len a ->
+    hash (i + 1) (h + (a[i] ^ sign_bit) * (u64 i + 1)) a
+  | _ h _ -> h

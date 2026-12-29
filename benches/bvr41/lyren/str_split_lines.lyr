@@ -2,7 +2,7 @@ let env.core.(
   array.(slice, vec),
   bool.(false, true),
   effect.(diverge, fail, state),
-  failure.(bounds, oom, out_of_range),
+  failure.(bounds, oom),
   mem.(alloc, arena, mut, ref, stack),
   num.(u8, u32, u64),
   result.(err, ok),
@@ -11,16 +11,24 @@ let env.core.(
 let env.std.text
 
 let {pub} run :
-  u32 -> u64 / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n when n ≤ 4194304 -> (
-    let memory := arena 100000000;
-    let buf    := mut (stack.array u8 4194304);
-    let _      := gen_chunk 0 n 12345 0 (mut buf[0..n]);
+    let buf := mut (stack.array u8 4194304);
+    let _   := gen_chunk 0 n 12345 0 (mut buf[0..n]);
     match str.from_utf8 buf[0..n] with
       | ok text -> (
-        let lens  := mut (vec.empty_in memory ());
-        let count := lengths text lens;
-        fold_all 0 count lens[0..vec.len lens]
+        let lens := mut (stack.array u64 262144);
+        let count := text.lines (
+          | (i : u32) (line : str) -> (
+            match i < 262144 with
+              | true  -> (
+                lens[i] := u64 (str.len line);
+                i + 1
+              )
+              | false -> fail (oom ())
+          )
+        ) 0 text;
+        fold4 0 (u64 count) lens[0..count]
       )
       | err _   -> 0
   )
@@ -32,7 +40,7 @@ let {pub} run :
       | ok text -> (
         let lens  := mut (vec.empty_in memory ());
         let count := lengths text lens;
-        fold_all 0 count lens[0..vec.len lens]
+        fold4 0 count lens[0..vec.len lens]
       )
       | err _   -> 0
   )
@@ -52,7 +60,18 @@ let lengths : str -> mut (vec u64) -> u64 / alloc, fail oom, state, diverge :=
 
 let gen_chunk :
   u32 -> u32 -> u64 -> u64 -> mut (slice u8) ->
-    (u64, u64) / state, diverge, fail bounds, fail out_of_range :=
+    (u64, u64) / state, diverge, fail bounds :=
+  | i len x line buf when 4 ≤ line ∧ i < len ∧ 3 < len - i ∧ len ≤ slice.len buf -> (
+    let y0 := x  * 6364136223846793005 + 1442695040888963407;
+    let y1 := y0 * 6364136223846793005 + 1442695040888963407;
+    let y2 := y1 * 6364136223846793005 + 1442695040888963407;
+    let y3 := y2 * 6364136223846793005 + 1442695040888963407;
+    buf[i]     := u8 ((97 + (y0 >> 60)) & 255);
+    buf[i + 1] := u8 ((97 + (y1 >> 60)) & 255);
+    buf[i + 2] := u8 ((97 + (y2 >> 60)) & 255);
+    buf[i + 3] := u8 ((97 + (y3 >> 60)) & 255);
+    gen_chunk (i + 4) len y3 (line - 4) buf
+  )
   | i len x line buf when i < len ∧ len ≤ slice.len buf -> (
     let y := x * 6364136223846793005 + 1442695040888963407;
     match line with
@@ -61,7 +80,7 @@ let gen_chunk :
         gen_chunk (i + 1) len y (20 + (y >> 58)) buf
       )
       | _ -> (
-        buf[i] := u8 (97 + (y >> 60));
+        buf[i] := u8 ((97 + (y >> 60)) & 255);
         gen_chunk (i + 1) len y (line - 1) buf
       )
   )
@@ -69,7 +88,7 @@ let gen_chunk :
 
 let generate :
   u32 -> mut (vec u8) ->
-    () / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+    () / alloc, fail oom, fail bounds, state, diverge :=
   | 0 _   -> ()
   | n out -> (
     let buf  := mut (stack.array u8 65536);
@@ -82,7 +101,7 @@ let generate :
 
 let generate_rest :
   u32 -> u32 -> u64 -> u64 -> mut (slice u8) -> mut (vec u8) ->
-    () / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+    () / alloc, fail oom, fail bounds, state, diverge :=
   | 0 _ _ _ _ _ -> ()
   | left step x lin buf out when step ≤ slice.len buf -> (
     let take := match left < step with
@@ -95,7 +114,16 @@ let generate_rest :
   )
   | _ _ _ _ _ _ -> ()
 
-let fold_all : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+let fold4 : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i acc lens when i < slice.len lens ∧ 3 < slice.len lens - i -> (
+    let a0 := (acc ^ lens[i]) * 0x100000001b3;
+    let a1 := (a0 ^ lens[i + 1]) * 0x100000001b3;
+    let a2 := (a1 ^ lens[i + 2]) * 0x100000001b3;
+    fold4 (i + 4) ((a2 ^ lens[i + 3]) * 0x100000001b3) lens
+  )
+  | i acc lens -> fold_tail i acc lens
+
+let fold_tail : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
   | i acc lens when i < slice.len lens ->
-    fold_all (i + 1) ((acc ^ lens[i]) * 0x100000001b3) lens
+    fold_tail (i + 1) ((acc ^ lens[i]) * 0x100000001b3) lens
   | _ acc _ -> acc
