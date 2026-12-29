@@ -7,6 +7,7 @@ timed. rustc, go, clang and clang++ are those on PATH.
 
 import argparse
 import importlib.util
+from itertools import product
 import json
 from math import isqrt
 import os
@@ -172,6 +173,24 @@ def agree(built, args, expected=None, canon=None):
     return expected
 
 
+def check_heaps(suite):
+    """Check the sort independently of the generator and final FNV digest."""
+    high = (1 << 64) - 1
+    inputs = [xs for n in range(5) for xs in product((0, 1 << 63, high), repeat=n)]
+    for n in (7, 8, 9, 31, 32, 33, 127, 128, 129):
+        inputs.extend((range(n), range(n - 1, -1, -1), [high, 0] * (n // 2) + [high] * (n % 2)))
+    source = suite.folder / "lyren" / "heap_controls.lyr"
+    exe = suite.out("heapsort", "controls")
+    for driver in (suite.opts.lyr, suite.opts.compare_lyr):
+        if driver:
+            clbg.command([driver, "build", "--dialect", "full", source, "--out", exe],
+                         cwd=suite.work)
+            for xs in inputs:
+                expected = "".join(f"{x}\n" for x in sorted(xs)).encode()
+                clbg.checked(exe, xs, expected)
+    return [f"sorted words for {len(inputs)} heaps"]
+
+
 def check_sieves(suite):
     """Check both entry points against trial division at square and group boundaries."""
     limits = (*range(18), 24, 25, 26, 48, 49, 50, 63, 64, 65, 120, 121, 122, 255, 256,
@@ -228,7 +247,8 @@ def compile_time(suite):
                                ["-gcflags=-d=fmahash=n"] if exact else [])
         built[BLOOD] = suite.blood(program, langs / "blood" / program, f"{program}.main")
         expected = agree(built, [], f"{golden[program]}\n".encode())
-        yield suite.case(program, built, [], expected, controls)
+        checks = check_heaps(suite) if program == "heapsort" else controls
+        yield suite.case(program, built, [], expected, checks)
 
 
 def smhasher(suite):

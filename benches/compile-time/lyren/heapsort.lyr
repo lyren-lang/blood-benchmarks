@@ -1,13 +1,14 @@
-let env.core.array.(slice)
-let env.core.bool.(false, true)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds)
-let env.core.mem.(arena, mut, ref)
-let env.core.num.(u32, u64)
-let env.core.result.(err, ok)
-let env.core.text.(string)
-let env.std.host.(exit, failure, success, print)
-let env.std.vec
+let env.core.(
+  array.(slice),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(arena, mut, ref),
+  num.(u32, u64),
+  result.(err, ok),
+  text.(string),
+)
+let env.std.(host.(exit, failure, success, print), vec)
 
 let main :=
   | () -> (
@@ -17,8 +18,7 @@ let main :=
     vec.grow n (| _ -> u64 0) xs;
     let a := mut xs[0..vec.len xs];
     fill 0 11400714819323198485 a;
-    heapify (n >> 1) a;
-    drain (n - 1) a;
+    sort a;
     emit "${fnv 0 14695981039346656037 a}\n"
   )
 
@@ -37,51 +37,66 @@ let fill : u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
   )
   | _ _ _ -> ()
 
+let {pub} sort : mut (slice u64) -> () / state, diverge, fail bounds :=
+  | a -> (
+    heapify (slice.len a >> 1) a;
+    drain (slice.len a) a
+  )
+
 let heapify : u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
   | 0 _ -> ()
   | i a -> (
-    sift_down (i - 1) (slice.len a - 1) a;
-    heapify (i - 1) a
+    let root := i - 1;
+    let top  := a[root];
+    sift root (slice.len a) top a;
+    heapify root a
   )
 
 let drain : u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
-  | 0 _   -> ()
-  | end a -> (
-    swap end 0 a;
-    sift_down 0 (end - 1) a;
-    drain (end - 1) a
+  | end a when 1 < end -> (
+    let last := end - 1;
+    let top  := a[last];
+    a[last] := a[0];
+    sift 0 last top a;
+    drain last a
   )
+  | _ _ -> ()
 
-let sift_down : u32 -> u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
-  | root end a when root * 2 + 1 ≤ end -> (
-    let child := root * 2 + 1;
-    let first := match a[root] < a[child] with
-      | true  -> child
-      | false -> root;
-    match larger first (child + 1) end a with
-      | sw when sw = root -> ()
-      | sw -> (
-        swap root sw a;
-        sift_down sw end a
+// The heap ends just before end. Move the larger child into the hole on
+// each descent and write top once, where it belongs.
+let sift : u32 -> u32 -> u64 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | root end top a when root * 2 + 2 < end -> (
+    let left  := root * 2 + 1;
+    let x     := a[left];
+    let y     := a[left + 1];
+    let delta := match x < y with
+      | false -> u32 0
+      | true  -> u32 1;
+    let child := left + delta;
+    // A mask of all ones selects y. Equal children keep the left index.
+    let next := x ^ ((x ^ y) & (0 - u64 delta));
+    match top < next with
+      | false -> (
+        a[root] := top;
+      )
+      | true  -> (
+        a[root] := next;
+        sift child end top a
       )
   )
-  | _ _ _ -> ()
-
-let larger :
-  u32 -> u32 -> u32 -> mut (slice u64) -> u32 / state, diverge, fail bounds :=
-  | sw other end a when other ≤ end -> (
-    match a[sw] < a[other] with
-      | true  -> other
-      | false -> sw
+  | root end top a when root * 2 + 2 = end -> (
+    let next := a[end - 1];
+    match top < next with
+      | false -> (
+        a[root] := top;
+      )
+      | true  -> (
+        a[root] := next;
+        a[end - 1] := top;
+      )
   )
-  | sw _ _ _ -> sw
-
-let swap : u32 -> u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
-  | i j a -> (
-    let x := a[i];
-    a[i] := a[j];
-    a[j] := x;
-    ()
+  | root _ top a -> (
+    a[root] := top;
   )
 
 let fnv : u32 -> u64 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=

@@ -1,0 +1,44 @@
+let env.core.(
+  array.(slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut, ref),
+  num.(u32, u64),
+  option.(none, some),
+  result.(err, ok),
+  text.(string),
+)
+let env.heapsort.(sort)
+let env.std.(host.(argument, exit, failure, success, print), parse, vec)
+
+let main :=
+  | () -> (
+    let memory := arena 16384;
+    let xs     := mut (vec.empty_in memory ());
+    match fill 0 xs with
+      | false -> failure 2
+      | true  -> (
+        let a := mut xs[0..vec.len xs];
+        sort a;
+        emit 0 a
+      )
+  )
+
+let fill : u32 -> mut (vec u64) -> bool / io, state, diverge, alloc, fail oom :=
+  | i a -> match argument i with
+    | none -> true
+    | some text -> match parse.natural 18446744073709551615 (string.view text) with
+      | err _ -> false
+      | ok n  -> (
+        vec.push n a;
+        fill (i + 1) a
+      )
+
+let emit : u32 -> ref (slice u64) -> exit / io, diverge, alloc, fail oom, fail bounds :=
+  | i a when i < slice.len a -> (
+    match print "${a[i]}\n" with
+      | ok () -> emit (i + 1) a
+      | err _ -> failure 1
+  )
+  | _ _ -> success

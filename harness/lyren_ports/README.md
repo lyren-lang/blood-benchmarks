@@ -37,6 +37,19 @@ nix run .#verify-ports -- csv bvr41               # some suites only
 nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
 ```
 
+## Check heapsort
+
+The compile-time port sorts the same 500,000 unsigned words as the other
+implementations. During a sift it moves the larger child up and writes the
+displaced word only at its final position. A tie selects the left child.
+
+`nix run .#verify-ports -- compile-time` also builds a separate driver for
+the current Lyren sort. It checks every output word against Python's
+`sorted` for short heaps containing duplicates and unsigned extremes, and
+for ascending, descending and alternating inputs around powers of two.
+The timed program still generates its input and prints the full FNV digest.
+The signed BVR-41 port has its own implementation.
+
 ## Check the two sieves
 
 The standard port marks every multiple from each prime's square in an initially

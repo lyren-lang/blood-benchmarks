@@ -1,4 +1,4 @@
-"""Only an explicit trial may add the odd sieve to a receipt."""
+"""Check the sources and untimed controls for each compile-time receipt."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,12 +8,13 @@ from unittest.mock import patch
 import run
 
 
-class SieveReceipts(unittest.TestCase):
+class CompileTimeReceipts(unittest.TestCase):
     def cases(self, trial):
         opts = SimpleNamespace(sieve_trial=trial, lyr="lyr", compare_lyr="candidate",
                                previous_ports=Path("previous"), baseline_lyr=None)
         suite = run.Suite("compile-time", opts, Path("work"))
         with (patch.object(run.clbg, "command"), patch.object(run, "agree"),
+              patch.object(run, "check_heaps", return_value=["heap"]),
               patch.object(run, "check_sieves", return_value=["control"]),
               patch.object(suite, "c"), patch.object(suite, "rust"),
               patch.object(suite, "go"), patch.object(suite, "blood")):
@@ -28,7 +29,7 @@ class SieveReceipts(unittest.TestCase):
                 expected.add("primes.lyr")
             self.assertEqual({Path(p).name for p in case["source_sha256"]}, expected)
             self.assertFalse(any(label.endswith("-odd") for label in case["built"]))
-            self.assertEqual(case["controls"], [])
+            self.assertEqual(case["controls"], ["heap"] if program == "heapsort" else [])
 
     def test_trial(self):
         cases = self.cases(True)
