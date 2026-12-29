@@ -137,7 +137,7 @@
       ]
     }
   },
-  "started": "2026-12-29T21:36:29.148682+00:00",
+  "started": "2026-12-29T21:51:11.333126+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -145,28 +145,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 435.7634455,
-      "mad_ms": 1.4805114999999773,
-      "minimum_ms": 433.122839,
-      "maximum_ms": 441.649237
+      "median_ms": 400.6591045,
+      "mad_ms": 1.9478850000000136,
+      "minimum_ms": 397.754652,
+      "maximum_ms": 405.994044
     },
     "lyren-baseline": {
-      "median_ms": 996.9842345,
-      "mad_ms": 0.7782454999999686,
-      "minimum_ms": 995.886183,
-      "maximum_ms": 1002.593809
+      "median_ms": 926.320442,
+      "mad_ms": 2.7391044999999394,
+      "minimum_ms": 923.151706,
+      "maximum_ms": 937.361024
     },
     "c": {
-      "median_ms": 529.2339755,
-      "mad_ms": 1.548915500000021,
-      "minimum_ms": 526.971592,
-      "maximum_ms": 532.489718
+      "median_ms": 484.03813549999995,
+      "mad_ms": 0.1894864999999868,
+      "minimum_ms": 482.687365,
+      "maximum_ms": 485.104194
     },
     "blood-0.0.26": {
-      "median_ms": 136.801338,
-      "mad_ms": 0.7412505000000067,
-      "minimum_ms": 135.909662,
-      "maximum_ms": 138.761324
+      "median_ms": 122.4008025,
+      "mad_ms": 0.33057749999999686,
+      "minimum_ms": 122.064285,
+      "maximum_ms": 128.319771
     }
   },
   "runs": 8
