@@ -58,6 +58,23 @@ The directory is private to its owner. The wrapper keeps the usual home director
 for Git so that global ignore rules still apply. It never falls back to another
 organisation's login.
 
+### Test a worktree before pushing
+
+For an unpublished change, use a clean checkout containing only the intended files.
+A Testbox mirrors that checkout, including local changes. Keep credentials, private
+inputs and unrelated work outside it. Start one session per worktree and platform.
+
+```sh
+nix run .#blacksmith -- testbox warmup lyren-testbox.yml --ref main --idle-timeout 10
+nix run .#blacksmith -- testbox run --id "$id" 'nix run .#verify'
+nix run .#blacksmith -- testbox stop --id "$id"
+```
+
+Set `id` to the session returned by warmup. Use `lyren-testbox-macos.yml` for
+Apple silicon. Both workflows are manual and read-only. They install Nix, and
+leave the command and the collection of results to the caller. Stop the session
+after downloading its results. These measurements do not replace published runs.
+
 ## Pull requests
 
 [The repository settings](.github/repository.json) permit pull requests from
