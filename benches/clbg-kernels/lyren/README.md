@@ -101,6 +101,38 @@ publication in place. A completed run still reports the revision it measured if
 from the benchmark workflow. Comment delivery is independent. A scheduled run with
 unchanged sources and pins skips measurement.
 
+## Experimental ports
+
+The default run and the published tables use the original five ports. To verify
+the alternatives or measure them in a fresh directory, choose one family per run.
+
+```sh
+nix run .#verify -- --variant tuned
+nix run .#verify -- --variant simd
+nix run .#bench -- --variant tuned spectral-norm
+nix run .#bench -- --variant simd --thin nbody
+```
+
+The same options work with `lyren-verify` and `lyren-bench` from `package.nix`.
+Each family has its own labels, scope and source hashes. The C and Blood programs
+are unchanged and keep the reference scope. They check output and provide local
+context. Comparing across these scopes cannot establish a win. The historical Lyren
+baseline only has the original ports, so these runs omit it.
+
+| Family | Port | What changes |
+| --- | --- | --- |
+| `tuned` | [fannkuch-redux](variants/fannkuch_redux.lyr) | Keep the first item in a register across flips and unroll the first two inner swaps. |
+| `tuned` | [spectral-norm](variants/spectral_norm.lyr) | Share each input load among five rows or columns. Each sum keeps its original order. A scalar loop finishes the tail. |
+| `tuned` | [mandelbrot](variants/mandelbrot.lyr) | Advance two independent pixels together until one escapes. Finish the other pixel and any odd tail with the scalar loop. |
+| `simd` | [nbody](variants/nbody.lyr) | Use two binary64 lanes for pairs of planets. Each body receives all four velocity changes in the original order. |
+
+The [argument reader](variants/cli.lyr) and [decimal formatter](variants/decimal.lyr)
+keep these programs on the direct Coda path. The original helper modules can
+select a fallback compiler which rejects SIMD fields. The formatter splits an
+83-bit product between two words and rounds once, with ties to even. Verification
+includes invalid arguments, partial batches, byte padding and the full output of
+the reference program. Add `--keep-binaries` to retain the executables for inspection.
+
 ## Pins
 
 | Part | Version |

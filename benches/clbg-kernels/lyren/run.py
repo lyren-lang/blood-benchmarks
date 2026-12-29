@@ -32,6 +32,15 @@ CASES = {
     "mandelbrot": [0, 1, 2, 7, 8, 9, 15, 16, 17, 129],
     "binary-trees": [0, 1, 4, 5, 6, 7, 8, 9, 11],
 }
+VARIANTS = {
+    "strict": CASES,
+    "tuned": {
+        "fannkuch-redux": list(range(10)),
+        "spectral-norm": [*range(1, 12), 49, 127],
+        "mandelbrot": [*range(18), 31, 32, 33, 129],
+    },
+    "simd": {"nbody": [*CASES["nbody"], 3, 17, 257, 4097, 65536]},
+}
 LIMITS = {
     "fannkuch-redux": 20, "nbody": 4294967295, "spectral-norm": 1000000000,
     "mandelbrot": 16000, "binary-trees": 30,
@@ -125,10 +134,12 @@ def build(row, opts, work):
     if opts.thin:
         command([*release, "--lto=thin", "-o", target(f"thin-{BLOOD_PIN}")], cwd=package)
 
-    source = HERE / (name.replace("-", "_") + ".lyr")
+    source = opts.ports / (name.replace("-", "_") + ".lyr")
     for label, driver in lyren_drivers(opts).items():
-        path = work / f"{name}-{label}"
         of = lyren_source(label, opts, source, Path("benches/clbg-kernels/lyren", source.name))
+        if opts.variant != "strict":
+            label = f"{label}-{opts.variant}"
+        path = work / f"{name}-{label}"
 
         def built(driver=driver, path=path, of=of):
             command([driver, "check", "--dialect", "full", of], cwd=work)
@@ -189,7 +200,7 @@ def checked(exe, args, expected=None, *, scrub=False, canon=None):
     return ns, data
 
 
-def verify(row, programs):
+def verify(row, programs, cases=CASES):
     """Run each program once at each size. Without an argument it has the default size; the
     default as an argument is what the measurement runs and compares."""
     name, default, scrub = row["name"], row["n"], row["scrub_n"]
@@ -216,7 +227,7 @@ def verify(row, programs):
         if nan.lower() not in (b"nan\n", b"-nan\n"):
             raise ValueError(f"c 0: expected a NaN, got {nan!r}")
         print(f"  zero input: c {nan!r}, Blood and Lyren b'NaN\\n'", flush=True)
-    for n in [*CASES[name], "+01", scrub]:
+    for n in [*cases[name], "+01", scrub]:
         _, control = checked(programs["c"], [int(n)])
         for label, exe in programs.items():
             if label != "c":
@@ -373,6 +384,8 @@ def main():
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     add_baseline(parser)
+    parser.add_argument("--variant", choices=VARIANTS, default="strict",
+                        help="run only this family of Lyren ports against the references")
     parser.add_argument("--thin", action="store_true", help="add separate ThinLTO rows")
     parser.add_argument("--runs", type=positive, default=10, help="most measured rounds")
     parser.add_argument("--budget", type=positive, default=15,
@@ -387,9 +400,15 @@ def main():
     if opts.compare_lyr:
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
     take_baseline(parser, opts)
-    names = opts.kernels or list(CASES)
-    if set(names) - CASES.keys() or len(set(names)) != len(names):
-        parser.error("choose distinct kernels from " + ", ".join(CASES))
+    available = VARIANTS[opts.variant]
+    names = opts.kernels or list(available)
+    if not set(names).issubset(available) or len(set(names)) != len(names):
+        parser.error(f"choose distinct {opts.variant} kernels from " + ", ".join(available))
+    opts.ports = HERE
+    if opts.variant != "strict":
+        # The baseline revision only has the original scalar ports.
+        opts.baseline_lyr = None
+        opts.ports = HERE / "variants"
     path = os.environ["PATH"]
     rows = manifest()
     folder = evidence_folder(opts.output, "clbg-")
@@ -407,25 +426,30 @@ def main():
             reference="0e90979cd3e180ba52350dc0aea21c9154237f90",
             blood_cpu=CPU, blood_jobs=3, thin=opts.thin, driver_sha256=digest(Path(__file__).read_bytes()),
             manifest_sha256=digest((SUITE / "bench.toml").read_bytes()),
-            source_sha256={p.name: digest(p.read_bytes())
-                           for p in sorted(HERE.glob("*.lyr"))},
+            source_sha256={str(p.relative_to(HERE)): digest(p.read_bytes())
+                           for p in sorted(opts.ports.glob("*.lyr"))},
         )
         print(json.dumps(context["tools"]), flush=True)
+        if opts.variant != "strict":
+            print(f"Experimental {opts.variant} ports. The strict baseline is excluded.")
         if opts.mode == "bench":
             print("Directional only. Unlocked whole processes, alternating order, no wins.")
         for name in names:
             row = rows[name]
             programs, flags = build(row, opts, work)
-            expected = verify(row, programs)
+            expected = verify(row, programs, available)
             details = dict(
-                context, kernel=name, n=row["n"], scope=row["tier"],
+                context, kernel=name, n=row["n"],
+                scope=row["tier"] if opts.variant == "strict" else f"experimental-{opts.variant}",
                 stdout_sha256=digest(expected), stdout_bytes=len(expected),
-                controls=CASES[name] + ["+01"], scrub_n=row["scrub_n"],
+                controls=available[name] + ["+01"], scrub_n=row["scrub_n"],
                 reference_sha256={key: digest((SUITE / row[key]).read_bytes())
                                   for key in ("source_blood", "source_c")},
                 programs={label: describe(exe, label, program_flags(label, flags))
                           for label, exe in programs.items()},
             )
+            if opts.variant != "strict":
+                details["reference_scope"] = row["tier"]
             if opts.keep_binaries:
                 dest = folder / "bin"
                 dest.mkdir(exist_ok=True)
