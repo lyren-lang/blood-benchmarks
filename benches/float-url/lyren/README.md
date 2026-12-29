@@ -5,7 +5,7 @@
 input, arguments and output. `url-parse` has no port.
 
 Like the Blood program, it takes the parser of its standard library, `env.std.num.f64.parse`.
-It reads the file once, cuts it into lines with `env.std.text.lines` and folds the bits of
+It reads the file once, scans line breaks eight bytes at a time, and folds the bits of
 every value into the digest.
 
 ## Run

@@ -1,21 +1,23 @@
-let env.core.arith.(bits, div, mod)
-let env.core.bool.(bool, false, true)
-let env.core.effect.(diverge)
-let env.core.mem.(ref)
-let env.core.num.(u8, u32, u64)
-let env.core.option.(none, option, some)
-let env.core.result.(err, ok)
-let env.core.text.(str, string)
-let env.std.fmt
-let env.std.fs
-let env.std.host.(
-  argument, denied, directory, exit, failure, io_error, missing, no_text, now, print,
-  print_error, success
+let env.core.(
+  arith.(bits, div, mod),
+  array.(slice),
+  bool.(bool, false, true),
+  effect.(diverge, fail),
+  failure.(bounds),
+  mem.(ref),
+  num.(u8, u32, u64),
+  option.(none, option, some),
+  result.(err, ok),
+  text.(bytes, str, string),
 )
-let env.std.num
-let env.std.num.f64
-let env.std.parse
-let env.std.text
+let env.std.(
+  fmt, fs,
+  host.(
+    argument, denied, directory, exit, failure, io_error, missing, no_text, now, print,
+    print_error, success
+  ),
+  num, num.f64, parse,
+)
 
 let {pub} options := (
   parse_only : bool,
@@ -41,7 +43,7 @@ let main :=
     read_options 0 start
   )
 
-let read_options : u32 -> options -> exit / io, fs.read, clock, diverge :=
+let read_options : u32 -> options -> exit / io, fs.read, clock, fail bounds, diverge :=
   | at made -> match argument at with
     | none   -> run made
     | some a -> match string.view a with
@@ -67,7 +69,8 @@ let read_options : u32 -> options -> exit / io, fs.read, clock, diverge :=
           | some _ -> stop 2 usage
       )
 
-let read_iters : u32 -> ref string -> options -> exit / io, fs.read, clock, diverge :=
+let read_iters :
+  u32 -> ref string -> options -> exit / io, fs.read, clock, fail bounds, diverge :=
   | at v made -> match parse.natural 0xffffffffffffffff (string.view v) with
     | ok 0 -> stop 2 "error: --iters must be >= 1\n"
     | ok n ->
@@ -83,7 +86,7 @@ let stop : u8 -> ref string -> exit / io :=
     failure status
   )
 
-let run : options -> exit / io, fs.read, clock, diverge :=
+let run : options -> exit / io, fs.read, clock, fail bounds, diverge :=
   | o -> match o.path with
     | none -> stop 2 usage
     | some path -> match fs.read_to_string path with
@@ -98,7 +101,7 @@ let cause : io_error -> str :=
   | _         -> "cannot read"
 
 // Only the loop over the loaded text is timed.
-let report : bool -> u64 -> str -> exit / io, clock, diverge :=
+let report : bool -> u64 -> str -> exit / io, clock, fail bounds, diverge :=
   | parse_only iters data -> (
     let start := reading parse_only;
     let total := repeated iters data (empty ());
@@ -115,7 +118,7 @@ let reading : bool -> u64 / clock :=
   | true  -> now ()
   | false -> 0
 
-let repeated : u64 -> str -> tally -> tally / diverge :=
+let repeated : u64 -> str -> tally -> tally / fail bounds, diverge :=
   | left data total -> match left with
     | 0 -> total
     | _ -> (
@@ -129,29 +132,78 @@ let repeated : u64 -> str -> tally -> tally / diverge :=
       repeated (left - 1) data next
     )
 
-let parse_all : str -> tally :=
-  | data -> text.lines took (empty ()) data
+// Scan for line feeds eight bytes at a time without per-line tally boxing.
+let word64 : bytes -> u32 -> u64 / fail bounds :=
+  | b at when 7 < slice.len b ∧ at < slice.len b - 7 -> (
+    let lo := u32 b[
+      at
+    ] | (u32 b[at + 1] << 8) | (u32 b[at + 2] << 16) | (u32 b[at + 3] << 24);
+    let hi := u32 b[
+      at + 4
+    ] | (u32 b[at + 5] << 8) | (u32 b[at + 6] << 16) | (u32 b[at + 7] << 24);
+    u64 lo | (u64 hi << 32)
+  )
+  | _ _ -> 0
 
-let took : tally -> str -> tally :=
-  | total line -> match str.len line with
-    | 0 -> total
-    | _ -> match f64.parse line with
-      | ok v  -> (
-        let word := bits.u64 v;
-        tally (
-          count := total.count + 1,
-          xor   := total.xor ^ word,
-          sum   := total.sum + word,
-          errs  := total.errs
-        )
+let hit_index : u64 -> u32 :=
+  | hits -> (
+    let low := ((hits - 1) ^ hits) & 0x0101010101010101;
+    u32 ((low * 0x0101010101010101) >> 56) - 1
+  )
+
+let find_nl : bytes -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | b at n when 7 < slice.len b ∧ at < slice.len b - 7 -> (
+    let w := word64 b at ^ 0x0a0a0a0a0a0a0a0a;
+    let h := (w - 0x0101010101010101) & (w ^ 0xffffffffffffffff) & 0x8080808080808080;
+    match h with
+      | 0 -> find_nl b (at + 8) n
+      | _ -> at + hit_index h
+  )
+  | b at n when at < n ∧ at < slice.len b -> (
+    match b[at] with
+      | 10 -> at
+      | _  -> find_nl b (at + 1) n
+  )
+  | _ _ n -> n
+
+let parse_loop :
+  str -> bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> u64 ->
+    tally / fail bounds, diverge :=
+  | text raw at n cnt xsum wsum errs when at < n -> (
+    let nl   := find_nl raw at n;
+    let stop := match 0 with
+      | _ when at < nl ∧ nl ≤ slice.len raw -> (
+        match raw[nl - 1] with
+          | 13 -> nl - 1
+          | _  -> nl
       )
-      | err _ ->
-        tally (
-          count := total.count,
-          xor   := total.xor,
-          sum   := total.sum,
-          errs  := total.errs + 1
-        )
+      | _                                   -> nl;
+    let next := match nl < n with
+      | true  -> nl + 1
+      | false -> n;
+    match at < stop with
+      | false -> parse_loop text raw next n cnt xsum wsum errs
+      | true  -> (
+        match str.slice at stop text with
+          | ok line -> (
+            match f64.parse line with
+              | ok v  -> (
+                let word := bits.u64 v;
+                parse_loop text raw next n (cnt + 1) (xsum ^ word) (wsum + word) errs
+              )
+              | err _ -> parse_loop text raw next n cnt xsum wsum (errs + 1)
+          )
+          | err _   -> parse_loop text raw next n cnt xsum wsum (errs + 1)
+      )
+  )
+  | _ _ _ _ cnt xsum wsum errs ->
+    tally (count := cnt, xor := xsum, sum := wsum, errs := errs)
+
+let parse_all : str -> tally / fail bounds, diverge :=
+  | data -> (
+    let raw := str.bytes data;
+    parse_loop data raw 0 (slice.len raw) 0 0 0 0
+  )
 
 let written : tally -> exit / io :=
   | t -> match print "count=${t.count} xor=${hex t.xor} sum=${hex t.sum}\n" with
