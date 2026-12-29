@@ -15,7 +15,19 @@ nix run .#bench                        # verify, then measure
 nix run .#bench -- --runs 5 --budget 5 mandelbrot
 ```
 
-The first run builds the pinned Lyren compiler from source. That takes a
+With an existing nixpkgs package set, [package.nix](../../../package.nix) also works
+without enabling flakes. The default package provides `lyren-verify`. Its `bench`,
+`verify-ports` and `bench-ports` attributes provide the other runners.
+
+```nix
+let
+  suite = pkgs.callPackage ./package.nix { };
+in
+suite.bench
+```
+
+Both entry points use the compiler and baseline sources pinned in
+[flake.lock](../../../flake.lock). The first run builds the pinned Lyren compiler from source. That takes a
 while, and later runs start at once. Results go to a new folder in `.work/`, or to the one
 that `--output` names: one JSON file for each kernel, and every sample as a line of JSON.
 
