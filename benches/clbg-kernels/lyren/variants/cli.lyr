@@ -1,0 +1,30 @@
+let env.core.effect.(diverge)
+let env.core.mem.(ref)
+let env.core.num.(i64, u32)
+let env.core.option.(none, option, some)
+let env.core.result.(err, ok)
+let env.core.text.(str, string)
+let env.std.host.(argument, exit, failure, success, print, print_error)
+let env.std.parse
+let env.std.parse.(outside)
+
+let {pub} size : u32 -> u32 -> option u32 / io, diverge :=
+  | default_n max_n -> match argument 0 with
+    | none -> some default_n
+    | some text -> match str.get 0 (string.view text) with
+      | some 45 -> invalid "invalid N" text
+      | _ -> match parse.whole 0 (i64 max_n) (string.view text) with
+        | ok n when 0 ≤ n && n ≤ 4294967295 -> some (u32 n)
+        | err (outside _) -> invalid "N out of range" text
+        | _               -> invalid "invalid N" text
+
+let invalid : str -> ref string -> option u32 / io :=
+  | reason text -> (
+    let _ := print_error "error: ${reason}: ${text}\n";
+    none
+  )
+
+let {pub} emit : ref string -> exit / io :=
+  | text -> match print text with
+    | ok () -> success
+    | err _ -> failure 1

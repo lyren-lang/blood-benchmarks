@@ -1,0 +1,68 @@
+let env.core.arith.(bits, div, mod)
+let env.core.effect.(fail)
+let env.core.failure.(out_of_range)
+let env.core.num.(f64, u32, u64)
+let env.core.text.(str, string)
+
+// Scale the exact significand before rounding so that a product close to a
+// half-way point cannot first round to the half-way point in binary64.
+let {pub} nine : f64 -> string / fail out_of_range :=
+  | x -> (
+    let raw  := bits.u64 x;
+    let sign := match raw >> 63 with
+      | 0 -> ""
+      | _ -> "-";
+    let fraction := raw & 0xfffffffffffff;
+    match u32 ((raw >> 52) & 2047) with
+      | 2047 when fraction = 0 -> "${sign}Infinity"
+      | 2047           -> "NaN"
+      | e when e < 992 -> "${sign}0.000000000"
+      | e when e < 1057 -> (
+        let units := scaled (fraction + 0x10000000000000) (1075 - e);
+        let tail  := mod units 1000000000;
+        "${sign}${div units 1000000000}.${fixed tail}"
+      )
+      | _               -> fail (out_of_range ())
+  )
+
+// The 53-bit significand times a billion fits in 83 bits. Keep the bottom
+// 32 bits apart so each multiplication and the carry fit in a word.
+let scaled : u64 -> u32 -> u64 :=
+  | n shift -> (
+    let product := (n & 0xffffffff) * 1000000000;
+    let high    := (n >> 32) * 1000000000 + (product >> 32);
+    let low     := product & 0xffffffff;
+    match shift with
+      | _ when shift < 33 -> (
+        let base := (high << ((32 - shift) & 63)) | (low >> (shift & 63));
+        nearest base low shift 0
+      )
+      | _                 -> nearest (high >> ((shift - 32) & 63)) high (shift - 32) low
+  )
+
+let nearest : u64 -> u64 -> u32 -> u64 -> u64 :=
+  | whole part shift below -> (
+    let half := u64 1 << ((shift - 1) & 63);
+    let rest := part & (2 * half - 1);
+    match rest with
+      | _ when half < rest -> whole + 1
+      | _ when rest < half -> whole
+      | _ -> match below with
+        | 0 -> whole + (whole & 1)
+        | _ -> whole + 1
+  )
+
+let fixed : u64 -> string :=
+  | n -> (
+    let digits := "${n}";
+    match str.len (string.view digits) with
+      | 1 -> "00000000${digits}"
+      | 2 -> "0000000${digits}"
+      | 3 -> "000000${digits}"
+      | 4 -> "00000${digits}"
+      | 5 -> "0000${digits}"
+      | 6 -> "000${digits}"
+      | 7 -> "00${digits}"
+      | 8 -> "0${digits}"
+      | _ -> digits
+  )
