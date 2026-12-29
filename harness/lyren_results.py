@@ -152,12 +152,11 @@ def website(root, pins, baseline):
 def generate(root):
     path = root / "pins.json"
     pins = public_record(path, load_strict(path))
-    # The first published run predates the separate image source pin.
-    migrated = "reproduction" in pins
-    validate(pins["defaults"], require_source=not migrated)
-    validate(pins["measured"], require_source=not migrated)
     source = pins["source"]
     revision = pins.get("reproduction", source)
+    # The first published run predates the separate image source pin.
+    for key in ("defaults", "measured"):
+        validate(pins[key], require_source=revision == source)
     if (not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (source, revision))
             or type(pins["run"]) is not int
             or pins["run"] <= 0 or type(pins["attempt"]) is not int or pins["attempt"] <= 0):

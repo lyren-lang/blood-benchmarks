@@ -104,6 +104,16 @@ def exercise(snapshot, folder):
     copied = generate(report)
     assert original[:9] in copied["README.md"] and f"/tree/{head}" in copied["README.md"]
     assert f'"reproduction":"{head}"' in copied["index.html"]
+    missing = dict(pins["measured"]["blood"])
+    missing.pop("source", None)
+    incomplete = dict(pins, reproduction=original, measured=dict(pins["measured"], blood=missing))
+    with changed(report / "pins.json", json.dumps(incomplete)):
+        try:
+            generate(report)
+        except ValueError as error:
+            assert "invalid Blood package source" in str(error)
+        else:
+            raise AssertionError("a link back to the same source cannot identify a migrated run")
     current = defaults(ROOT)
     next_pin = dict(current, lyren="a" * 64)
     published = dict(defaults=current, measured=next_pin)
