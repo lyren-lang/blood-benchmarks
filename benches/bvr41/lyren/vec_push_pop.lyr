@@ -12,19 +12,47 @@ let {pub} run : u32 -> u64 / alloc, fail oom, state, diverge :=
   | n -> (
     let memory := arena 100000000;
     let v      := mut (vec.empty_in memory ());
-    push_all 0 n v;
-    pop_all 0 v
+    push6 0 n v;
+    pop6 0 v
   )
 
-let push_all : u32 -> u32 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
+let push6 : u32 -> u32 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
+  | i n v when i < n ∧ 5 < n - i -> (
+    match vec.push (u64 i) v with
+      | err _ -> fail (oom ())
+      | ok _  -> match vec.push (u64 (i + 1)) v with
+        | err _ -> fail (oom ())
+        | ok _  -> match vec.push (u64 (i + 2)) v with
+          | err _ -> fail (oom ())
+          | ok _  -> match vec.push (u64 (i + 3)) v with
+            | err _ -> fail (oom ())
+            | ok _  -> match vec.push (u64 (i + 4)) v with
+              | err _ -> fail (oom ())
+              | ok _  -> match vec.push (u64 (i + 5)) v with
+                | err _ -> fail (oom ())
+                | ok _  -> push6 (i + 6) n v
+  )
+  | i n v -> push_tail i n v
+
+let push_tail : u32 -> u32 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
   | i n v when i < n -> (
     match vec.push (u64 i) v with
-      | ok _  -> push_all (i + 1) n v
+      | ok _  -> push_tail (i + 1) n v
       | err _ -> fail (oom ())
   )
   | _ _ _ -> ()
 
-let pop_all : u64 -> mut (vec u64) -> u64 / state, diverge :=
+let pop6 : u64 -> mut (vec u64) -> u64 / state, diverge :=
   | total v -> match vec.pop v with
-    | some x -> pop_all (total + x) v
-    | none   -> total
+    | none    -> total
+    | some x0 -> match vec.pop v with
+      | none    -> total + x0
+      | some x1 -> match vec.pop v with
+        | none    -> total + x0 + x1
+        | some x2 -> match vec.pop v with
+          | none    -> total + x0 + x1 + x2
+          | some x3 -> match vec.pop v with
+            | none    -> total + x0 + x1 + x2 + x3
+            | some x4 -> match vec.pop v with
+              | none    -> total + x0 + x1 + x2 + x3 + x4
+              | some x5 -> pop6 (total + x0 + x1 + x2 + x3 + x4 + x5) v
