@@ -23,8 +23,9 @@ is no timing inside of the program.
 
 ## Differences from the reference programs
 
-- A word of the input is made of eight bytes. One test covers the 16 bytes of a step, and one
-  covers any other word.
+- A word of the input is made of eight bytes, which the compiler gathers into one load. The
+  block loop tests a 112-byte block once, and the tail tests the steps that it reaches; a
+  word outside them has its own test.
 - The buffer is a growable vector, and its arena has the largest budget, 4 GiB. A vector
   doubles its room and the arena takes nothing back. The capacity of an arena is a constant,
   since the native compiler takes no capacity that is computed at run time.
