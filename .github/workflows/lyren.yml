@@ -57,7 +57,7 @@ jobs:
           ref: ${{ github.ref }}
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
         if: github.event_name != 'push' && github.ref == 'refs/heads/main' && !inputs.candidate
-      - name: Check warmup and counter handling
+      - name: Check receipt sources and warmup handling
         run: python3 -B benches/clbg-kernels/lyren/test_run.py
       - id: pins
         env:
@@ -182,6 +182,12 @@ jobs:
             nix run .#bench-ports -- --runs "$RUNS" --output "$PWD/results-ci/ports" \
               "${extra[@]}" "${suites[@]}"
           fi
+      - name: Verify the experimental CLBG ports separately
+        if: github.event_name == 'push' && matrix.group == 'clbg'
+        run: |
+          for family in tuned simd; do
+            nix run .#verify -- --variant "$family" --output "$RUNNER_TEMP/$family"
+          done
       - name: Summarise
         if: always()
         run: |

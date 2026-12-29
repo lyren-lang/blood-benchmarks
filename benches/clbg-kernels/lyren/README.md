@@ -103,8 +103,9 @@ unchanged sources and pins skips measurement.
 
 ## Experimental ports
 
-The default run and the published tables use the original five ports. To verify
-the alternatives or measure them in a fresh directory, choose one family per run.
+The default run and the published tables use the original five ports. On a push,
+the two CLBG jobs also verify the alternatives after timing. Their temporary
+receipts stay outside the publication directory. Choose one family per local run.
 
 ```sh
 nix run .#verify -- --variant tuned
