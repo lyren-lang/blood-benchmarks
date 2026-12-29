@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "ac2a794059d5d0b26e8901942730d98e7db07836b5c6ba6973427dbf23d2b128",
+      "sha256": "61262b81e373c0be5bcc61ca1bb85dc3024d9d5b31d3436be91cea9d0c1d6d2f",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-29T23:07:56.507140+00:00",
+  "started": "2026-12-29T23:20:15.235469+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 19.658205,
-      "mad_ms": 0.336333999999999,
-      "minimum_ms": 19.290236,
-      "maximum_ms": 21.755347
+      "median_ms": 19.513424,
+      "mad_ms": 0.10535800000000073,
+      "minimum_ms": 19.256391,
+      "maximum_ms": 19.7138
     },
     "lyren-baseline": {
-      "median_ms": 33.350113,
-      "mad_ms": 0.09639100000000056,
-      "minimum_ms": 33.17547,
-      "maximum_ms": 35.699613
+      "median_ms": 33.32027,
+      "mad_ms": 0.12270050000000055,
+      "minimum_ms": 33.090197,
+      "maximum_ms": 33.537598
     },
     "rust": {
-      "median_ms": 49.5698445,
-      "mad_ms": 0.1099314999999983,
-      "minimum_ms": 49.158193,
-      "maximum_ms": 50.262357
+      "median_ms": 49.639207,
+      "mad_ms": 0.3626819999999995,
+      "minimum_ms": 48.91692,
+      "maximum_ms": 50.535583
     },
     "rust-owned": {
-      "median_ms": 66.60666499999999,
-      "mad_ms": 0.2494674999999944,
-      "minimum_ms": 66.109946,
-      "maximum_ms": 73.21181
+      "median_ms": 66.083978,
+      "mad_ms": 0.3052445000000006,
+      "minimum_ms": 65.263671,
+      "maximum_ms": 67.278258
     },
     "go": {
-      "median_ms": 147.1367405,
-      "mad_ms": 0.9589055000000002,
-      "minimum_ms": 145.621039,
-      "maximum_ms": 169.780251
+      "median_ms": 146.036587,
+      "mad_ms": 0.5409925000000015,
+      "minimum_ms": 145.161002,
+      "maximum_ms": 149.748005
     }
   },
   "runs": 10

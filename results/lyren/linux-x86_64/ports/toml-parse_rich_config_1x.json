@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "ac2a794059d5d0b26e8901942730d98e7db07836b5c6ba6973427dbf23d2b128",
+      "sha256": "61262b81e373c0be5bcc61ca1bb85dc3024d9d5b31d3436be91cea9d0c1d6d2f",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-29T23:08:02.852652+00:00",
+  "started": "2026-12-29T23:20:21.434944+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 24.648504000000003,
-      "mad_ms": 0.3470195000000018,
-      "minimum_ms": 24.161048,
-      "maximum_ms": 26.304237
+      "median_ms": 24.7865565,
+      "mad_ms": 0.23441050000000097,
+      "minimum_ms": 24.035725,
+      "maximum_ms": 26.157223
     },
     "lyren-baseline": {
-      "median_ms": 34.716421,
-      "mad_ms": 0.8684960000000004,
-      "minimum_ms": 33.638811,
-      "maximum_ms": 36.801244
+      "median_ms": 36.4926785,
+      "mad_ms": 0.46386649999999463,
+      "minimum_ms": 35.772028,
+      "maximum_ms": 37.977375
     },
     "rust": {
-      "median_ms": 54.832203,
-      "mad_ms": 0.5626379999999997,
-      "minimum_ms": 52.445706,
-      "maximum_ms": 55.672141
+      "median_ms": 56.694126,
+      "mad_ms": 0.5527094999999989,
+      "minimum_ms": 55.162732,
+      "maximum_ms": 57.766656
     },
     "rust-owned": {
-      "median_ms": 70.6345285,
-      "mad_ms": 1.0043985000000006,
-      "minimum_ms": 69.00828,
-      "maximum_ms": 73.366073
+      "median_ms": 75.441609,
+      "mad_ms": 2.0138060000000024,
+      "minimum_ms": 70.201333,
+      "maximum_ms": 78.4663
     },
     "go": {
-      "median_ms": 189.7088185,
-      "mad_ms": 2.1590329999999938,
-      "minimum_ms": 183.69324,
-      "maximum_ms": 192.268458
+      "median_ms": 196.84875549999998,
+      "mad_ms": 4.481124500000007,
+      "minimum_ms": 184.250226,
+      "maximum_ms": 203.795108
     }
   },
   "runs": 10
