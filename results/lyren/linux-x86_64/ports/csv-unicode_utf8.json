@@ -28,7 +28,7 @@
   "locked": false,
   "publishable": false,
   "blood_cpu": "x86-64-v3",
-  "driver_sha256": "5d6f58166a9d58b607207ccecc5944c4b424ee031983cdfeef22cdbb291442e1",
+  "driver_sha256": "377c7e635e47ae631018167251973190c34ff5e79a3b33a453695ecb1ebb25e8",
   "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
   "suite": "csv",
   "program": "unicode_utf8",
@@ -92,9 +92,9 @@
       ]
     },
     "rust": {
-      "bytes": 518832,
+      "bytes": 518824,
       "stripped_bytes": 381824,
-      "sha256": "75479e8740cdcc9f4b58fc4b0d2a10b4db0bafa99a60d4f265d7da15893b14d3",
+      "sha256": "64fe475f02e8c78e063f365a3ffe64c4ad765ddcaf7bef95735b02272e7a2ed8",
       "flags": [
         "--edition=2021",
         "-C",
@@ -106,7 +106,7 @@
       ]
     }
   },
-  "started": "2026-12-29T19:52:30.704855+00:00",
+  "started": "2026-12-29T20:01:51.946014+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -114,22 +114,22 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 264.24442350000004,
-      "mad_ms": 0.6358994999999936,
-      "minimum_ms": 262.402125,
-      "maximum_ms": 265.028319
+      "median_ms": 247.6551125,
+      "mad_ms": 1.1471824999999995,
+      "minimum_ms": 246.066376,
+      "maximum_ms": 249.183104
     },
     "lyren-baseline": {
-      "median_ms": 412.00682900000004,
-      "mad_ms": 1.4930129999999622,
-      "minimum_ms": 409.663403,
-      "maximum_ms": 417.847172
+      "median_ms": 386.982583,
+      "mad_ms": 0.798293000000001,
+      "minimum_ms": 383.709559,
+      "maximum_ms": 390.132434
     },
     "rust": {
-      "median_ms": 176.675346,
-      "mad_ms": 0.7998655000000099,
-      "minimum_ms": 175.278637,
-      "maximum_ms": 178.331129
+      "median_ms": 171.426652,
+      "mad_ms": 1.0333420000000046,
+      "minimum_ms": 170.143874,
+      "maximum_ms": 174.17003
     }
   },
   "runs": 10
