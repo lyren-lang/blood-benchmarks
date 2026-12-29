@@ -101,18 +101,20 @@ let started :
 
 let tables_of : u32 -> tables / alloc, state, fail oom, diverge :=
   | _ -> (
-    let table   := mut (vec.empty_in memory ());
-    let lengths := mut (vec.empty_in memory ());
-    let counts  := mut (vec.empty_in memory ());
-    let next    := mut (vec.empty_in memory ());
-    let codes   := mut (vec.empty_in memory ());
-    let _       := inflate.pushed table   3072;
-    let _       := inflate.pushed lengths 320;
-    let _       := inflate.pushed counts  16;
-    let _       := inflate.pushed next    16;
-    let _       := inflate.pushed codes   320;
-    let work    := scratch (counts := counts, next := next, codes := codes);
-    tables (table := table, lengths := lengths, work := work)
+    let table    := mut (vec.empty_in memory ());
+    let base_lit := mut (vec.empty_in memory ());
+    let lengths  := mut (vec.empty_in memory ());
+    let counts   := mut (vec.empty_in memory ());
+    let next     := mut (vec.empty_in memory ());
+    let codes    := mut (vec.empty_in memory ());
+    let _        := inflate.pushed table    3072;
+    let _        := inflate.pushed base_lit 1024;
+    let _        := inflate.pushed lengths  320;
+    let _        := inflate.pushed counts   16;
+    let _        := inflate.pushed next     16;
+    let _        := inflate.pushed codes    320;
+    let work     := scratch (counts := counts, next := next, codes := codes);
+    tables (table := table, base_lit := base_lit, lengths := lengths, work := work)
   )
 
 let crc_of : u32 -> vec u32 / alloc, state, fail bounds, fail oom, diverge :=

@@ -46,9 +46,10 @@ let {pub} scratch := (
 )
 
 let {pub} tables := (
-  table   : vec u32,
-  lengths : vec u32,
-  work    : scratch,
+  table    : vec u32,
+  base_lit : vec u32,
+  lengths  : vec u32,
+  work     : scratch,
 )
 
 let {pub} pushed : mut (vec u32) -> u32 -> () / alloc, state, fail oom, diverge :=
@@ -154,6 +155,24 @@ let copy_top4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
     )
   | _ _ _ -> ()
 
+let store4_0 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+  | out p v when 3 < slice.len out ∧ p < slice.len out - 3 -> (
+    out[p] := u8 (v & 255);
+    out[p + 1] := u8 ((v >> 8) & 255);
+    out[p + 2] := u8 ((v >> 16) & 255);
+    out[p + 3] := u8 (v >> 24);
+  )
+  | _ _ _ -> ()
+
+let store4_1 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+  | out p v when 3 < slice.len out ∧ p < slice.len out - 3 -> (
+    out[p] := u8 (v & 255);
+    out[p + 1] := u8 ((v >> 8) & 255);
+    out[p + 2] := u8 ((v >> 16) & 255);
+    out[p + 3] := u8 (v >> 24);
+  )
+  | _ _ _ -> ()
+
 // Rewind buffered full bytes back into pos so symbol sees 0..7 clean bits.
 let rewind_out : u32 -> u64 -> u32 -> u32 -> (u32, u32, u32, u32) :=
   | pos buf cnt op -> (
@@ -161,45 +180,64 @@ let rewind_out : u32 -> u64 -> u32 -> u32 -> (u32, u32, u32, u32) :=
     (pos - (cnt >> 3), u32 (buf & 255) & ((unit << rem) - 1), rem, op)
   )
 
-// The fast loop handles matches of at most 16 bytes at distances of at least
-// eight. Rewind the bit stream for other matches so symbol can read them.
+let tag_fused : u32 := 0x60000000
+
 let run_match :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 -> u32 ->
     (u32, u32, u32, u32) / state, fail bounds, diverge :=
   | data table out next bits had op e0 -> (
-    let alit   := bits >> (e0 & 15);
-    let length := ((e0 >> 8) & 0x7fff)
-      + (u32 (alit & 63) & ((unit << ((e0 >> 4) & 15)) - 1));
-    let alen := alit >> ((e0 >> 4) & 15);
-    let d0   := table[2048 + u32 (alen & 511)];
-    let ad   := alen >> (d0 & 15);
-    let back := ((d0 >> 8) & 0x7fff)
-      + (u32 (ad & 8191) & ((unit << ((d0 >> 4) & 15)) - 1));
+    let lbits  := e0 & 15;
+    let lextra := (e0 >> 4) & 15;
+    let alit   := bits >> lbits;
+    let length := ((e0 >> 8) & 0x7fff) + (u32 (alit & 63) & ((unit << lextra) - 1));
+    let alen   := alit >> lextra;
+    let had1   := had - lbits - lextra;
+    let d0     := table[dist_base_idx + u32 (alen & 511)];
+    let dbits  := d0 & 15;
+    let dextra := (d0 >> 4) & 15;
+    let ad     := alen >> dbits;
+    let back   := ((d0 >> 8) & 0x7fff) + (u32 (ad & 8191) & ((unit << dextra) - 1));
+    let ad2    := ad >> dextra;
+    let had2   := had1 - dbits - dextra;
     match 0 with
-      | _ when tag_run ≤ d0 ∧ 7 < back ∧ back ≤ op -> (
-        let fr := op - back;
-        copy_lo4 out fr op;
-        copy_hi4 out fr op;
-        match 0 with
-          | _ when length ≤ 8  ->
-            run data table out next (ad >> ((d0 >> 4) & 15)) (
-              had - (e0 & 15) - ((e0 >> 4) & 15) - (d0 & 15) - ((d0 >> 4) & 15)
-            ) (op + length)
-          | _ when length ≤ 16 -> (
-            copy_mid4 out fr op;
-            copy_top4 out fr op;
-            run data table out next (ad >> ((d0 >> 4) & 15)) (
-              had - (e0 & 15) - ((e0 >> 4) & 15) - (d0 & 15) - ((d0 >> 4) & 15)
-            ) (op + length)
-          )
-          | _                  -> rewind_out next bits had op
+      | _ when tag_run ≤ d0 ∧ 0 < back ∧ back ≤ op -> (
+        lz77.copied_more out (op - back) op (op + length) back;
+        run data table out next ad2 had2 (op + length)
       )
       | _                                          -> rewind_out next bits had op
   )
 
-// A refill gives 56 to 63 bits. A literal followed by a match through both
-// root tables needs at most 10 + 10 + 5 + 9 + 13 = 47 bits. Leave room for a
-// literal, a full 258-byte match and 16 bytes of spare output.
+// Fused match+dist fast path: length (3..16), dbase, dextra, and ltot+dbits are
+// already resolved in e0 — zero distance-table lookup.
+let run_fused :
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 -> u32 ->
+    (u32, u32, u32, u32) / state, fail bounds, diverge :=
+  | data table out next bits had op e0 -> (
+    let tot    := e0 & 15;
+    let dextra := (e0 >> 4) & 15;
+    let length := ((e0 >> 8) & 15) + 1;
+    let ad     := bits >> tot;
+    let back   := ((e0 >> 12) & 0x7fff) + (u32 (ad & 8191) & ((unit << dextra) - 1));
+    let ad2    := ad >> dextra;
+    let had2   := had - tot - dextra;
+    match 0 with
+      | _ when 7 < back ∧ back ≤ op -> (
+        let fr := op - back;
+        copy_lo4 out fr op;
+        copy_hi4 out fr op;
+        match length ≤ 8 with
+          | true  -> run data table out next ad2 had2 (op + length)
+          | false -> (
+            copy_mid4 out fr op;
+            copy_top4 out fr op;
+            run data table out next ad2 had2 (op + length)
+          )
+      )
+      | _                           -> rewind_out next bits had op
+  )
+
+// A refill gives 56 to 63 bits. A 11-bit fused literal (1..3 bytes) followed by
+// a fused match+dist needs at most 11 + 11 + 13 = 35 <= 56 bits.
 let run :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 ->
     (u32, u32, u32, u32) / state, fail bounds, diverge :=
@@ -209,42 +247,44 @@ let run :
       ∧ cnt < 64
       ∧ 275 < slice.len out
       ∧ op < slice.len out - 275
-      ∧ 3072 ≤ slice.len table -> (
+      ∧ table_size ≤ slice.len table -> (
         let bits := buf | (read64 data pos << cnt);
         let next := pos + ((63 - cnt) >> 3);
         let had  := cnt | 56;
         let e0   := table[u32 (bits & 1023)];
         match tag_lit ≤ e0 with
           | true  -> (
-            out[op] := u8 ((e0 >> 8) & 255);
-            let l0 := e0 & 15;
-            let b1 := bits >> l0;
-            let c1 := had - l0;
-            let e1 := table[u32 (b1 & 1023)];
+            store4_0 out op (e0 >> 4);
+            let op1 := op + ((e0 >> 28) & 3);
+            let l0  := e0 & 15;
+            let b1  := bits >> l0;
+            let c1  := had - l0;
+            let e1  := table[u32 (b1 & 1023)];
             match tag_lit ≤ e1 with
               | true  -> (
-                let b := (e1 >> 8) & 255;
-                out[op + 1] := u8 b;
+                store4_1 out op1 (e1 >> 4);
                 let l1 := e1 & 15;
-                run data table out next (b1 >> l1) (c1 - l1) (op + 2)
+                run data table out next (b1 >> l1) (c1 - l1) (op1 + ((e1 >> 28) & 3))
               )
-              | false -> match tag_run ≤ e1 with
-                | true  -> run_match data table out next b1 c1 (op + 1) e1
-                | false -> rewind_out next b1 c1 (op + 1)
+              | false -> match 0 with
+                | _ when tag_fused ≤ e1 -> run_fused data table out next b1 c1 op1 e1
+                | _ when tag_run ≤ e1   -> run_match data table out next b1 c1 op1 e1
+                | _                     -> rewind_out next b1 c1 op1
           )
-          | false -> match tag_run ≤ e0 with
-            | true  -> run_match data table out next bits had op e0
-            | false -> rewind_out next bits had op
+          | false -> match 0 with
+            | _ when tag_fused ≤ e0 -> run_fused data table out next bits had op e0
+            | _ when tag_run ≤ e0   -> run_match data table out next bits had op e0
+            | _                     -> rewind_out next bits had op
       )
   | _ _ _ pos buf cnt op -> rewind_out pos buf cnt op
 
 let symbols :
-  bytes -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
+  bytes -> slice u32 -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
     status / state, fail bounds, diverge :=
-  | data table out pos buf cnt op -> (
+  | data base_lit table out pos buf cnt op -> (
     let (now, more, had, to) := run data table out pos (u64 buf) cnt op;
-    match symbol data table out now more had to with
-      | went (p1, b1, c1, next) -> symbols data table out p1 b1 c1 next
+    match symbol data base_lit table out now more had to with
+      | went (p1, b1, c1, next) -> symbols data base_lit table out p1 b1 c1 next
       | ended (p1, b1, c1, end) -> reached (p1, b1, c1, end)
       | wrong why               -> bad why
   )
@@ -256,11 +296,11 @@ let step := (
 )
 
 let symbol :
-  bytes -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
+  bytes -> slice u32 -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
     step / state, fail bounds, diverge :=
-  | data table out pos buf cnt op -> (
+  | data base_lit table out pos buf cnt op -> (
     let (now, more, had) := refill data pos buf cnt;
-    let top   := table[more & 1023];
+    let top   := base_lit[more & 1023];
     let entry := match (top >> 28) with
       | 1 -> table[((top >> 8) & 0x7fff) + low (more >> 10) ((top >> 4) & 15)]
       | _ -> top;
@@ -486,7 +526,8 @@ let coded :
       | bad why -> bad why
       | reached (p1, b1, c1, _) -> match codes_built room literals distances with
         | false -> bad damaged
-        | true  -> symbols data (vec.view room.table) out p1 b1 c1 op
+        | true  ->
+          symbols data (vec.view room.base_lit) (vec.view room.table) out p1 b1 c1 op
   )
 
 let codes_built : mut (tables) -> u32 -> u32 -> bool / state, fail bounds, diverge :=
@@ -496,10 +537,19 @@ let codes_built : mut (tables) -> u32 -> u32 -> bool / state, fail bounds, diver
     ) room.work room.table 0 literals 0 dist_base_idx literal_bits 0;
     match ok_lit with
       | false -> false
-      | true  ->
-        built (
+      | true  -> (
+        let ok_dist := built (
           vec.view room.lengths
-        ) room.work room.table literals distances dist_base_idx table_size distance_bits 1
+        ) room.work room.table literals distances dist_base_idx table_size distance_bits 1;
+        match ok_dist with
+          | false -> false
+          | true  -> (
+            huffman.copy_and_fuse room.table room.base_lit dist_base_idx (
+              power literal_bits
+            ) literal_bits;
+            true
+          )
+      )
   )
 
 let fixed :
@@ -509,7 +559,8 @@ let fixed :
     fixed_lengths_vec room.lengths;
     match codes_built room 288 32 with
       | false -> bad damaged
-      | true  -> symbols data (vec.view room.table) out pos buf cnt op
+      | true  ->
+        symbols data (vec.view room.base_lit) (vec.view room.table) out pos buf cnt op
   )
 
 let blocks :

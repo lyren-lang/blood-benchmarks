@@ -262,3 +262,97 @@ let {pub} fixed_lengths : mut (slice u32) -> u32 -> () / state, fail bounds, div
     fixed_lengths lengths (i + 1)
   )
   | _ _ -> ()
+
+let copy_root :
+  slice u32 -> mut (slice u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | src dst i n when i + 3 < n ∧ i + 3 < slice.len src ∧ i + 3 < slice.len dst -> (
+    dst[i] := src[i];
+    dst[i + 1] := src[i + 1];
+    dst[i + 2] := src[i + 2];
+    dst[i + 3] := src[i + 3];
+    copy_root src dst (i + 4) n
+  )
+  | src dst i n when i < n ∧ i < slice.len src ∧ i < slice.len dst -> (
+    dst[i] := src[i];
+    copy_root src dst (i + 1) n
+  )
+  | _ _ _ _ -> ()
+
+// Fuse up to 3 literals AND match+dist pairs directly into the root table:
+//   0x90000000 | (b0 << 4) | w                                -> 1 literal
+//   0xa0000000 | (b1 << 12) | (b0 << 4) | w                   -> 2 literals
+//   0xb0000000 | (b2 << 20) | (b1 << 12) | (b0 << 4) | w      -> 3 literals
+//   0x60000000 | (dbase << 12) | ((len-1) << 8) | (dext << 4) | tot -> fused match+dist
+// Non-fusable entries remain unchanged in tbl.
+let fuse_root :
+  slice u32 -> mut (slice u32) -> u32 -> u32 -> u32 -> u32 ->
+    () / state, fail bounds, diverge :=
+  | base tbl dist_base root bits i
+    when i < root ∧ root ≤ slice.len base ∧ dist_base + 512 ≤ slice.len tbl -> (
+      let mask := root - 1;
+      let e0   := base[i];
+      match 0 with
+        | _ when tag_lit ≤ e0 -> (
+          let w0 := e0 & 15;
+          let b0 := (e0 >> 8) & 255;
+          let e1 := base[(i >> w0) & mask];
+          let w1 := e1 & 15;
+          match 0 with
+            | _ when tag_lit ≤ e1 ∧ w0 + w1 ≤ bits -> (
+              let w01 := w0 + w1;
+              let b1  := (e1 >> 8) & 255;
+              let e2  := base[(i >> w01) & mask];
+              let w2  := e2 & 15;
+              match 0 with
+                | _ when tag_lit ≤ e2 ∧ w01 + w2 ≤ bits -> (
+                  tbl[i] := 0xb0000000 | (
+                    ((e2 >> 8) & 255) << 20
+                  ) | (b1 << 12) | (b0 << 4) | (w01 + w2);
+                  fuse_root base tbl dist_base root bits (i + 1)
+                )
+                | _ -> (
+                  tbl[i] := 0xa0000000 | (b1 << 12) | (b0 << 4) | w01;
+                  fuse_root base tbl dist_base root bits (i + 1)
+                )
+            )
+            | _ -> (
+              tbl[i] := 0x90000000 | (b0 << 4) | w0;
+              fuse_root base tbl dist_base root bits (i + 1)
+            )
+        )
+        | _ when tag_run ≤ e0 -> (
+          let lbits  := e0 & 15;
+          let lextra := (e0 >> 4) & 15;
+          let ltot   := lbits + lextra;
+          match ltot < bits with
+            | true  -> (
+              let length := ((e0 >> 8) & 0x7fff)
+                + ((i >> lbits) & ((unit << lextra) - 1));
+              let d0    := tbl[dist_base + ((i >> ltot) & 511)];
+              let dbits := d0 & 15;
+              match 0 with
+                | _ when length ≤ 16 ∧ tag_run ≤ d0 ∧ ltot + dbits ≤ bits -> (
+                  let dextra := (d0 >> 4) & 15;
+                  let dbase  := (d0 >> 8) & 0x7fff;
+                  tbl[i] := 0x60000000 | (
+                    dbase << 12
+                  ) | ((length - 1) << 8) | (dextra << 4) | (ltot + dbits);
+                  fuse_root base tbl dist_base root bits (i + 1)
+                )
+                | _ -> fuse_root base tbl dist_base root bits (i + 1)
+            )
+            | false -> fuse_root base tbl dist_base root bits (i + 1)
+        )
+        | _                   -> fuse_root base tbl dist_base root bits (i + 1)
+    )
+  | _ _ _ _ _ _ -> ()
+
+let {pub} copy_and_fuse :
+  mut (vec u32) -> mut (vec u32) -> u32 -> u32 -> u32 ->
+    () / state, fail bounds, diverge :=
+  | tbl base dist_base root bits -> (
+    let nb := vec.len base;
+    copy_root (vec.view tbl) (mut base[0..nb]) 0 root;
+    let nt := vec.len tbl;
+    fuse_root (vec.view base) (mut tbl[0..nt]) dist_base root bits 0
+  )

@@ -118,6 +118,10 @@ let chunk :
     chunks data crc_t (past + 4) found packed
   | _ _ _ _ _ _ _ -> err damaged
 
+let first_chunk : u32 -> u32 -> u32 / diverge :=
+  | step n when step < n -> first_chunk step ((n + 1) >> 1)
+  | _ n -> n
+
 let grow_zeros :
   bytes -> mut (vec u8) -> u32 -> () / alloc, state, fail bounds, fail oom, diverge :=
   | z v rem when 4096 ≤ rem -> (
@@ -135,8 +139,16 @@ let grow_zeros :
 let {pub} sized :
   mut (vec u8) -> u32 -> () / alloc, state, fail bounds, fail oom, diverge :=
   | v n when vec.len v < n -> (
-    let z := stack.array u8 4096;
-    grow_zeros z[0..4096] v (n - vec.len v)
+    let z    := stack.array u8 4096;
+    let need := n - vec.len v;
+    match vec.len v with
+      | 0 when 4096 < need -> (
+        let head := first_chunk 4096 need;
+        match vec.append z[0..head] v with
+          | ok _  -> grow_zeros z[0..4096] v (need - head)
+          | err _ -> fail (oom ())
+      )
+      | _                  -> grow_zeros z[0..4096] v need
   )
   | v n -> vec.truncate n v
 
