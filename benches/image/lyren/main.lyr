@@ -1,6 +1,6 @@
 // The PNG decode modes of benches/image: imgbench MODE ITERS DUMP_PATH FILE, with the
 // output line of the C and the Blood driver.
-let env.core.array.(vec)
+let env.core.array.(slice, vec)
 let env.core.effect.(diverge, fail, state)
 let env.core.failure.(bounds, oom)
 let env.core.mem.(alloc, arena, mut, ref)
@@ -8,8 +8,6 @@ let env.core.num.(u8, u32, u64)
 let env.core.option.(some)
 let env.core.result.(err, ok)
 let env.core.text.(bytes, string)
-let env.std.checksum.adler32
-let env.std.checksum.crc32
 let env.std.fmt
 let env.std.fs
 let env.std.host.(argument, exit, failure, print, print_error, success)
@@ -27,8 +25,20 @@ let offset : u64 := 14695981039346656037
 
 let prime : u64 := 1099511628211
 
-let hashed : ref (vec u8) -> u32 -> u64 -> u64 / fail bounds, diverge :=
-  | pixels i h when i < vec.len pixels ->
+let hashed : bytes -> u32 -> u64 -> u64 / fail bounds, diverge :=
+  | pixels i h when 3 < slice.len pixels ∧ i < slice.len pixels - 3 -> (
+    let w  :=
+      u32 pixels[i]
+        | (u32 pixels[i + 1] << 8)
+        | (u32 pixels[i + 2] << 16)
+        | (u32 pixels[i + 3] << 24);
+    let h1 := (h ^ u64 (w & 255)) * prime;
+    let h2 := (h1 ^ u64 ((w >> 8) & 255)) * prime;
+    let h3 := (h2 ^ u64 ((w >> 16) & 255)) * prime;
+    let h4 := (h3 ^ u64 (w >> 24)) * prime;
+    hashed pixels (i + 4) h4
+  )
+  | pixels i h when i < slice.len pixels ->
     hashed pixels (i + 1) ((h ^ u64 pixels[i]) * prime)
   | _ _ h -> h
 
@@ -61,20 +71,26 @@ let started :
 
 let tables_of : u32 -> tables / alloc, state, fail oom, diverge :=
   | _ -> (
-    let lit     := mut (vec.empty_in memory ());
-    let dist    := mut (vec.empty_in memory ());
+    let table   := mut (vec.empty_in memory ());
     let lengths := mut (vec.empty_in memory ());
     let counts  := mut (vec.empty_in memory ());
     let next    := mut (vec.empty_in memory ());
     let codes   := mut (vec.empty_in memory ());
-    let _       := inflate.pushed lit     2048;
-    let _       := inflate.pushed dist    512;
+    let _       := inflate.pushed table   3072;
     let _       := inflate.pushed lengths 320;
     let _       := inflate.pushed counts  16;
     let _       := inflate.pushed next    16;
     let _       := inflate.pushed codes   320;
     let work    := scratch (counts := counts, next := next, codes := codes);
-    tables (lit := lit, dist := dist, lengths := lengths, work := work)
+    tables (table := table, lengths := lengths, work := work)
+  )
+
+let crc_of : u32 -> vec u32 / alloc, state, fail bounds, fail oom, diverge :=
+  | _ -> (
+    let t := mut (vec.empty_in memory ());
+    let _ := inflate.pushed t 2048;
+    let _ := png.fill_crc_table t;
+    t
   )
 
 let decoded :
@@ -85,7 +101,8 @@ let decoded :
       buffers (
         packed := vec.empty_in memory (),
         raw    := vec.empty_in memory (),
-        room   := tables_of 0
+        room   := tables_of 0,
+        crc    := crc_of 0
       )
     );
     let out := mut (vec.empty_in memory ());
@@ -100,7 +117,7 @@ let passes :
       | err _   -> stop 3 "cannot decode"
       | ok here -> match it with
         | 0 -> (
-          let digest := hashed out 0 offset;
+          let digest := hashed (vec.view out) 0 offset;
           match string.view dump with
             | "-" -> passes data work out iters 1 here digest dump
             | _   -> match fs.write dump (vec.view out) with
