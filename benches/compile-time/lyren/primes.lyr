@@ -12,8 +12,10 @@ let env.std.host.(exit, failure, success, print)
 
 let {pub} all : mut (slice u8) -> exit / io, state, diverge, fail bounds :=
   | flags -> (
-    sieve 2 1 flags;
-    let (count, sum) := tally 2 0 0 1 0x0101010101010101 flags;
+    mark_two8   4 flags;
+    mark_three4 9 flags;
+    sieve 5 1 flags;
+    let (count, sum) := tally16 2 0 0 1 0x0101010101010101 flags;
     emit "${count} ${sum}\n"
   )
 
@@ -24,7 +26,7 @@ let {pub} odds : mut (slice u8) -> exit / io, state, diverge, fail bounds :=
       | n when 2 < n -> 1
       | _            -> 0;
     sieve 3 2 flags;
-    let (count, sum) := tally 3 even (2 * even) 2 0x0001000100010001 flags;
+    let (count, sum) := tally16 3 even (2 * even) 2 0x0001000100010001 flags;
     emit "${count} ${sum}\n"
   )
 
@@ -32,6 +34,30 @@ let emit : ref string -> exit / io :=
   | text -> match print text with
     | ok () -> success
     | err _ -> failure 1
+
+let mark_two8 : u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | j is_comp when j < slice.len is_comp ∧ 14 < slice.len is_comp - j -> (
+    is_comp[j] := 1;
+    is_comp[j + 2] := 1;
+    is_comp[j + 4] := 1;
+    is_comp[j + 6] := 1;
+    is_comp[j + 8] := 1;
+    is_comp[j + 10] := 1;
+    is_comp[j + 12] := 1;
+    is_comp[j + 14] := 1;
+    mark_two8 (j + 16) is_comp
+  )
+  | j is_comp -> mark j 2 is_comp
+
+let mark_three4 : u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | j is_comp when j < slice.len is_comp ∧ 9 < slice.len is_comp - j -> (
+    is_comp[j] := 1;
+    is_comp[j + 3] := 1;
+    is_comp[j + 6] := 1;
+    is_comp[j + 9] := 1;
+    mark_three4 (j + 12) is_comp
+  )
+  | j is_comp -> mark j 3 is_comp
 
 let sieve : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
   | i stride is_comp when i * i < slice.len is_comp -> (
@@ -49,7 +75,41 @@ let mark : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
   )
   | _ _ _ -> ()
 
-let tally :
+let tally16 :
+  u32 -> u64 -> u64 -> u32 -> u64 -> mut (slice u8) ->
+    (u64, u64) / state, diverge, fail bounds :=
+  | i count sum stride mask is_comp
+    when i < slice.len is_comp ∧ 15 < slice.len is_comp - i -> (
+      let lo0 := u32 is_comp[i]
+        + (u32 is_comp[i + 1] << 8)
+        + (u32 is_comp[i + 2] << 16)
+        + (u32 is_comp[i + 3] << 24);
+      let hi0 := u32 is_comp[i + 4]
+        + (u32 is_comp[i + 5] << 8)
+        + (u32 is_comp[i + 6] << 16)
+        + (u32 is_comp[i + 7] << 24);
+      let p0  := mask - (u64 lo0 + (u64 hi0 << 32));
+      let f0  := (p0 * 0x0101010101010101) >> 56;
+      let o0  := (p0 * 0x0001020304050607) >> 56;
+      let lo1 := u32 is_comp[i + 8]
+        + (u32 is_comp[i + 9] << 8)
+        + (u32 is_comp[i + 10] << 16)
+        + (u32 is_comp[i + 11] << 24);
+      let hi1 := u32 is_comp[i + 12]
+        + (u32 is_comp[i + 13] << 8)
+        + (u32 is_comp[i + 14] << 16)
+        + (u32 is_comp[i + 15] << 24);
+      let p1   := mask - (u64 lo1 + (u64 hi1 << 32));
+      let f1   := (p1 * 0x0101010101010101) >> 56;
+      let o1   := (p1 * 0x0001020304050607) >> 56;
+      let base := u64 i;
+      tally16 (i + 16) (count + f0 + f1) (
+        sum + f0 * base + o0 + f1 * (base + 8) + o1
+      ) stride mask is_comp
+    )
+  | i count sum stride mask is_comp -> tally8 i count sum stride mask is_comp
+
+let tally8 :
   u32 -> u64 -> u64 -> u32 -> u64 -> mut (slice u8) ->
     (u64, u64) / state, diverge, fail bounds :=
   | i count sum stride mask is_comp
@@ -62,15 +122,18 @@ let tally :
         + (u32 is_comp[i + 5] << 8)
         + (u32 is_comp[i + 6] << 16)
         + (u32 is_comp[i + 7] << 24);
-      // The odd sieve never marks even positions. Every marked byte therefore
-      // subtracts from a one. Neither the count nor the offset sum can carry.
       let primes  := mask - (u64 low + (u64 high << 32));
       let found   := (primes * 0x0101010101010101) >> 56;
       let offsets := (primes * 0x0001020304050607) >> 56;
-      tally (i + 8) (count + found) (sum + found * u64 i + offsets) stride mask is_comp
+      tally8 (i + 8) (count + found) (sum + found * u64 i + offsets) stride mask is_comp
     )
-  | i count sum stride mask is_comp when i < slice.len is_comp -> (
+  | i count sum stride _ is_comp -> tally_tail i count sum stride is_comp
+
+let tally_tail :
+  u32 -> u64 -> u64 -> u32 -> mut (slice u8) ->
+    (u64, u64) / state, diverge, fail bounds :=
+  | i count sum stride is_comp when i < slice.len is_comp -> (
     let prime := 1 - u64 is_comp[i];
-    tally (i + stride) (count + prime) (sum + prime * u64 i) stride mask is_comp
+    tally_tail (i + stride) (count + prime) (sum + prime * u64 i) stride is_comp
   )
-  | _ count sum _ _ _ -> (count, sum)
+  | _ count sum _ _ -> (count, sum)
