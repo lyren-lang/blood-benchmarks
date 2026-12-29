@@ -1,0 +1,351 @@
+let env.cli.(size, emit)
+let env.core.array.(array)
+let env.core.effect.(diverge, state)
+let env.core.mem.(mut, ref)
+let env.core.num.(f64, u32)
+let env.core.option.(none, some)
+let env.core.simd.(simd)
+let env.std.host.(failure)
+let env.decimal.(nine)
+let env.std.math.(sqrt)
+
+let pi : f64 := 3.141592653589793
+
+let solar_mass : f64 := 4.0 * pi * pi
+
+let days_per_year : f64 := 365.24
+
+let system := (
+  x    : array f64 5,
+  y    : array f64 5,
+  z    : array f64 5,
+  vx   : array f64 5,
+  vy   : array f64 5,
+  vz   : array f64 5,
+  mass : array f64 5
+)
+
+let initial : () -> system :=
+  | () ->
+    system (
+      x := [
+        0.0, 4.84143144246472090e+00, 8.34336671824457987e+00, 1.28943695621391310e+01,
+        1.53796971148509165e+01
+      ],
+      y := [
+        0.0, -1.16032004402742839e+00, 4.12479856412430479e+00,
+        -1.51111514016986312e+01, -2.59193146099879641e+01
+      ],
+      z := [
+        0.0, -1.03622044471123109e-01, -4.03523417114321381e-01,
+        -2.23307578892655734e-01, 1.79258772950371181e-01
+      ],
+      vx := [
+        0.0,
+        1.66007664274403694e-03 * days_per_year,
+        -2.76742510726862411e-03 * days_per_year,
+        2.96460137564761618e-03 * days_per_year,
+        2.68067772490389322e-03 * days_per_year
+      ],
+      vy := [
+        0.0,
+        7.69901118419740425e-03 * days_per_year,
+        4.99852801234917238e-03 * days_per_year,
+        2.37847173959480950e-03 * days_per_year,
+        1.62824170038242295e-03 * days_per_year
+      ],
+      vz := [
+        0.0,
+        -6.90460016972063023e-05 * days_per_year,
+        2.30417297573763929e-05 * days_per_year,
+        -2.96589568540237556e-05 * days_per_year,
+        -9.51592254519715870e-05 * days_per_year
+      ],
+      mass := [
+        solar_mass,
+        9.54791938424326609e-04 * solar_mass,
+        2.85885980666130812e-04 * solar_mass,
+        4.36624404335156298e-05 * solar_mass,
+        5.15138902046611451e-05 * solar_mass
+      ]
+    )
+
+let offset : mut system -> u32 -> f64 -> f64 -> f64 -> () / state, diverge :=
+  | s i px py pz when i < 5 ->
+    offset s (i + 1) (px + s.vx[i] * s.mass[i]) (py + s.vy[i] * s.mass[i]) (
+      pz + s.vz[i] * s.mass[i]
+    )
+  | s _ px py pz -> (
+    s.vx[0] := (-0.0 - px) / solar_mass;
+    s.vy[0] := (-0.0 - py) / solar_mass;
+    s.vz[0] := (-0.0 - pz) / solar_mass;
+  )
+
+let potential : ref system -> u32 -> u32 -> f64 -> f64 / diverge :=
+  | s i j e when i < 5 ∧ j < 5 -> (
+    let dx   := s.x[i] - s.x[j];
+    let dy   := s.y[i] - s.y[j];
+    let dz   := s.z[i] - s.z[j];
+    let dist := sqrt (dx * dx + dy * dy + dz * dz);
+    potential s i (j + 1) (e - s.mass[i] * s.mass[j] / dist)
+  )
+  | _ _ _ e -> e
+
+let energy : ref system -> u32 -> f64 -> f64 / diverge :=
+  | s i e when i < 5 -> (
+    let vx := s.vx[i];
+    let vy := s.vy[i];
+    let vz := s.vz[i];
+    let k  := 0.5 * s.mass[i] * (vx * vx + vy * vy + vz * vz);
+    energy s (i + 1) (potential s i (i + 1) (e + k))
+  )
+  | _ _ e -> e
+
+let pair := simd f64 2
+
+// Lanes 0 and 1 hold Jupiter and Saturn (js) or Uranus and Neptune (un).
+// Signed masses store (second mass, -first mass) for opposite velocity changes.
+let packed := (
+  sun_x : f64,
+  js_x : pair,
+  un_x : pair,
+  sun_y : f64,
+  js_y : pair,
+  un_y : pair,
+  sun_z : f64,
+  js_z : pair,
+  un_z : pair,
+  sun_vx : f64,
+  js_vx : pair,
+  un_vx : pair,
+  sun_vy : f64,
+  js_vy : pair,
+  un_vy : pair,
+  sun_vz : f64,
+  js_vz : pair,
+  un_vz : pair,
+  sun_mass : pair,
+  js_mass : pair,
+  un_mass : pair,
+  js_signed_mass : pair,
+  un_signed_mass : pair,
+  jupiter_mass : pair,
+  saturn_mass : pair
+)
+
+let copy_in : ref system -> packed :=
+  | s ->
+    packed (
+      sun_x := s.x[0],
+      js_x := simd.shuffle (0, 1) (simd.splat 1 s.x[1]) (simd.splat 1 s.x[2]),
+      un_x := simd.shuffle (0, 1) (simd.splat 1 s.x[3]) (simd.splat 1 s.x[4]),
+      sun_y := s.y[0],
+      js_y := simd.shuffle (0, 1) (simd.splat 1 s.y[1]) (simd.splat 1 s.y[2]),
+      un_y := simd.shuffle (0, 1) (simd.splat 1 s.y[3]) (simd.splat 1 s.y[4]),
+      sun_z := s.z[0],
+      js_z := simd.shuffle (0, 1) (simd.splat 1 s.z[1]) (simd.splat 1 s.z[2]),
+      un_z := simd.shuffle (0, 1) (simd.splat 1 s.z[3]) (simd.splat 1 s.z[4]),
+      sun_vx := s.vx[0],
+      js_vx := simd.shuffle (0, 1) (simd.splat 1 s.vx[1]) (simd.splat 1 s.vx[2]),
+      un_vx := simd.shuffle (0, 1) (simd.splat 1 s.vx[3]) (simd.splat 1 s.vx[4]),
+      sun_vy := s.vy[0],
+      js_vy := simd.shuffle (0, 1) (simd.splat 1 s.vy[1]) (simd.splat 1 s.vy[2]),
+      un_vy := simd.shuffle (0, 1) (simd.splat 1 s.vy[3]) (simd.splat 1 s.vy[4]),
+      sun_vz := s.vz[0],
+      js_vz := simd.shuffle (0, 1) (simd.splat 1 s.vz[1]) (simd.splat 1 s.vz[2]),
+      un_vz := simd.shuffle (0, 1) (simd.splat 1 s.vz[3]) (simd.splat 1 s.vz[4]),
+      sun_mass := simd.splat 2 s.mass[0],
+      js_mass := simd.shuffle (0, 1) (simd.splat 1 s.mass[1]) (simd.splat 1 s.mass[2]),
+      un_mass := simd.shuffle (0, 1) (simd.splat 1 s.mass[3]) (simd.splat 1 s.mass[4]),
+      js_signed_mass :=
+        simd.shuffle (0, 1) (simd.splat 1 s.mass[2]) (simd.splat 1 (-0.0 - s.mass[1])),
+      un_signed_mass :=
+        simd.shuffle (0, 1) (simd.splat 1 s.mass[4]) (simd.splat 1 (-0.0 - s.mass[3])),
+      jupiter_mass := simd.splat 2 s.mass[1],
+      saturn_mass := simd.splat 2 s.mass[2]
+    )
+
+let copy_back : mut system -> ref packed -> () / state :=
+  | s b -> (
+    s.x[0] := b.sun_x;
+    s.x[1] := simd.lane 0 b.js_x;
+    s.x[2] := simd.lane 1 b.js_x;
+    s.x[3] := simd.lane 0 b.un_x;
+    s.x[4] := simd.lane 1 b.un_x;
+    s.y[0] := b.sun_y;
+    s.y[1] := simd.lane 0 b.js_y;
+    s.y[2] := simd.lane 1 b.js_y;
+    s.y[3] := simd.lane 0 b.un_y;
+    s.y[4] := simd.lane 1 b.un_y;
+    s.z[0] := b.sun_z;
+    s.z[1] := simd.lane 0 b.js_z;
+    s.z[2] := simd.lane 1 b.js_z;
+    s.z[3] := simd.lane 0 b.un_z;
+    s.z[4] := simd.lane 1 b.un_z;
+    s.vx[0] := b.sun_vx;
+    s.vx[1] := simd.lane 0 b.js_vx;
+    s.vx[2] := simd.lane 1 b.js_vx;
+    s.vx[3] := simd.lane 0 b.un_vx;
+    s.vx[4] := simd.lane 1 b.un_vx;
+    s.vy[0] := b.sun_vy;
+    s.vy[1] := simd.lane 0 b.js_vy;
+    s.vy[2] := simd.lane 1 b.js_vy;
+    s.vy[3] := simd.lane 0 b.un_vy;
+    s.vy[4] := simd.lane 1 b.un_vy;
+    s.vz[0] := b.sun_vz;
+    s.vz[1] := simd.lane 0 b.js_vz;
+    s.vz[2] := simd.lane 1 b.js_vz;
+    s.vz[3] := simd.lane 0 b.un_vz;
+    s.vz[4] := simd.lane 1 b.un_vz;
+  )
+
+// Apply each body's velocity changes in scalar order. Summing lanes first
+// would round the intermediate results differently.
+let advance_steps : mut packed -> u32 -> f64 -> () / state, diverge :=
+  | _ 0 _  -> ()
+  | s n dt -> (
+    let step := simd.splat 2 dt;
+    let sun_x_lanes := simd.splat 2 s.sun_x;
+    let dx_js := sun_x_lanes - s.js_x;
+    let sun_y_lanes := simd.splat 2 s.sun_y;
+    let dy_js := sun_y_lanes - s.js_y;
+    let sun_z_lanes := simd.splat 2 s.sun_z;
+    let dz_js := sun_z_lanes - s.js_z;
+    let r2_js := dx_js * dx_js + dy_js * dy_js + dz_js * dz_js;
+    let mag_js := step / (r2_js * simd.sqrt r2_js);
+
+    let dx_un := sun_x_lanes - s.un_x;
+    let dy_un := sun_y_lanes - s.un_y;
+    let dz_un := sun_z_lanes - s.un_z;
+    let r2_un := dx_un * dx_un + dy_un * dy_un + dz_un * dz_un;
+    let mag_un := step / (r2_un * simd.sqrt r2_un);
+
+    let sun_on_js := s.sun_mass * mag_js;
+    let js_on_sun := s.js_mass * mag_js;
+    let sun_dvx_js := dx_js * js_on_sun;
+    let sun_vx_after_jup := s.sun_vx - simd.lane 0 sun_dvx_js;
+    let sun_vx_after_sat := sun_vx_after_jup - simd.lane 1 sun_dvx_js;
+    let js_vx_after_sun := s.js_vx + dx_js * sun_on_js;
+    let sun_dvy_js := dy_js * js_on_sun;
+    let sun_vy_after_jup := s.sun_vy - simd.lane 0 sun_dvy_js;
+    let sun_vy_after_sat := sun_vy_after_jup - simd.lane 1 sun_dvy_js;
+    let js_vy_after_sun := s.js_vy + dy_js * sun_on_js;
+    let sun_dvz_js := dz_js * js_on_sun;
+    let sun_vz_after_jup := s.sun_vz - simd.lane 0 sun_dvz_js;
+    let sun_vz_after_sat := sun_vz_after_jup - simd.lane 1 sun_dvz_js;
+    let js_vz_after_sun := s.js_vz + dz_js * sun_on_js;
+
+    let dx_jup := simd.shuffle (0, 0) s.js_x s.js_x - s.un_x;
+    let dy_jup := simd.shuffle (0, 0) s.js_y s.js_y - s.un_y;
+    let dz_jup := simd.shuffle (0, 0) s.js_z s.js_z - s.un_z;
+    let r2_jup := dx_jup * dx_jup + dy_jup * dy_jup + dz_jup * dz_jup;
+    let mag_jup := step / (r2_jup * simd.sqrt r2_jup);
+
+    let sun_on_un := s.sun_mass * mag_un;
+    let un_on_sun := s.un_mass * mag_un;
+    let sun_dvx_un := dx_un * un_on_sun;
+    let sun_vx_after_uranus := sun_vx_after_sat - simd.lane 0 sun_dvx_un;
+    let sun_vx_final := sun_vx_after_uranus - simd.lane 1 sun_dvx_un;
+    let un_vx_after_sun := s.un_vx + dx_un * sun_on_un;
+    let sun_dvy_un := dy_un * un_on_sun;
+    let sun_vy_after_uranus := sun_vy_after_sat - simd.lane 0 sun_dvy_un;
+    let sun_vy_final := sun_vy_after_uranus - simd.lane 1 sun_dvy_un;
+    let un_vy_after_sun := s.un_vy + dy_un * sun_on_un;
+    let sun_dvz_un := dz_un * un_on_sun;
+    let sun_vz_after_uranus := sun_vz_after_sat - simd.lane 0 sun_dvz_un;
+    let sun_vz_final := sun_vz_after_uranus - simd.lane 1 sun_dvz_un;
+    let un_vz_after_sun := s.un_vz + dz_un * sun_on_un;
+
+    s.sun_vx := sun_vx_final;
+    s.sun_x := s.sun_x + dt * sun_vx_final;
+    s.sun_vy := sun_vy_final;
+    s.sun_y := s.sun_y + dt * sun_vy_final;
+    s.sun_vz := sun_vz_final;
+    s.sun_z := s.sun_z + dt * sun_vz_final;
+
+    let dx_sat := simd.shuffle (1, 1) s.js_x s.js_x - s.un_x;
+    let dy_sat := simd.shuffle (1, 1) s.js_y s.js_y - s.un_y;
+    let dz_sat := simd.shuffle (1, 1) s.js_z s.js_z - s.un_z;
+    let r2_sat := dx_sat * dx_sat + dy_sat * dy_sat + dz_sat * dz_sat;
+    let mag_sat := step / (r2_sat * simd.sqrt r2_sat);
+
+    // Here lane 0 holds Jupiter minus Saturn and lane 1 Uranus minus Neptune.
+    let dx_pair :=
+      simd.shuffle (0, 2) s.js_x s.un_x - simd.shuffle (1, 3) s.js_x s.un_x;
+    let dy_pair :=
+      simd.shuffle (0, 2) s.js_y s.un_y - simd.shuffle (1, 3) s.js_y s.un_y;
+    let dz_pair :=
+      simd.shuffle (0, 2) s.js_z s.un_z - simd.shuffle (1, 3) s.js_z s.un_z;
+    let r2_pair := dx_pair * dx_pair + dy_pair * dy_pair + dz_pair * dz_pair;
+    let mag_pair := step / (r2_pair * simd.sqrt r2_pair);
+
+    let un_on_jup := s.un_mass * mag_jup;
+    let jup_on_un := s.jupiter_mass * mag_jup;
+    let jup_dvx := dx_jup * un_on_jup;
+    let un_vx_after_jup := un_vx_after_sun + dx_jup * jup_on_un;
+    let jup_dvy := dy_jup * un_on_jup;
+    let un_vy_after_jup := un_vy_after_sun + dy_jup * jup_on_un;
+    let jup_dvz := dz_jup * un_on_jup;
+    let un_vz_after_jup := un_vz_after_sun + dz_jup * jup_on_un;
+
+    let js_mutual := s.js_signed_mass * simd.shuffle (0, 0) mag_pair mag_pair;
+    let js_vx_after_mutual :=
+      js_vx_after_sun - simd.shuffle (0, 0) dx_pair dx_pair * js_mutual;
+    let js_vy_after_mutual :=
+      js_vy_after_sun - simd.shuffle (0, 0) dy_pair dy_pair * js_mutual;
+    let js_vz_after_mutual :=
+      js_vz_after_sun - simd.shuffle (0, 0) dz_pair dz_pair * js_mutual;
+
+    let un_on_sat := s.un_mass * mag_sat;
+    let sat_on_un := s.saturn_mass * mag_sat;
+    let sat_dvx := dx_sat * un_on_sat;
+    let un_vx_after_sat := un_vx_after_jup + dx_sat * sat_on_un;
+    let js_vx_after_uranus := js_vx_after_mutual - simd.shuffle (0, 2) jup_dvx sat_dvx;
+    let js_vx_final := js_vx_after_uranus - simd.shuffle (1, 3) jup_dvx sat_dvx;
+    let sat_dvy := dy_sat * un_on_sat;
+    let un_vy_after_sat := un_vy_after_jup + dy_sat * sat_on_un;
+    let js_vy_after_uranus := js_vy_after_mutual - simd.shuffle (0, 2) jup_dvy sat_dvy;
+    let js_vy_final := js_vy_after_uranus - simd.shuffle (1, 3) jup_dvy sat_dvy;
+    let sat_dvz := dz_sat * un_on_sat;
+    let un_vz_after_sat := un_vz_after_jup + dz_sat * sat_on_un;
+    let js_vz_after_uranus := js_vz_after_mutual - simd.shuffle (0, 2) jup_dvz sat_dvz;
+    let js_vz_final := js_vz_after_uranus - simd.shuffle (1, 3) jup_dvz sat_dvz;
+
+    s.js_vx := js_vx_final;
+    s.js_x := s.js_x + step * js_vx_final;
+    s.js_vy := js_vy_final;
+    s.js_y := s.js_y + step * js_vy_final;
+    s.js_vz := js_vz_final;
+    s.js_z := s.js_z + step * js_vz_final;
+
+    let un_mutual := s.un_signed_mass * simd.shuffle (1, 1) mag_pair mag_pair;
+    let un_vx_final :=
+      un_vx_after_sat - simd.shuffle (1, 1) dx_pair dx_pair * un_mutual;
+    let un_vy_final :=
+      un_vy_after_sat - simd.shuffle (1, 1) dy_pair dy_pair * un_mutual;
+    let un_vz_final :=
+      un_vz_after_sat - simd.shuffle (1, 1) dz_pair dz_pair * un_mutual;
+
+    s.un_vx := un_vx_final;
+    s.un_x := s.un_x + step * un_vx_final;
+    s.un_vy := un_vy_final;
+    s.un_y := s.un_y + step * un_vy_final;
+    s.un_vz := un_vz_final;
+    s.un_z := s.un_z + step * un_vz_final;
+
+    advance_steps s (n - 1) dt
+  )
+
+let main :=
+  | () -> match size 5000000 4294967295 with
+    | none   -> failure 2
+    | some n -> (
+      let s := mut (initial ());
+      offset s 0 0 0 0;
+      let before := energy s 0 0;
+      let v := mut (copy_in s);
+      advance_steps v n 0.01;
+      copy_back s v;
+      let after := energy s 0 0;
+      emit "${nine before}\n${nine after}\n"
+    )
