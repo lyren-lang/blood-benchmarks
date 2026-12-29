@@ -71,6 +71,7 @@ pub fn io_err_str(prefix: str, path: str, kind: std.sys.IoKind) -> str {
     let reason = match kind {
         std.sys.IoKind.NotFound => "No such file or directory",
         std.sys.IoKind.Denied => "Permission denied",
+        std.sys.IoKind.NotPermitted => "Operation not permitted",
         std.sys.IoKind.Exists => "File exists",
         std.sys.IoKind.NotDir => "Not a directory",
         std.sys.IoKind.IsDir => "Is a directory",
@@ -83,6 +84,11 @@ pub fn io_err_str(prefix: str, path: str, kind: std.sys.IoKind) -> str {
         std.sys.IoKind.Other { code } => "errno $code",
     }
     "$prefix $path: $reason"
+}
+
+test "ninja distinguishes permission denied from operation not permitted" {
+    assert io_err_str("open", "build.ninja", .Denied) == "open build.ninja: Permission denied"
+    assert io_err_str("open", "build.ninja", .NotPermitted) == "open build.ninja: Operation not permitted"
 }
 
 // --- rapidhashv1 (exact Ninja .ninja_log v7 and Samurai hash, zero unsafe) ---
