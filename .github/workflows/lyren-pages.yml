@@ -1,0 +1,62 @@
+name: Lyren benchmark pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/lyren-pages.yml
+      - harness/gen_lyren.py
+      - harness/lyren_report.html
+      - harness/lyren_results.py
+  # A push by GITHUB_TOKEN to benchmarks cannot start another push workflow.
+  workflow_run:
+    workflows: ["Lyren benchmarks"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lyren-pages-${{ github.ref }}-${{ github.event.workflow_run.conclusion || 'success' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Rebuild from the latest verified results
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/benchmarks
+          mkdir public
+          git archive FETCH_HEAD -- pins.json results/lyren site/charts/00-lyren-rivals.png \
+            | tar -x -C public
+          python3 -B harness/lyren_results.py public
+          python3 -B harness/lyren_results.py public --check
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
