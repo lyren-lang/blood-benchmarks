@@ -1,23 +1,93 @@
-let env.core.array.(slice)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, arena, mut, ref)
-let env.core.num.(u32, u64)
+let env.core.(
+  array.(slice, vec),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut, ref, stack),
+  num.(u32, u64),
+  result.(err, ok),
+)
 let env.mix.(mix)
 let env.std.num.u64.(count_ones)
-let env.std.vec
 
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | bits -> (
-    let words  := (bits + 63) >> 6;
-    let memory := arena 8000000;
-    let a      := mut (vec.empty_in memory ());
-    let b      := mut (vec.empty_in memory ());
-    vec.grow words (| _ -> u64 0) a;
-    vec.grow words (| _ -> u64 0) b;
-    fill 0 bits (mut a[0..vec.len a]) (mut b[0..vec.len b]);
-    row a[0..vec.len a] b[0..vec.len b]
+    let words := (bits + 63) >> 6;
+    match words ≤ 156250 with
+      | true  -> (
+        let a := mut (stack.array u64 156250);
+        let b := mut (stack.array u64 156250);
+        fill_chunk 0 words 0 bits (mut a[0..words]) (mut b[0..words]);
+        row a[0..words] b[0..words]
+      )
+      | false -> (
+        let memory := arena 8000000;
+        let a      := mut (vec.empty_in memory ());
+        let b      := mut (vec.empty_in memory ());
+        fill_vecs words bits a b;
+        row a[0..vec.len a] b[0..vec.len b]
+      )
   )
+
+let first_chunk : u32 -> u32 -> u32 / diverge :=
+  | step n when step < n -> first_chunk step ((n + 1) >> 1)
+  | _ n -> n
+
+let build_word : u32 -> u32 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
+  | k limit base wa wb when k < limit ∧ k < 64 -> (
+    let idx := u64 (base + k);
+    let ma  := (1 - (mix idx & 1)) << k;
+    let mb  := (1 - (mix (idx + 999) & 1)) << k;
+    build_word (k + 1) limit base (wa | ma) (wb | mb)
+  )
+  | _ _ _ wa wb -> (wa, wb)
+
+let fill_chunk :
+  u32 -> u32 -> u32 -> u32 -> mut (slice u64) -> mut (slice u64) ->
+    () / state, diverge, fail bounds :=
+  | k take wbase bits ba bb
+    when k < take ∧ take ≤ slice.len ba ∧ take ≤ slice.len bb -> (
+      let base := (wbase + k) << 6;
+      let rem  := bits - base;
+      let lim  := match rem < 64 with
+        | true  -> rem
+        | false -> 64;
+      let (wa, wb) := build_word 0 lim base 0 0;
+      ba[k] := wa;
+      bb[k] := wb;
+      fill_chunk (k + 1) take wbase bits ba bb
+    )
+  | _ _ _ _ _ _ -> ()
+
+let fill_vecs :
+  u32 -> u32 -> mut (vec u64) -> mut (vec u64) ->
+    () / alloc, fail oom, fail bounds, state, diverge :=
+  | 0 _ _ _ -> ()
+  | words bits a b -> (
+    let ba   := mut (stack.array u64 256);
+    let bb   := mut (stack.array u64 256);
+    let head := first_chunk 256 words;
+    fill_chunk 0 head 0 bits (mut ba[0..256]) (mut bb[0..256]);
+    match (vec.append ba[0..head] a, vec.append bb[0..head] b) with
+      | (ok _, ok _) -> fill_rest head words bits (mut ba[0..256]) (mut bb[0..256]) a b
+      | _            -> fail (oom ())
+  )
+
+let fill_rest :
+  u32 -> u32 -> u32 -> mut (slice u64) -> mut (slice u64) -> mut (vec u64) ->
+    mut (vec u64) -> () / alloc, fail oom, fail bounds, state, diverge :=
+  | wbase words bits ba bb a b
+    when wbase < words ∧ 256 ≤ slice.len ba ∧ 256 ≤ slice.len bb -> (
+      let left := words - wbase;
+      let take := match left < 256 with
+        | true  -> left
+        | false -> 256;
+      fill_chunk 0 take wbase bits ba bb;
+      match (vec.append ba[0..take] a, vec.append bb[0..take] b) with
+        | (ok _, ok _) -> fill_rest (wbase + take) words bits ba bb a b
+        | _            -> fail (oom ())
+    )
+  | _ _ _ _ _ _ _ -> ()
 
 let row :
   ref (slice u64) -> ref (slice u64) ->
@@ -25,39 +95,42 @@ let row :
   | a b -> (
     let memory := arena 2000000;
     let c      := mut (vec.empty_in memory ());
-    vec.append a[0..slice.len a] c;
-    and_with 0 (mut c[0..vec.len c]) b;
-    ones 0 0 c[0..vec.len c]
+    match vec.append a[0..slice.len a] c with
+      | ok _  -> (
+        and_with4 0 (mut c[0..vec.len c]) b;
+        ones4 0 0 0 0 0 c[0..vec.len c]
+      )
+      | err _ -> fail (oom ())
   )
 
-let fill :
-  u32 -> u32 -> mut (slice u64) -> mut (slice u64) ->
-    () / state, diverge, fail bounds :=
-  | i bits a b when i < bits -> (
-    let w   := i >> 6;
-    let bit := u64 1 << (i & 63);
-    match mix (u64 i) & 1 with
-      | 0 -> (
-        a[w] := a[w] | bit;
-      )
-      | _ -> ();
-    match mix (u64 i + 999) & 1 with
-      | 0 -> (
-        b[w] := b[w] | bit;
-      )
-      | _ -> ();
-    fill (i + 1) bits a b
+let and_with4 :
+  u32 -> mut (slice u64) -> ref (slice u64) -> () / state, diverge, fail bounds :=
+  | i c b when i < slice.len c ∧ 3 < slice.len c - i ∧ slice.len c ≤ slice.len b -> (
+    c[i] := c[i] & b[i];
+    c[i + 1] := c[i + 1] & b[i + 1];
+    c[i + 2] := c[i + 2] & b[i + 2];
+    c[i + 3] := c[i + 3] & b[i + 3];
+    and_with4 (i + 4) c b
   )
-  | _ _ _ _ -> ()
+  | i c b -> and_with_tail i c b
 
-let and_with :
+let and_with_tail :
   u32 -> mut (slice u64) -> ref (slice u64) -> () / state, diverge, fail bounds :=
   | i c b when i < slice.len c -> (
     c[i] := c[i] & b[i];
-    and_with (i + 1) c b
+    and_with_tail (i + 1) c b
   )
   | _ _ _ -> ()
 
-let ones : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
-  | i total c when i < slice.len c -> ones (i + 1) (total + u64 (count_ones c[i])) c
+let ones4 :
+  u32 -> u64 -> u64 -> u64 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i t0 t1 t2 t3 c when i < slice.len c ∧ 3 < slice.len c - i ->
+    ones4 (i + 4) (t0 + u64 (count_ones c[i])) (t1 + u64 (count_ones c[i + 1])) (
+      t2 + u64 (count_ones c[i + 2])
+    ) (t3 + u64 (count_ones c[i + 3])) c
+  | i t0 t1 t2 t3 c -> ones_tail i ((t0 + t1) + (t2 + t3)) c
+
+let ones_tail : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i total c when i < slice.len c ->
+    ones_tail (i + 1) (total + u64 (count_ones c[i])) c
   | _ total _ -> total

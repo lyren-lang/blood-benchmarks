@@ -1,21 +1,36 @@
-let env.core.array.(slice)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, arena, mut)
-let env.core.num.(u32, u64)
-let env.std.vec
+let env.core.(
+  array.(slice),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, mut, stack),
+  num.(u32, u64),
+)
 
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n -> (
-    let memory := arena 65536;
-    let v      := mut (vec.empty_in memory ());
-    vec.grow 4096 (| _ -> u64 0) v;
-    write 0 (u64 n) (mut v[0..vec.len v])
+    let v := mut (stack.array u64 4096);
+    write8 0 (u64 n) 0 (mut v[0..4096])
   )
 
-let write : u64 -> u64 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=
-  | i n v when i < n -> (
-    v[u32 (i * 7 & 4095)] := i;
-    write (i + 1) n v
+let write8 :
+  u64 -> u64 -> u32 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=
+  | i n idx v when i < n ∧ 7 < n - i ∧ 4096 ≤ slice.len v -> (
+    v[idx & 4095] := i;
+    v[(idx + 7) & 4095] := i + 1;
+    v[(idx + 14) & 4095] := i + 2;
+    v[(idx + 21) & 4095] := i + 3;
+    v[(idx + 28) & 4095] := i + 4;
+    v[(idx + 35) & 4095] := i + 5;
+    v[(idx + 42) & 4095] := i + 6;
+    v[(idx + 49) & 4095] := i + 7;
+    write8 (i + 8) n ((idx + 56) & 4095) v
   )
-  | _ _ v -> v[0] ^ v[4095]
+  | i n idx v -> write_tail i n idx v
+
+let write_tail :
+  u64 -> u64 -> u32 -> mut (slice u64) -> u64 / state, diverge, fail bounds :=
+  | i n idx v when i < n ∧ 4096 ≤ slice.len v -> (
+    v[idx & 4095] := i;
+    write_tail (i + 1) n ((idx + 7) & 4095) v
+  )
+  | _ _ _ v -> v[0] ^ v[4095]

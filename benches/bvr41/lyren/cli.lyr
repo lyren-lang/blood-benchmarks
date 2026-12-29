@@ -1,10 +1,11 @@
-let env.core.effect.(diverge)
-let env.core.num.(u32, u64)
-let env.core.option.(none, some)
-let env.core.result.(err, ok)
-let env.core.text.(string)
-let env.std.host.(argument, exit, failure, success, print)
-let env.std.parse
+let env.core.(
+  effect.(diverge),
+  num.(u32, u64),
+  option.(none, some),
+  result.(err, ok),
+  text.(string),
+)
+let env.std.(host.(argument, exit, failure, success, print), parse)
 
 // The second argument replaces the reference size, to try a kernel on less work.
 let {pub} size : u32 -> u32 / io, diverge :=

@@ -1,20 +1,34 @@
-let env.core.array.(slice, vec)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom, out_of_range)
-let env.core.mem.(alloc, arena, mut, ref)
-let env.core.num.(u8, u32, u64)
-let env.core.result.(err, ok)
-let env.core.text.(str)
+let env.core.(
+  array.(slice, vec),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom, out_of_range),
+  mem.(alloc, arena, mut, ref, stack),
+  num.(u8, u32, u64),
+  result.(err, ok),
+  text.(str),
+)
 let env.std.text
-let env.std.vec
 
 let {pub} run :
   u32 -> u64 / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  | n when n ≤ 4194304 -> (
+    let memory := arena 100000000;
+    let buf    := mut (stack.array u8 4194304);
+    let _      := gen_chunk 0 n 12345 0 (mut buf[0..n]);
+    match str.from_utf8 buf[0..n] with
+      | ok text -> (
+        let lens  := mut (vec.empty_in memory ());
+        let count := lengths text lens;
+        fold_all 0 count lens[0..vec.len lens]
+      )
+      | err _   -> 0
+  )
   | n -> (
     let memory := arena 100000000;
-    let bytes  := mut (vec.empty_in memory ());
-    generate 0 n 12345 0 bytes;
-    match str.from_utf8 bytes[0..vec.len bytes] with
+    let buf    := mut (vec.empty_in memory ());
+    generate n buf;
+    match str.from_utf8 buf[0..vec.len buf] with
       | ok text -> (
         let lens  := mut (vec.empty_in memory ());
         let count := lengths text lens;
@@ -23,30 +37,63 @@ let {pub} run :
       | err _   -> 0
   )
 
+let first_chunk : u32 -> u32 -> u32 / diverge :=
+  | step n when step < n -> first_chunk step ((n + 1) >> 1)
+  | _ n -> n
+
 let lengths : str -> mut (vec u64) -> u64 / alloc, fail oom, state, diverge :=
   | text lens -> text.lines (
     | (count : u64) (line : str) -> (
-      vec.push (u64 (str.len line)) lens;
-      count + 1
+      match vec.push (u64 (str.len line)) lens with
+        | ok _  -> count + 1
+        | err _ -> fail (oom ())
     )
   ) 0 text
 
-let generate :
-  u32 -> u32 -> u64 -> u64 -> mut (vec u8) ->
-    () / alloc, fail oom, fail out_of_range, state, diverge :=
-  | i n x line bytes when i < n -> (
+let gen_chunk :
+  u32 -> u32 -> u64 -> u64 -> mut (slice u8) ->
+    (u64, u64) / state, diverge, fail bounds, fail out_of_range :=
+  | i len x line buf when i < len ∧ len ≤ slice.len buf -> (
     let y := x * 6364136223846793005 + 1442695040888963407;
     match line with
       | 0 -> (
-        vec.push 10 bytes;
-        generate (i + 1) n y (20 + (y >> 58)) bytes
+        buf[i] := 10;
+        gen_chunk (i + 1) len y (20 + (y >> 58)) buf
       )
       | _ -> (
-        vec.push (u8 (97 + (y >> 60))) bytes;
-        generate (i + 1) n y (line - 1) bytes
+        buf[i] := u8 (97 + (y >> 60));
+        gen_chunk (i + 1) len y (line - 1) buf
       )
   )
-  | _ _ _ _ _ -> ()
+  | _ _ x line _ -> (x, line)
+
+let generate :
+  u32 -> mut (vec u8) ->
+    () / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  | 0 _   -> ()
+  | n out -> (
+    let buf  := mut (stack.array u8 65536);
+    let step := first_chunk 65536 n;
+    let (x, lin) := gen_chunk 0 step 12345 0 (mut buf[0..65536]);
+    match vec.append buf[0..step] out with
+      | ok _  -> generate_rest (n - step) step x lin (mut buf[0..65536]) out
+      | err _ -> fail (oom ())
+  )
+
+let generate_rest :
+  u32 -> u32 -> u64 -> u64 -> mut (slice u8) -> mut (vec u8) ->
+    () / alloc, fail oom, fail bounds, fail out_of_range, state, diverge :=
+  | 0 _ _ _ _ _ -> ()
+  | left step x lin buf out when step ≤ slice.len buf -> (
+    let take := match left < step with
+      | true  -> left
+      | false -> step;
+    let (nx, nlin) := gen_chunk 0 take x lin buf;
+    match vec.append buf[0..take] out with
+      | ok _  -> generate_rest (left - take) step nx nlin buf out
+      | err _ -> fail (oom ())
+  )
+  | _ _ _ _ _ _ -> ()
 
 let fold_all : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
   | i acc lens when i < slice.len lens ->

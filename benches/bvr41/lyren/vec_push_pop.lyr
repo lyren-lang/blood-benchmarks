@@ -1,30 +1,30 @@
-let env.core.array.(vec)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(oom)
-let env.core.mem.(alloc, arena, mut)
-let env.core.num.(u32, u64)
-let env.core.option.(none, some)
-let env.std.vec
+let env.core.(
+  array.(vec),
+  effect.(diverge, fail, state),
+  failure.(oom),
+  mem.(alloc, arena, mut),
+  num.(u32, u64),
+  option.(none, some),
+  result.(err, ok),
+)
 
 let {pub} run : u32 -> u64 / alloc, fail oom, state, diverge :=
   | n -> (
     let memory := arena 100000000;
     let v      := mut (vec.empty_in memory ());
     push_all 0 n v;
-    pop_all 0 0 n v
+    pop_all 0 v
   )
 
 let push_all : u32 -> u32 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
   | i n v when i < n -> (
-    vec.push (u64 i) v;
-    push_all (i + 1) n v
+    match vec.push (u64 i) v with
+      | ok _  -> push_all (i + 1) n v
+      | err _ -> fail (oom ())
   )
   | _ _ _ -> ()
 
-let pop_all : u32 -> u64 -> u32 -> mut (vec u64) -> u64 / state, diverge :=
-  | i total n v when i < n -> (
-    match vec.pop v with
-      | some x -> pop_all (i + 1) (total + x) n v
-      | none   -> pop_all (i + 1) total n v
-  )
-  | _ total _ _ -> total
+let pop_all : u64 -> mut (vec u64) -> u64 / state, diverge :=
+  | total v -> match vec.pop v with
+    | some x -> pop_all (total + x) v
+    | none   -> total

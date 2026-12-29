@@ -1,19 +1,84 @@
-let env.core.array.(slice)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, arena, mut, ref)
-let env.core.num.(u32, u64)
+let env.core.(
+  array.(slice, vec),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut, ref, stack),
+  num.(u32, u64),
+  result.(err, ok),
+)
 let env.mix.(mix)
-let env.std.vec
 
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
+  | n when n ≤ 4000000 -> (
+    let buf := mut (stack.array u64 4000000);
+    write_chunk2 0 n 0 (mut buf[0..n]);
+    sum4 0 0 0 0 0 buf[0..n]
+  )
   | n -> (
     let memory := arena 67108864;
     let words  := mut (vec.empty_in memory ());
-    vec.grow n (| i -> mix (u64 i)) words;
-    sum 0 0 words[0..vec.len words]
+    fill_words n words;
+    sum4 0 0 0 0 0 words[0..vec.len words]
   )
 
-let sum : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
-  | i total words when i < slice.len words -> sum (i + 1) (total + words[i]) words
+let first_chunk : u32 -> u32 -> u32 / diverge :=
+  | step n when step < n -> first_chunk step ((n + 1) >> 1)
+  | _ n -> n
+
+let write_chunk2 :
+  u32 -> u32 -> u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | k len base buf when k < len ∧ 1 < len - k ∧ len ≤ slice.len buf -> (
+    let idx := base + k;
+    buf[k] := mix (u64 idx);
+    buf[k + 1] := mix (u64 (idx + 1));
+    write_chunk2 (k + 2) len base buf
+  )
+  | k len base buf -> write_chunk_tail k len base buf
+
+let write_chunk_tail :
+  u32 -> u32 -> u32 -> mut (slice u64) -> () / state, diverge, fail bounds :=
+  | k len base buf when k < len ∧ len ≤ slice.len buf -> (
+    buf[k] := mix (u64 (base + k));
+    write_chunk_tail (k + 1) len base buf
+  )
+  | _ _ _ _ -> ()
+
+let fill_words :
+  u32 -> mut (vec u64) -> () / alloc, fail oom, fail bounds, state, diverge :=
+  | 0 _   -> ()
+  | n out -> (
+    let buf  := mut (stack.array u64 32768);
+    let step := first_chunk 32768 n;
+    write_chunk2 0 step 0 (mut buf[0..32768]);
+    match vec.append buf[0..step] out with
+      | ok _  -> fill_rest step n step (mut buf[0..32768]) out
+      | err _ -> fail (oom ())
+  )
+
+let fill_rest :
+  u32 -> u32 -> u32 -> mut (slice u64) -> mut (vec u64) ->
+    () / alloc, fail oom, fail bounds, state, diverge :=
+  | base n step buf out when base < n ∧ step ≤ slice.len buf -> (
+    let left := n - base;
+    let take := match left < step with
+      | true  -> left
+      | false -> step;
+    write_chunk2 0 take base buf;
+    match vec.append buf[0..take] out with
+      | ok _  -> fill_rest (base + take) n step buf out
+      | err _ -> fail (oom ())
+  )
+  | _ _ _ _ _ -> ()
+
+let sum4 :
+  u32 -> u64 -> u64 -> u64 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i s0 s1 s2 s3 words when i < slice.len words ∧ 3 < slice.len words - i ->
+    sum4 (i + 4) (s0 + words[i]) (s1 + words[i + 1]) (s2 + words[i + 2]) (
+      s3 + words[i + 3]
+    ) words
+  | i s0 s1 s2 s3 words -> sum_tail i ((s0 + s1) + (s2 + s3)) words
+
+let sum_tail : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
+  | i total words when i < slice.len words -> sum_tail (i + 1) (total + words[i]) words
   | _ total _ -> total

@@ -1,11 +1,12 @@
 let env.cli.(emit, size)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom, out_of_range)
-let env.core.mem.(alloc)
-let env.core.option.(none, some)
-let env.core.text.(str, string)
-let env.std.host.(argument, exit, failure, print_error)
-let env.std.text
+let env.core.(
+  effect.(diverge, fail, state),
+  failure.(bounds, oom, out_of_range),
+  mem.(alloc),
+  option.(none, some),
+  text.(str, string),
+)
+let env.std.(host.(argument, exit, failure, print_error), text)
 let env.vec_sum_i64
 let env.map_u64_lookup
 let env.hashmap
