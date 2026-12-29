@@ -33,7 +33,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "3de11a14ffbd67eb99655a466e9eeedca91d65a77226bf45ef4cdcc8a2f5ff7e",
-  "clbg_driver_sha256": "6624cfab9411a1a78efdd55a36ad30e21b7e937251cfa7233c28f7b9c6c0e063",
+  "clbg_driver_sha256": "40511c5754cb9a5bf83b75f3cde5ec775d88f5b82cc9515e7a256a5ee812a4df",
   "suite": "image",
   "program": "dec_ui_4k_png",
   "scope": "idiomatic-safe",
@@ -134,7 +134,7 @@
       ]
     }
   },
-  "started": "2026-12-29T01:25:10.961153+00:00",
+  "started": "2026-12-29T02:29:05.722497+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -142,33 +142,33 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 626.6179585,
-      "mad_ms": 3.738083500000016,
-      "minimum_ms": 620.479208,
-      "maximum_ms": 648.165542,
+      "median_ms": 706.689542,
+      "mad_ms": 15.97729199999992,
+      "minimum_ms": 684.084625,
+      "maximum_ms": 882.58325,
       "peak_rss_bytes": 68730880
     },
     "lyren-baseline": {
-      "median_ms": 933.4777085000001,
-      "mad_ms": 1.105562500000019,
-      "minimum_ms": 932.093042,
-      "maximum_ms": 1019.668708,
+      "median_ms": 1103.442958,
+      "mad_ms": 51.333500000000186,
+      "minimum_ms": 975.307375,
+      "maximum_ms": 1207.595459,
       "peak_rss_bytes": 101580800
     },
     "c": {
-      "median_ms": 391.663625,
-      "mad_ms": 0.5382290000000012,
-      "minimum_ms": 390.049209,
-      "maximum_ms": 392.630667,
+      "median_ms": 442.332458,
+      "mad_ms": 18.99687399999999,
+      "minimum_ms": 413.796625,
+      "maximum_ms": 503.315,
       "peak_rss_bytes": 69107712
     },
     "blood-0.0.26": {
-      "median_ms": 90.5255205,
-      "mad_ms": 1.1320625000000035,
-      "minimum_ms": 88.465958,
-      "maximum_ms": 93.805208,
-      "peak_rss_bytes": 69632000
+      "median_ms": 110.752083,
+      "mad_ms": 1.9424589999999995,
+      "minimum_ms": 103.3045,
+      "maximum_ms": 132.408792,
+      "peak_rss_bytes": 69419008
     }
   },
-  "runs": 8
+  "runs": 7
 }

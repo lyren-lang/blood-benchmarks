@@ -32,7 +32,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "3de11a14ffbd67eb99655a466e9eeedca91d65a77226bf45ef4cdcc8a2f5ff7e",
-  "clbg_driver_sha256": "6624cfab9411a1a78efdd55a36ad30e21b7e937251cfa7233c28f7b9c6c0e063",
+  "clbg_driver_sha256": "40511c5754cb9a5bf83b75f3cde5ec775d88f5b82cc9515e7a256a5ee812a4df",
   "suite": "bvr41",
   "program": "vec_index_write",
   "scope": "strict-1to1",
@@ -87,7 +87,7 @@
     "rust": {
       "bytes": 677168,
       "stripped_bytes": 527128,
-      "sha256": "37b09cb05936ae2d312f8cdedeeaa21e6f9fce727838a7cf0f2629f584a9fb9b",
+      "sha256": "d442b9023ad369bd1a2972f10bf00490767ffd59c7c9e8eb1a55f1025672de69",
       "flags": [
         "--edition",
         "2024",
@@ -98,7 +98,7 @@
       ]
     }
   },
-  "started": "2026-12-29T01:26:58.164472+00:00",
+  "started": "2026-12-29T02:29:37.296016+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -106,25 +106,25 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 9.0181875,
-      "mad_ms": 0.6824374999999998,
-      "minimum_ms": 6.929417,
-      "maximum_ms": 12.710917,
-      "peak_rss_bytes": 1441792
+      "median_ms": 5.8100625,
+      "mad_ms": 0.6253744999999995,
+      "minimum_ms": 4.980667,
+      "maximum_ms": 8.811666,
+      "peak_rss_bytes": 1458176
     },
     "lyren-baseline": {
-      "median_ms": 8.8455,
-      "mad_ms": 0.690042,
-      "minimum_ms": 6.919417,
-      "maximum_ms": 11.15725,
-      "peak_rss_bytes": 1474560
+      "median_ms": 6.134479,
+      "mad_ms": 0.6429374999999999,
+      "minimum_ms": 5.17725,
+      "maximum_ms": 8.392916,
+      "peak_rss_bytes": 1490944
     },
     "rust": {
-      "median_ms": 6.3441455,
-      "mad_ms": 0.7662085000000003,
-      "minimum_ms": 4.781709,
-      "maximum_ms": 10.878375,
-      "peak_rss_bytes": 1523712
+      "median_ms": 4.4679795,
+      "mad_ms": 0.9668340000000002,
+      "minimum_ms": 3.36075,
+      "maximum_ms": 6.456416,
+      "peak_rss_bytes": 1540096
     }
   },
   "runs": 10
