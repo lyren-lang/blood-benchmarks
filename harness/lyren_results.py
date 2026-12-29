@@ -153,8 +153,9 @@ def generate(root):
     path = root / "pins.json"
     pins = public_record(path, load_strict(path))
     # The first published run predates the separate image source pin.
-    validate(pins["defaults"], require_source=False)
-    validate(pins["measured"], require_source=False)
+    migrated = "reproduction" in pins
+    validate(pins["defaults"], require_source=not migrated)
+    validate(pins["measured"], require_source=not migrated)
     source = pins["source"]
     revision = pins.get("reproduction", source)
     if (not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (source, revision))

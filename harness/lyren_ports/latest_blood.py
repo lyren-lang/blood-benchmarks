@@ -24,6 +24,16 @@ def matched(pattern, value):
     return found[1]
 
 
+def source_commit(version):
+    tag = f"refs/tags/v{version}"
+    peeled = tag + "^{}"
+    result = subprocess.run(["git", "ls-remote", "--exit-code", "--tags",
+                             "https://github.com/anomalyco/blood.git", tag, peeled],
+                            capture_output=True, text=True, timeout=60, check=True)
+    refs = {name: sha for sha, name in (line.split("\t") for line in result.stdout.splitlines())}
+    return matched(r"([0-9a-f]{40})", refs.get(peeled, refs.get(tag)))
+
+
 def pin(release, current):
     if release["draft"] or release["prerelease"]:
         raise ValueError("the answer is no published release")
@@ -35,7 +45,7 @@ def pin(release, current):
         if len(assets) != 1:
             raise ValueError(f"release {version} has no single asset {name}")
         digests[platform] = matched(r"sha256:([0-9a-f]{64})", assets[0].get("digest"))
-    rev = matched(r"([0-9a-f]{40})", release["target_commitish"])
+    rev = source_commit(version)
     source = current.get("source", {})
     if source.get("rev") != rev:
         url = f"https://github.com/anomalyco/blood/archive/{rev}.tar.gz"

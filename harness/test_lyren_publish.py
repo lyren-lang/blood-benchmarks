@@ -36,23 +36,27 @@ def check_release():
     blood = current["blood"]
     rev = blood["source"]["rev"]
     release = dict(draft=False, prerelease=False, tag_name="v" + blood["version"],
-                   target_commitish=rev, assets=[
+                   target_commitish="d" * 40, assets=[
                        dict(name=f"blood-{blood['version']}-{platform}.tar.gz",
                             digest=f"sha256:{digest}")
                        for platform, digest in blood["sha256"].items()])
+    tag = f"refs/tags/v{blood['version']}"
     with patch.object(latest_blood.subprocess, "run") as fetch:
+        fetch.return_value.stdout = f"{rev}\t{tag}\n"
         assert latest_blood.pin(release, blood) == blood
-        fetch.assert_not_called()
-        fetch.return_value.stdout = json.dumps({"hash": blood["source"]["hash"]})
+        assert fetch.call_count == 1 and fetch.call_args.args[0][0] == "git"
+        annotated = f"{'b' * 40}\t{tag}\n{rev}\t{tag}^{{}}\n"
+        digest = json.dumps({"hash": blood["source"]["hash"]})
+        fetch.side_effect = [subprocess.CompletedProcess([], 0, text) for text in (annotated, digest)]
         assert latest_blood.pin(release, {}) == blood
-        assert fetch.call_count == 1 and fetch.call_args.args[0][-1].endswith(f"/{rev}.tar.gz")
-        for bad in (dict(assets=[]), dict(target_commitish="main"), dict(prerelease=True)):
+        assert fetch.call_count == 3 and fetch.call_args.args[0][-1].endswith(f"/{rev}.tar.gz")
+        for bad in (dict(assets=[]), dict(tag_name="main"), dict(prerelease=True)):
             try:
                 latest_blood.pin({**release, **bad}, {})
             except ValueError:
                 continue
             raise AssertionError(bad)
-        assert fetch.call_count == 1
+        assert fetch.call_count == 3
     try:
         validate(dict(current, blood=dict(blood, source={})))
     except ValueError:
@@ -96,12 +100,10 @@ def exercise(snapshot, folder):
     head = git("rev-parse", "HEAD")
     pins = json.loads((report / "pins.json").read_text())
     original = pins["source"]
-    pins["reproduction"] = head
-    (report / "pins.json").write_text(json.dumps(pins))
+    (report / "pins.json").write_text(json.dumps(dict(pins, reproduction=head)))
     copied = generate(report)
     assert original[:9] in copied["README.md"] and f"/tree/{head}" in copied["README.md"]
     assert f'"reproduction":"{head}"' in copied["index.html"]
-    del pins["reproduction"]
     current = defaults(ROOT)
     next_pin = dict(current, lyren="a" * 64)
     published = dict(defaults=current, measured=next_pin)

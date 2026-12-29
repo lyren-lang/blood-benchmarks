@@ -388,8 +388,8 @@ def main():
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
     clbg.take_baseline(parser, opts)
     names = opts.suites or list(SUITES)
-    if opts.blood_source_revision and not re.fullmatch("[0-9a-f]{40}", opts.blood_source_revision):
-        parser.error("--blood-source-revision must be a full commit hash")
+    if "image" in names and not re.fullmatch("[0-9a-f]{40}", opts.blood_source_revision or ""):
+        parser.error("supply the image source commit with --blood-source-revision")
     if set(names) - set(SUITES) or len(set(names)) != len(names):
         parser.error("choose distinct suites from " + ", ".join(SUITES))
     path, revision = os.environ["PATH"], os.environ["LYREN_REVISION"]
