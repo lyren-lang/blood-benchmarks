@@ -137,7 +137,8 @@ def website(root, pins, baseline):
         reports[host.split("-")[0]] = dict(rows=rows, date=min(start).strftime("%d %b %Y %H:%M UTC"))
     data = dict(section="suites", repo=chart.REPOSITORY, compiler=pins["measured"]["lyren"],
                 blood=pins["measured"]["blood"]["version"], source=pins["source"],
-                baseline=baseline, reports=reports, run=pins["run"])
+                reproduction=pins.get("reproduction"), baseline=baseline, reports=reports,
+                run=pins["run"])
     template = TEMPLATE.read_text().replace("@@REPO@@", chart.REPOSITORY)
     version = sha256((template + json.dumps(data, sort_keys=True)).encode()).hexdigest()
     payload = json.dumps(dict(data, snapshot=version), separators=(",", ":"), allow_nan=False)
@@ -150,15 +151,21 @@ def generate(root):
     pins = public_record(path, load_strict(path))
     validate(pins["defaults"])
     validate(pins["measured"])
-    if (not re.fullmatch("[0-9a-f]{40}", pins["source"]) or type(pins["run"]) is not int
+    source = pins["source"]
+    revision = pins.get("reproduction", source)
+    if (not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (source, revision))
+            or type(pins["run"]) is not int
             or pins["run"] <= 0 or type(pins["attempt"]) is not int or pins["attempt"] <= 0):
         raise ValueError("invalid source or run")
     baseline, _ = receipts(root, pins)
     run = f"{chart.REPOSITORY}/actions/runs/{pins['run']}"
+    link = f"[Source]({chart.REPOSITORY}/tree/{source})"
+    if revision != source:
+        link = (f"Measured at `{source[:9]}` · "
+                f"[Reproduce with `{revision[:9]}`]({chart.REPOSITORY}/tree/{revision})")
     intro = [f"# {chart.TITLE}", "", f"[Interactive report]({chart.REPORT}) · "
              f"[Workflow run]({run}) · [Compiler pins](pins.json) · "
-             "[Receipts and samples](results/lyren/) · "
-             f"[Source]({chart.REPOSITORY}/tree/{pins['source']})", ""]
+             f"[Receipts and samples](results/lyren/) · {link}", ""]
     readme = chart.report(root, chart.picture(chart.CHART), intro)
     return {chart.CHART: chart.charts(root), "README.md": readme,
             **website(root, pins, baseline)}

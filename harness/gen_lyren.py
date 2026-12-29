@@ -522,10 +522,10 @@ def report(root: pathlib.Path, image: str, intro: list[str]) -> str:
     blood = blood_name(hosts, ports)
     out = [*intro, f"Directional measurements on shared runners without a lock. "
            f"Lyren {lyren_link(first['tools']['lyren'])}. "
-           "Medians of whole processes; above 1.00×, Lyren takes less time than the rival. "
-           "Each program does its work on one thread; the runtime of Go may collect "
-           "garbage on others. – means that nothing was measured: the suite has no version "
-           f"in that language, or the runner cannot build it, see `{RUNNER_README}`.", "",
+           "Times are whole-process medians. Above 1.00×, Lyren takes less time than the rival. "
+           "Each program works on one thread. The Go runtime may collect garbage on others. "
+           "A dash marks a missing implementation or an unsupported build. "
+           f"See the [runner guide]({REPOSITORY}/blob/main/{RUNNER_README}).", "",
            f"![{TITLE}]({image})"]
     measured: set[tuple[str, str]] = set()
     for host in HOSTS:

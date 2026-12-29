@@ -83,6 +83,9 @@ measured versions in [pins.json](https://github.com/ryoppippi/blood-benchmarks/b
 CI carries each measured version forward until its default changes on `main`. Local
 builds use the defaults in the checkout. To reproduce the CI compilers in a clean
 checkout of the measured revision, apply the published pins before running Nix.
+For reports moved out of the old history, `source` still records the original commit.
+Check out `reproduction` when present. It has the same ports and harness and points
+to the same baseline sources in the new history.
 
 ```sh
 pins="$report/pins.json"

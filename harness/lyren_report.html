@@ -212,7 +212,12 @@ function render() {
   ref('Lyren',data.compiler.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.compiler);
   ref('Blood', data.blood, 'https://github.com/anomalyco/blood/releases/tag/v' + data.blood);
   ref('Run', '#' + data.run, data.repo + '/actions/runs/' + data.run);
-  if (data.source) ref('Source',data.source.slice(0,9),data.repo+'/commit/'+data.source);
+  if (data.reproduction && data.reproduction !== data.source) {
+    ref('Source',data.source.slice(0,9));
+    ref('Reproduce',data.reproduction.slice(0,9),data.repo+'/tree/'+data.reproduction);
+  } else {
+    ref('Source',data.source.slice(0,9),data.repo+'/tree/'+data.source);
+  }
   if (data.baseline) ref('Baseline',data.baseline.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.baseline);
   const query = search.value.toLowerCase().trim();
   const rows = report.rows.filter(r => (!filter.value || filter.value === r.group) &&

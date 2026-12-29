@@ -64,6 +64,13 @@ def exercise(snapshot, folder):
     git("push", "-q", "origin", "main")
     head = git("rev-parse", "HEAD")
     pins = json.loads((report / "pins.json").read_text())
+    original = pins["source"]
+    pins["reproduction"] = head
+    (report / "pins.json").write_text(json.dumps(pins))
+    copied = generate(report)
+    assert original[:9] in copied["README.md"] and f"/tree/{head}" in copied["README.md"]
+    assert f'"reproduction":"{head}"' in copied["index.html"]
+    del pins["reproduction"]
     current = defaults(ROOT)
     next_pin = dict(current, lyren="a" * 64)
     published = dict(defaults=current, measured=next_pin)
