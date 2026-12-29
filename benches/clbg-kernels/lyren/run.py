@@ -107,6 +107,20 @@ def tools(opts):
     return dict(host_tools(opts), current=blood_version(opts.blood))
 
 
+def port_name(kernel):
+    return kernel.replace("-", "_") + ".lyr"
+
+
+def port_hashes(folder, kernel):
+    if folder == HERE:
+        paths = sorted(HERE.glob("*.lyr"))
+    else:
+        paths = [folder / port_name(kernel), folder / "cli.lyr"]
+        if kernel in ("nbody", "spectral-norm"):
+            paths.append(folder / "decimal.lyr")
+    return {str(p.relative_to(HERE)): digest(p.read_bytes()) for p in paths}
+
+
 def build(row, opts, work):
     name = row["name"]
     package = work / name
@@ -133,9 +147,10 @@ def build(row, opts, work):
     if opts.thin:
         command([*release, "--lto=thin", "-o", target(f"thin-{BLOOD_PIN}")], cwd=package)
 
-    source = opts.ports / (name.replace("-", "_") + ".lyr")
+    source = opts.ports / port_name(name)
+    relative = Path("benches/clbg-kernels/lyren") / source.relative_to(HERE)
     for label, driver in lyren_drivers(opts).items():
-        of = lyren_source(label, opts, source, Path("benches/clbg-kernels/lyren", source.name))
+        of = lyren_source(label, opts, source, relative)
         if opts.variant != "strict":
             label = f"{label}-{opts.variant}"
         path = work / f"{name}-{label}"
@@ -214,7 +229,8 @@ def verify(row, programs, cases=CASES):
             checked(exe, [0], b"NaN\n")
         rejected = list(INVALID)
         if label.startswith("lyren"):
-            rejected.append(str(LIMITS[name] + 1))
+            above = LIMITS[name] + 1
+            rejected.extend([str(above), f"+{above}", "-", "+-1", str(2**63), str(2**64 - 1)])
         for arg in rejected:
             p = subprocess.run([exe, arg], stdin=subprocess.DEVNULL,
                                capture_output=True, timeout=5)
@@ -340,13 +356,14 @@ def measure(programs, args, expected, opts, log, canon=None):
                 samples[label].append(ns / 1e6)
                 spent += ns / 1e9
     summary = {}
+    width = max(18, max(map(len, programs)))
     for label, values in samples.items():
         median = statistics.median(values)
         mad = statistics.median(abs(x - median) for x in values)
         summary[label] = dict(median_ms=median, mad_ms=mad,
                               minimum_ms=min(values), maximum_ms=max(values),
                               **counted.get(label, {}))
-        print(f"  {label:18} {median:10.3f} ms   MAD {mad:.3f} ms", flush=True)
+        print(f"  {label:{width}} {median:10.3f} ms   MAD {mad:.3f} ms", flush=True)
     rounds = len(samples[order[0]])
     print(f"  {rounds} rounds", flush=True)
     return summary, rounds
@@ -437,8 +454,6 @@ def main():
             reference="0e90979cd3e180ba52350dc0aea21c9154237f90",
             blood_cpu=CPU, blood_jobs=3, thin=opts.thin, driver_sha256=digest(Path(__file__).read_bytes()),
             manifest_sha256=digest((SUITE / "bench.toml").read_bytes()),
-            source_sha256={str(p.relative_to(HERE)): digest(p.read_bytes())
-                           for p in sorted(opts.ports.glob("*.lyr"))},
         )
         print(json.dumps(context["tools"]), flush=True)
         if opts.variant != "strict":
@@ -450,7 +465,7 @@ def main():
             programs, flags = build(row, opts, work)
             expected = verify(row, programs, available)
             details = dict(
-                context, kernel=name, n=row["n"],
+                context, kernel=name, n=row["n"], source_sha256=port_hashes(opts.ports, name),
                 scope=row["tier"] if opts.variant == "strict" else f"experimental-{opts.variant}",
                 stdout_sha256=digest(expected), stdout_bytes=len(expected),
                 controls=available[name] + ["+01"], scrub_n=row["scrub_n"],

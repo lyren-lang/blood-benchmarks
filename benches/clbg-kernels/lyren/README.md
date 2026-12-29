@@ -121,9 +121,9 @@ baseline only has the original ports, so these runs omit it.
 
 | Family | Port | What changes |
 | --- | --- | --- |
-| `tuned` | [fannkuch-redux](variants/fannkuch_redux.lyr) | Keep the first item in a register across flips and unroll the first two inner swaps. |
-| `tuned` | [spectral-norm](variants/spectral_norm.lyr) | Share each input load among five rows or columns. Each sum keeps its original order. A scalar loop finishes the tail. |
-| `tuned` | [mandelbrot](variants/mandelbrot.lyr) | Advance two independent pixels together until one escapes. Finish the other pixel and any odd tail with the scalar loop. |
+| `tuned` | [fannkuch-redux](variants/fannkuch_redux.lyr) | Use 32-bit arrays for permutations, work and counters. Keep the first item across flips and unroll two inner swaps. |
+| `tuned` | [spectral-norm](variants/spectral_norm.lyr) | Share each input load among five rows or columns. Convert denominators with `f64.round`, preserve the order of each sum and finish the tail one row at a time. |
+| `tuned` | [mandelbrot](variants/mandelbrot.lyr) | Fill the output buffer up front. Count down two orbits together until one escapes. Finish the other pixel and any odd tail with the scalar loop. |
 | `simd` | [nbody](variants/nbody.lyr) | Use two binary64 lanes for pairs of planets. Each body receives all four velocity changes in the original order. |
 
 The [argument reader](variants/cli.lyr) and [decimal formatter](variants/decimal.lyr)
@@ -153,9 +153,10 @@ For each kernel [run.py](run.py) builds in a fresh folder and then requires:
 - the SHA-256 of `bench.toml` for the C program at the default size, and the same bytes from
   every other program. The check runs the default without an argument, and the measurement runs
   it with one
-- the same bytes as C at six to ten smaller sizes and with `BLOOD_RT_SCRUB=1` for Blood
+- the same bytes as C at smaller sizes including partial rows and bytes and with `BLOOD_RT_SCRUB=1` for Blood
 - status 2, no output and a message for nine malformed arguments, and for Lyren also for a size
-  above its limit
+  above its limit with and without a plus sign, malformed signs, and values at the signed
+  and unsigned 64-bit boundaries
 
 `spectral-norm 0` is the one difference: C prints `nan`, and Blood and Lyren print `NaN`.
 

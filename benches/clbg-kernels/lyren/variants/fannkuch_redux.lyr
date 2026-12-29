@@ -2,7 +2,7 @@ let env.cli.(size, emit)
 let env.core.array.(slice)
 let env.core.bool.(false, true)
 let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, out_of_range)
+let env.core.failure.(bounds)
 let env.core.mem.(arena, mut, ref)
 let env.core.num.(i64, u32, u64)
 let env.core.option.(none, some)
@@ -29,7 +29,7 @@ let main :=
 
 let permutations :
   u32 -> u64 -> i64 -> i64 -> mut (slice u32) -> mut (slice u32) -> mut (slice u32) ->
-    (i64, i64) / state, diverge, fail bounds, fail out_of_range :=
+    (i64, i64) / state, diverge, fail bounds :=
   | 0 _ sum best _ _ _     -> (sum, best)
   | r index sum best perm work counts -> (
     reset r counts;
@@ -65,7 +65,7 @@ let copy :
 // Only the interior remains to reverse, so the new first can stay in a register.
 let flips :
   i64 -> u32 -> mut (slice u32) ->
-    i64 / state, diverge, fail bounds, fail out_of_range :=
+    i64 / state, diverge, fail bounds :=
   | count 0 _ -> count
   | count first work -> (
     let next := work[first];

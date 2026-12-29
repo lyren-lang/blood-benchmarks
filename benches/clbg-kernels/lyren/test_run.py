@@ -1,4 +1,4 @@
-"""Check warmup accounting with and without an instruction counter."""
+"""Check what a CLBG receipt says was built and run."""
 
 import io
 import json
@@ -11,6 +11,23 @@ import unittest
 from unittest.mock import patch
 
 import run as clbg
+
+
+class Sources(unittest.TestCase):
+    def test_experiments_only_record_their_own_sources(self):
+        root = clbg.HERE / "variants"
+        for family, kernels in clbg.VARIANTS.items():
+            if family == "strict":
+                continue
+            for kernel in kernels:
+                with self.subTest(kernel=kernel):
+                    path = root / clbg.port_name(kernel)
+                    imports = {line.split(".")[1] for line in path.read_text().splitlines()
+                               if line.startswith("let env.")}
+                    expected = {f"variants/{path.name}", "variants/cli.lyr"}
+                    if "decimal" in imports:
+                        expected.add("variants/decimal.lyr")
+                    self.assertEqual(set(clbg.port_hashes(root, kernel)), expected)
 
 
 class Warmup(unittest.TestCase):
