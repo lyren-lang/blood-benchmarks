@@ -1,8 +1,8 @@
 # The Lyren ports against C, Rust, Go and Blood
 
-[Interactive report](https://ryoppippi.github.io/blood-benchmarks/) · [Workflow run](https://github.com/ryoppippi/blood-benchmarks/actions/runs/52298952691) · [Compiler pins](pins.json) · [Receipts and samples](results/lyren/) · [Source](https://github.com/ryoppippi/blood-benchmarks/tree/7b27de9f5cb78a8a62eb2797ff51551aa91bb7d6)
+[Interactive report](https://ryoppippi.github.io/blood-benchmarks/) · [Workflow run](https://github.com/ryoppippi/blood-benchmarks/actions/runs/52298952691) · [Compiler pins](pins.json) · [Receipts and samples](results/lyren/) · Measured at `7b27de9f5` · [Reproduce with `c2b8df2d3`](https://github.com/ryoppippi/blood-benchmarks/tree/c2b8df2d3c34790706575b73ce58ca1aa4a2a75f)
 
-Directional measurements on shared runners without a lock. Lyren [`aa6578974`](https://github.com/ubugeeei-prod/lyren/commit/aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31). Medians of whole processes; above 1.00×, Lyren takes less time than the rival. Each program does its work on one thread; the runtime of Go may collect garbage on others. – means that nothing was measured: the suite has no version in that language, or the runner cannot build it, see `harness/lyren_ports/README.md`.
+Directional measurements on shared runners without a lock. Lyren [`aa6578974`](https://github.com/ubugeeei-prod/lyren/commit/aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31). Times are whole-process medians. Above 1.00×, Lyren takes less time than the rival. Each program works on one thread. The Go runtime may collect garbage on others. A dash marks a missing implementation or an unsupported build. See the [runner guide](https://github.com/ryoppippi/blood-benchmarks/blob/main/harness/lyren_ports/README.md).
 
 ![The Lyren ports against C, Rust, Go and Blood](site/charts/00-lyren-rivals.png)
 
