@@ -75,6 +75,7 @@ def receipts(root, pins):
     baselines = set()
     for host, system in SYSTEMS.items():
         found = Counter()
+        kernels = set()
         for path in sorted((base / host).rglob("*.json")):
             doc = public_record(path, load_strict(path))
             tools = doc["tools"]
@@ -87,13 +88,19 @@ def receipts(root, pins):
                 rev = pins["measured"]["blood"].get("source", {}).get("rev")
                 if doc["suite"] == "image" and tools.get("blood_source") != rev:
                     raise ValueError(f"{path}: wrong source for the Blood image package")
+                if path.stem != f"{doc['suite']}-{doc['program']}":
+                    raise ValueError(f"{path}: unexpected port")
                 found[doc["suite"]] += 1
-            elif path.parent != base / host or path.stem not in chart.KERNELS:
+            elif path.parent == base / host and path.stem == doc.get("kernel"):
+                kernels.add(path.stem)
+            else:
                 raise ValueError(f"{path}: unexpected receipt")
             baselines.add((tools["baseline"], tools["baseline_ports"]))
             log = path.with_suffix(".jsonl")
             check_samples(log, doc)
             seen.update((path, log))
+        if kernels != set(chart.KERNELS):
+            raise ValueError(f"{host}: expected {chart.KERNELS}, got {sorted(kernels)}")
         if found != CASES:
             raise ValueError(f"{host}: expected {CASES}, got {dict(found)}")
     if len(baselines) != 1:

@@ -1,6 +1,6 @@
 """Exercise the publication transaction against a disposable bare repository."""
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
@@ -79,7 +79,20 @@ def check_comparison(snapshot, root):
     assert table.count("+0.0%") == len(list((root / "standard/results").rglob("*.json")))
     receipt = root / "compact/results/lyren/linux-x86_64/nbody.json"
     data = json.loads(receipt.read_text())
+    with ExitStack() as missing:
+        for size in ("standard", "compact"):
+            folder = root / size / "results/lyren/linux-x86_64"
+            for suffix in ("json", "jsonl"):
+                missing.enter_context(changed(folder / f"nbody.{suffix}", None))
+        try:
+            list(compare(root, pins))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("accepted the same missing kernel on both runners")
+    programs = {**data["programs"], "lyren": {**data["programs"]["lyren"], "flags": ["different"]}}
     for change in ({"n": 1}, {"runner": "blacksmith-32vcpu-ubuntu-2404"},
+                   {"programs": programs}, {"kernel": "different"},
                    {"stdout_sha256": "0" * 64}):
         with changed(receipt, json.dumps({**data, **change})):
             try:

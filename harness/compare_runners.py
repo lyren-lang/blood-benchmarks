@@ -3,8 +3,8 @@
 import json
 import os
 import re
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from lyren_results import SYSTEMS, receipts
 from validate_receipts import load_strict
@@ -17,6 +17,8 @@ def pairs(standard, compact):
         "program",
         "n",
         "args",
+        "controls",
+        "reference",
         "scope",
         "manifest_sha256",
         "source_sha256",
@@ -28,6 +30,7 @@ def pairs(standard, compact):
         "timer",
         "order",
         "blood_cpu",
+        "blood_jobs",
         "thin",
         "warmup",
         "max_runs",
@@ -40,6 +43,7 @@ def pairs(standard, compact):
         "baseline_ports",
         "current",
         "blood_source",
+        "python",
         "clang",
         "sdk",
         "rustc",
@@ -49,6 +53,10 @@ def pairs(standard, compact):
         any(standard.get(k) != compact.get(k) for k in identity)
         or any(standard["tools"].get(k) != compact["tools"].get(k) for k in tools)
         or standard["programs"].keys() != compact["programs"].keys()
+        or any(
+            program["flags"] != compact["programs"][label]["flags"]
+            for label, program in standard["programs"].items()
+        )
     ):
         raise ValueError("Different workloads, outputs or compiler versions")
     for label in ("lyren", "lyren-candidate"):
@@ -61,7 +69,8 @@ def pairs(standard, compact):
             == compact["programs"][label]["sha256"]
         )
         cells = [f"{s['median_ms']:.3f} ± {s['mad_ms']:.3f}" for s in (left, right)]
-        yield [label, *cells, f"{change:+.1%}", "same" if same else "different"]
+        rounds = f"{standard['runs']} / {compact['runs']}"
+        yield [label, *cells, f"{change:+.1%}", rounds, "same" if same else "different"]
 
 
 def machines(a, b):
@@ -105,8 +114,8 @@ def compare(root, pins):
                 rows.append("| " + " | ".join([path.stem, *cells]) + " |")
         for (standard, compact), rows in grouped.items():
             yield f"Standard {standard} · Compact {compact}\n"
-            yield "| Workload | Compiler | Standard | Compact | Change | Binary |"
-            yield "|---|---|---:|---:|---:|---|"
+            yield "| Workload | Compiler | Standard | Compact | Change | Runs (std / compact) | Binary |"
+            yield "|---|---|---:|---:|---:|---:|---|"
             yield from rows
             yield ""
 
