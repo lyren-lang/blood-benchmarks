@@ -1,21 +1,22 @@
-let env.core.array.(slice)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds)
-let env.core.mem.(arena, mut, ref)
-let env.core.num.(u8, u32, u64)
-let env.core.result.(err, ok)
-let env.core.text.(string)
-let env.std.host.(exit, failure, success, print)
-let env.std.vec
+let env.core.(
+  array.(array, slice, vec),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut, ref),
+  num.(u8, u32, u64),
+  result.(err, ok),
+  text.(string),
+)
+let env.std.(host.(exit, failure, success, print), vec)
 
 let main :=
   | () -> (
     let n      := u32 10000000;
     let memory := arena 33554432;
     let flags  := mut (vec.empty_in memory ());
-    vec.grow (n + 1) (| _ -> u8 0) flags;
+    zero (n + 1) [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] flags;
     let is_comp := mut flags[0..vec.len flags];
-    sieve 2 n is_comp;
+    sieve 2 is_comp;
     let (count, sum) := tally 2 0 0 is_comp;
     emit "${count} ${sum}\n"
   )
@@ -25,27 +26,32 @@ let emit : ref string -> exit / io :=
     | ok () -> success
     | err _ -> failure 1
 
-let sieve : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
-  | i n is_comp when i * i ≤ n -> (
+let zero : u32 -> array u8 16 -> mut (vec u8) -> () / alloc, fail oom, state, diverge :=
+  | n _ flags when n < 16 -> vec.grow n (| _ -> u8 0) flags
+  | n tile flags -> match vec.append tile[0..16] flags with
+    | ok _  -> zero (n - 16) tile flags
+    | err _ -> fail (oom ())
+
+let sieve : u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | i is_comp when i * i < slice.len is_comp -> (
     match is_comp[i] with
-      | 0 -> mark (i * i) i n is_comp
+      | 0 -> mark (i * i) i is_comp
       | _ -> ();
-    sieve (i + 1) n is_comp
+    sieve (i + 1) is_comp
+  )
+  | _ _ -> ()
+
+let mark : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | j step is_comp when j < slice.len is_comp -> (
+    is_comp[j] := 1;
+    mark (j + step) step is_comp
   )
   | _ _ _ -> ()
-
-let mark : u32 -> u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
-  | j step n is_comp when j ≤ n -> (
-    is_comp[j] := 1;
-    mark (j + step) step n is_comp
-  )
-  | _ _ _ _ -> ()
 
 let tally :
   u32 -> u64 -> u64 -> mut (slice u8) -> (u64, u64) / state, diverge, fail bounds :=
   | i count sum is_comp when i < slice.len is_comp -> (
-    match is_comp[i] with
-      | 0 -> tally (i + 1) (count + 1) (sum + u64 i) is_comp
-      | _ -> tally (i + 1) count sum is_comp
+    let prime := 1 - u64 is_comp[i];
+    tally (i + 1) (count + prime) (sum + prime * u64 i) is_comp
   )
   | _ count sum _ -> (count, sum)
