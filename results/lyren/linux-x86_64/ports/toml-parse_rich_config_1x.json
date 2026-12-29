@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "5100358c26f17fc92f6858c890eb0ce9caf124ead304cb49e429d91093d5a1bc",
+      "sha256": "a5fe2e39664a6dd4c98adc2330a2012dc159f329d4eaf7e002afb548d0768607",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-29T20:00:47.523746+00:00",
+  "started": "2026-12-29T20:14:44.163749+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 25.144708,
-      "mad_ms": 0.2577790000000011,
-      "minimum_ms": 24.570238,
-      "maximum_ms": 26.61361
+      "median_ms": 27.181637000000002,
+      "mad_ms": 0.3017730000000025,
+      "minimum_ms": 26.628451,
+      "maximum_ms": 27.800603
     },
     "lyren-baseline": {
-      "median_ms": 35.2750765,
-      "mad_ms": 0.2508064999999995,
-      "minimum_ms": 34.667459,
-      "maximum_ms": 36.432828
+      "median_ms": 38.3316325,
+      "mad_ms": 0.24427349999999848,
+      "minimum_ms": 37.644439,
+      "maximum_ms": 40.874814
     },
     "rust": {
-      "median_ms": 54.5573495,
-      "mad_ms": 0.8208130000000011,
-      "minimum_ms": 52.611532,
-      "maximum_ms": 56.466789
+      "median_ms": 61.274837,
+      "mad_ms": 1.1277159999999995,
+      "minimum_ms": 57.711488,
+      "maximum_ms": 65.172722
     },
     "rust-owned": {
-      "median_ms": 70.801617,
-      "mad_ms": 1.1969350000000034,
-      "minimum_ms": 69.037639,
-      "maximum_ms": 72.278854
+      "median_ms": 82.113996,
+      "mad_ms": 0.809998499999999,
+      "minimum_ms": 81.070894,
+      "maximum_ms": 86.748421
     },
     "go": {
-      "median_ms": 189.4923175,
-      "mad_ms": 7.681454499999987,
-      "minimum_ms": 175.14169,
-      "maximum_ms": 198.22349
+      "median_ms": 217.8717605,
+      "mad_ms": 1.3615250000000003,
+      "minimum_ms": 208.938348,
+      "maximum_ms": 220.287592
     }
   },
   "runs": 10

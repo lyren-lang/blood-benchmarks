@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "5100358c26f17fc92f6858c890eb0ce9caf124ead304cb49e429d91093d5a1bc",
+      "sha256": "a5fe2e39664a6dd4c98adc2330a2012dc159f329d4eaf7e002afb548d0768607",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-29T20:00:38.755464+00:00",
+  "started": "2026-12-29T20:14:34.225682+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 11.8199395,
-      "mad_ms": 0.1461155000000005,
-      "minimum_ms": 11.444352,
-      "maximum_ms": 12.29278
+      "median_ms": 12.364212,
+      "mad_ms": 0.11870949999999958,
+      "minimum_ms": 12.160539,
+      "maximum_ms": 12.637955
     },
     "lyren-baseline": {
-      "median_ms": 19.058723999999998,
-      "mad_ms": 0.10859400000000008,
-      "minimum_ms": 18.859093,
-      "maximum_ms": 19.241774
+      "median_ms": 20.208523999999997,
+      "mad_ms": 0.11122950000000387,
+      "minimum_ms": 19.938731,
+      "maximum_ms": 20.496737
     },
     "rust": {
-      "median_ms": 28.6915935,
-      "mad_ms": 0.08446399999999876,
-      "minimum_ms": 28.387235,
-      "maximum_ms": 29.088095
+      "median_ms": 30.415352499999997,
+      "mad_ms": 0.24870349999999952,
+      "minimum_ms": 30.067475,
+      "maximum_ms": 30.841909
     },
     "rust-owned": {
-      "median_ms": 38.0417045,
-      "mad_ms": 0.23156150000000153,
-      "minimum_ms": 37.743563,
-      "maximum_ms": 41.559583
+      "median_ms": 40.629306,
+      "mad_ms": 0.11437400000000153,
+      "minimum_ms": 40.13144,
+      "maximum_ms": 41.36306
     },
     "go": {
-      "median_ms": 86.587481,
-      "mad_ms": 1.753449499999995,
-      "minimum_ms": 84.798479,
-      "maximum_ms": 98.223834
+      "median_ms": 110.93701949999999,
+      "mad_ms": 0.6285905000000014,
+      "minimum_ms": 108.537859,
+      "maximum_ms": 115.731224
     }
   },
   "runs": 10
