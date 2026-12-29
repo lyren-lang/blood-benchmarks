@@ -207,9 +207,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
-    env:
-      REPORT: ${{ github.workspace }}/lyren-report
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -220,6 +221,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PINS: ${{ needs.pins.outputs.pins }}
         run: |
+          REPORT="$RUNNER_TEMP/lyren-report"
+          echo "REPORT=$REPORT" >> "$GITHUB_ENV"
           mkdir "$REPORT"
           jq . <<< "$PINS" > "$REPORT/pins.json"
           for group in clbg compile-bvr41 hash-csv-float toml-image; do
@@ -261,3 +264,12 @@ jobs:
             --owner "$GITHUB_REPOSITORY_OWNER" > "$body"
           cat "$body" >> "$GITHUB_STEP_SUMMARY"
           gh api "repos/$GITHUB_REPOSITORY/commits/$MEASURED/comments" -F body=@"$body" --jq .html_url
+
+  pages:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.revision != '' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/lyren-pages.yml

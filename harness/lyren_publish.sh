@@ -8,10 +8,9 @@ source=$(jq -er .source "$directory/pins.json")
 [[ $source == "$(git rev-parse HEAD)" ]]
 python3 -B harness/lyren_results.py "$directory" --check >&2
 
-refs=$(git ls-remote origin refs/heads/main refs/heads/benchmarks)
-if [[ $(awk '$2 == "refs/heads/main" {print $1}' <<< "$refs") != "$source" ||
-      $(awk '$2 == "refs/heads/benchmarks" {print $1}' <<< "$refs") != "$previous" ]]; then
-  echo "The sources or the published measurements changed during the run." >&2
+latest=$(git ls-remote origin refs/heads/benchmarks | cut -f1)
+if [[ $latest != "$previous" ]]; then
+  echo "The published measurements changed during the run." >&2
   exit 0
 fi
 

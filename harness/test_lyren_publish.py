@@ -120,11 +120,15 @@ def exercise(snapshot, folder):
         publish(second, ok=False)
     assert remote("benchmarks") == second and remote("main") == head
     assert git("rev-parse", "HEAD") == head
-    git("commit", "--allow-empty", "-qm", "test: advance main during a measurement")
+    (source / "README.md").write_text("Updated instructions.\n")
+    git("add", "--", "README.md")
+    git("commit", "-qm", "test: edit the guide during a measurement")
     git("push", "-q", "origin", "main")
     git("switch", "--detach", "-q", head)
+    third = publish(second)
+    assert third and remote("benchmarks") == third and remote("main") != head
+    assert json.loads(git("show", f"{third}:pins.json"))["source"] == head
     assert not publish(second)
-    assert remote("benchmarks") == second and remote("main") != head
 
 
 if __name__ == "__main__":

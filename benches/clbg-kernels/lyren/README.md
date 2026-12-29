@@ -95,7 +95,10 @@ bash harness/lyren_ports/apply_pins.sh \
 ```
 
 A failed build, an output mismatch, a missing job or a late run leaves the previous
-publication in place. A scheduled run with unchanged sources and pins skips measurement.
+publication in place. A completed run still reports the revision it measured if
+`main` has moved in the meantime. Only a new report triggers a Pages deployment
+from the benchmark workflow. Comment delivery is independent. A scheduled run with
+unchanged sources and pins skips measurement.
 
 ## Pins
 

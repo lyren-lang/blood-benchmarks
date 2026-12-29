@@ -8,27 +8,20 @@ on:
       - harness/gen_lyren.py
       - harness/lyren_report.html
       - harness/lyren_results.py
-  # A push by GITHUB_TOKEN to benchmarks cannot start another push workflow.
-  workflow_run:
-    workflows: ["Lyren benchmarks"]
-    branches: [main]
-    types: [completed]
+      - harness/private-metadata.txt
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: lyren-pages-${{ github.ref }}-${{ github.event.workflow_run.conclusion || 'success' }}
+  group: lyren-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
