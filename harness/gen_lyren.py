@@ -48,7 +48,8 @@ GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
 # The programs whose design is not that of the Lyren port, by suite and program; "*" stands
 # for every program of a suite. The chart marks them, the comment and the README of the
 # runner give the reason.
-ARRAY_OF_STRUCTS = "keeps an array of five bodies; the port keeps one array for each field"
+ARRAY_OF_STRUCTS = ("keeps an array of five bodies in scalar loops; the port packs "
+                    "body pairs into 128-bit SIMD registers in encounter order")
 WORDS = ("reads whole words from a buffer that is allocated once; the port puts each word "
          "together from bytes and grows its buffer")
 PICTURES = ("decodes every kind of PNG with a library; the port has its own inflate and "

@@ -143,7 +143,7 @@ and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes t
 | --- | --- | --- | --- |
 | clbg-kernels | binary-trees | C | takes each node from malloc; the port has the allocator of Lyren |
 | clbg-kernels | binary-trees | Blood | takes each node from the allocator of Blood |
-| compile-time | nbody | C, Rust, Go, Blood | keeps an array of five bodies; the port keeps one array for each field |
+| compile-time | nbody | C, Rust, Go, Blood | keeps an array of five bodies in scalar loops; the port packs body pairs into 128-bit SIMD registers in encounter order |
 | smhasher3-hash | all | C, Blood | reads whole words from a buffer that is allocated once; the port puts each word together from bytes and grows its buffer |
 | csv | all | Rust | allocates and frees a String for each field; the port slices unescaped fields zero-copy, reuses one scratch buffer for escaped quotes and folds fields inline |
 | bvr41 | map_u64_lookup | Rust | std HashMap with SipHash; the port has env.std.hash_map with hash.mix |

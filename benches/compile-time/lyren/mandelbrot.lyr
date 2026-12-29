@@ -1,35 +1,81 @@
-let env.core.effect.(diverge)
-let env.core.mem.(ref)
-let env.core.num.(f64, i64, u32, u64)
-let env.core.result.(err, ok)
-let env.core.text.(string)
-let env.std.host.(exit, failure, success, print)
-let env.std.num.f64
+let env.core.(
+  bool.(false, true),
+  effect.(diverge),
+  mem.(ref),
+  num.(f64, i64, u8, u32, u64),
+  result.(err, ok),
+  text.(string),
+)
+let env.std.(host.(exit, failure, success, print), num.f64)
 
 let side : u32 := 2000
 
 let real : u32 -> f64 :=
   | n -> f64.of_i64 (i64 n)
 
-let orbit : f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 -> u64 / diverge :=
-  | cr ci zr zi tr ti i when i < 50 ∧ tr + ti ≤ 4.0 -> (
+let orbit : f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 -> u8 -> u8 / diverge :=
+  | _ _ _ _ tr ti 0 bit -> (
+    match tr + ti ≤ 4.0 with
+      | true  -> bit
+      | false -> 0
+  )
+  | cr ci zr zi tr ti left bit when tr + ti ≤ 4.0 -> (
     let next_i := 2.0 * zr * zi + ci;
     let next_r := tr - ti + cr;
-    orbit cr ci next_r next_i (next_r * next_r) (next_i * next_i) (i + 1)
+    orbit cr ci next_r next_i (next_r * next_r) (next_i * next_i) (left - 1) bit
   )
-  | _ _ _ _ tr ti _ when tr + ti ≤ 4.0 -> 1
-  | _ _ _ _ _ _ _ -> 0
+  | _ _ _ _ _ _ _ _ -> 0
 
-let row : f64 -> f64 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
-  | inv ci x inside hash when x < side -> (
-    let ok := orbit (real x * inv - 1.5) ci 0.0 0.0 0.0 0.0 0;
-    row inv ci (x + 1) (inside + ok) ((hash ^ ok) * 1099511628211)
+let orbit_pair :
+  f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 ->
+    u8 / diverge :=
+  | _ _ _ _ _ t0 u0 _ _ t1 u1 0 -> (
+    let high := match t0 + u0 ≤ 4.0 with
+      | true  -> u8 2
+      | false -> 0;
+    let low := match t1 + u1 ≤ 4.0 with
+      | true  -> u8 1
+      | false -> 0;
+    high | low
   )
-  | _ _ _ inside hash -> (inside, hash)
+  | ci cr0 cr1 r0 i0 t0 u0 r1 i1 t1 u1 left when t0 + u0 ≤ 4.0 ∧ t1 + u1 ≤ 4.0 -> (
+    let ni0 := 2.0 * r0 * i0 + ci;
+    let nr0 := t0 - u0 + cr0;
+    let ni1 := 2.0 * r1 * i1 + ci;
+    let nr1 := t1 - u1 + cr1;
+    orbit_pair ci cr0 cr1 nr0 ni0 (nr0 * nr0) (ni0 * ni0) nr1 ni1 (nr1 * nr1) (
+      ni1 * ni1
+    ) (left - 1)
+  )
+  | ci cr0 _ r0 i0 t0 u0 _ _ _ _ left when t0 + u0 ≤ 4.0 ->
+    orbit cr0 ci r0 i0 t0 u0 left 2
+  | ci _ cr1 _ _ _ _ r1 i1 t1 u1 left -> orbit cr1 ci r1 i1 t1 u1 left 1
+
+let row : f64 -> f64 -> f64 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
+  | inv ci ci2 x inside hash when x + 1 < side -> (
+    let cr0  := real x * inv - 1.5;
+    let cr1  := real (x + 1) * inv - 1.5;
+    let bits := orbit_pair ci cr0 cr1 cr0 ci (cr0 * cr0) ci2 cr1 ci (cr1 * cr1) ci2 49;
+    let ok0  := u64 (bits >> 1);
+    let ok1  := u64 (bits & 1);
+    let h1   := (hash ^ ok0) * 1099511628211;
+    let h2   := (h1   ^ ok1) * 1099511628211;
+    row inv ci ci2 (x + 2) (inside + ok0 + ok1) h2
+  )
+  | inv ci ci2 x inside hash -> row_tail inv ci ci2 x inside hash
+
+let row_tail : f64 -> f64 -> f64 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
+  | inv ci ci2 x inside hash when x < side -> (
+    let cr := real x * inv - 1.5;
+    let ok := u64 (orbit cr ci cr ci (cr * cr) ci2 49 1);
+    row_tail inv ci ci2 (x + 1) (inside + ok) ((hash ^ ok) * 1099511628211)
+  )
+  | _ _ _ _ inside hash -> (inside, hash)
 
 let rows : f64 -> u32 -> u64 -> u64 -> (u64, u64) / diverge :=
   | inv y inside hash when y < side -> (
-    let (found, next) := row inv (real y * inv - 1.0) 0 inside hash;
+    let ci := real y * inv - 1.0;
+    let (found, next) := row inv ci (ci * ci) 0 inside hash;
     rows inv (y + 1) found next
   )
   | _ _ inside hash -> (inside, hash)
