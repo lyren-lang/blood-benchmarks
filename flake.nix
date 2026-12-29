@@ -13,7 +13,7 @@
   # The ports that the baseline builds: those of this repository when all of them stood, in
   # the words that its language had.
   inputs.baseline-ports = {
-    url = "tarball+https://codeload.github.com/ryoppippi/blood-benchmarks/tar.gz/7faf27d9226192fd6b98f8a013b1890c09088374";
+    url = "tarball+https://codeload.github.com/ryoppippi/blood-benchmarks/tar.gz/45c6d148ec107ebdd9b960652b2db3476541c5be";
     flake = false;
   };
 
