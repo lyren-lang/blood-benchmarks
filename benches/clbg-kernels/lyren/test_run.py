@@ -1,5 +1,6 @@
 """Check what a CLBG receipt says was built and run."""
 
+import argparse
 import io
 import json
 import os
@@ -15,6 +16,35 @@ import run as clbg
 
 
 class Sources(unittest.TestCase):
+    def test_port_comparison_uses_one_driver_and_requires_both_builds(self):
+        parser = argparse.ArgumentParser()
+        clbg.add_baseline(parser)
+        path = str(clbg.HERE)
+        revision = "a" * 40
+        opts = parser.parse_args(["--previous-ports", path, "--previous-revision", revision,
+                                  "--baseline-lyr", "old", "--baseline-revision", "rev",
+                                  "--baseline-sources", "old", "--baseline-ports", "ports"])
+        opts.lyr = Path("current")
+        opts.compare_lyr = None
+        clbg.take_baseline(parser, opts)
+        self.assertEqual(clbg.lyren_drivers(opts),
+                         {"lyren": opts.lyr, "lyren-previous": opts.lyr})
+        source = Path("elsewhere/variants/nbody.lyr")
+        relative = Path("variants/nbody.lyr")
+        self.assertEqual(clbg.lyren_source("lyren", opts, source, relative), source)
+        self.assertEqual(clbg.lyren_source("lyren-previous", opts, source, relative),
+                         clbg.HERE / relative)
+        with self.assertRaises(FileNotFoundError):
+            clbg.build_lyren("lyren-previous", "example", lambda: Path("absent").read_bytes())
+
+    def test_incomplete_source_comparison_is_refused(self):
+        parser = argparse.ArgumentParser()
+        clbg.add_baseline(parser)
+        for flag in ("--previous-ports", "--previous-revision"):
+            with self.subTest(flag=flag), patch.object(sys, "stderr", io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    clbg.take_baseline(parser, parser.parse_args([flag, "invalid"]))
+
     def test_runner_metadata(self):
         label = "blacksmith-8vcpu-ubuntu-2404"
         with patch.dict(os.environ, BENCHMARK_RUNNER=label), patch("os.cpu_count", return_value=8):

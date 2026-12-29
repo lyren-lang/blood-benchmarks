@@ -81,6 +81,8 @@ def host_tools(opts):
     if opts.compare_lyr:
         versions["candidate"] = opts.compare_revision
         versions["candidate_sha256"] = lyren_tools(opts.compare_lyr)
+    if opts.previous_ports:
+        versions["previous_ports"] = opts.previous_revision
     if opts.baseline_lyr:
         versions["baseline_ports"] = opts.baseline_ports
         versions["baseline"] = opts.baseline_revision
@@ -177,6 +179,8 @@ def lyren_drivers(opts):
     drivers = {"lyren": opts.lyr}
     if opts.compare_lyr:
         drivers["lyren-candidate"] = opts.compare_lyr
+    if opts.previous_ports:
+        drivers["lyren-previous"] = opts.lyr
     if opts.baseline_lyr:
         drivers["lyren-baseline"] = opts.baseline_lyr
     return drivers
@@ -185,6 +189,8 @@ def lyren_drivers(opts):
 def lyren_source(label, opts, source, relative):
     """What a driver builds. The baseline builds the ports of its own time, at the same
     place in that checkout, since the language has changed since."""
+    if label == "lyren-previous":
+        return opts.previous_ports / relative
     if label != "lyren-baseline":
         return source
     return opts.baseline_sources / relative
@@ -399,6 +405,9 @@ def evidence_folder(output, prefix):
 
 
 def add_baseline(parser):
+    parser.add_argument("--previous-ports", type=Path,
+                        help="build the previous ports with the current compiler")
+    parser.add_argument("--previous-revision", help="commit containing those ports")
     parser.add_argument("--baseline-lyr", type=Path,
                         help="driver of a fixed revision, measured in the same rounds")
     parser.add_argument("--baseline-revision", help="the revision of that driver")
@@ -408,6 +417,13 @@ def add_baseline(parser):
 
 
 def take_baseline(parser, opts):
+    if bool(opts.previous_ports) != bool(opts.previous_revision):
+        parser.error("supply --previous-ports and --previous-revision together")
+    if opts.previous_ports:
+        opts.previous_ports = opts.previous_ports.resolve(strict=True)
+        # Compare sources rather than changing both the compiler and the port.
+        opts.baseline_lyr = None
+        return
     given = [opts.baseline_lyr, opts.baseline_revision, opts.baseline_sources,
              opts.baseline_ports]
     if any(given) and not all(given):
