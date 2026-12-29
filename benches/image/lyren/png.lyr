@@ -1,17 +1,19 @@
 // PNG of 8 bits a channel in RGB with alpha, which is what the corpus has: the chunks
 // with their CRC-32, the zlib stream with its Adler-32 and the five row filters.
-let env.core.arith.(mod)
-let env.core.array.(slice, vec)
-let env.core.bool.(bool, false, true)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, mut)
-let env.core.num.(u8, u32)
-let env.core.result.(err, ok, result)
-let env.core.text.(bytes)
-let env.std.checksum.adler32
-let env.std.checksum.crc32
+let env.core.(
+  arith.(mod),
+  array.(slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, mut, stack),
+  num.(u8, u32),
+  result.(err, ok, result),
+  text.(bytes),
+)
 let env.std.vec
+let env.checksum
+let env.filters
 let env.inflate
 let env.inflate.(tables)
 
@@ -31,7 +33,11 @@ let {pub} buffers := (
   packed : vec u8,
   raw    : vec u8,
   room   : tables,
+  crc    : vec u32,
 )
+
+let {pub} fill_crc_table : mut (vec u32) -> () / state, fail bounds, diverge :=
+  | t -> checksum.fill_crc_table t
 
 let big : bytes -> u32 -> u32 / fail bounds :=
   | data at when at < 4294967290 -> (
@@ -58,12 +64,10 @@ let {pub} signed : bytes -> bool / fail bounds :=
   )
   | _                            -> false
 
-// The chunks from an index on: keeps the size and gathers the packed data. A chunk
-// whose sum differs is damage.
 let chunks :
-  bytes -> u32 -> size -> mut (vec u8) ->
+  bytes -> slice u32 -> u32 -> size -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
-  | data at found packed when at < 4294967280 ∧ at + 12 ≤ slice.len data -> (
+  | data crc_t at found packed when at < 4294967280 ∧ at + 12 ≤ slice.len data -> (
     let length := big data at;
     match 0 with
       | _ when slice.len data - at - 12 < length -> err damaged
@@ -73,21 +77,21 @@ let chunks :
         match 0 with
           | _ when past < body ∨ slice.len data < past -> err damaged
           | _ -> (
-            let sum  := crc32.of data[at + 4..past];
+            let sum  := checksum.crc32_of data[at + 4..past] crc_t;
             let said := big data past;
             match 0 with
               | _ when 0 < (sum ^ said) -> err damaged
-              | _ -> chunk data body past (big data (at + 4)) found packed
+              | _ -> chunk data crc_t body past (big data (at + 4)) found packed
           )
       )
   )
-  | _ _ _ _ -> err damaged
+  | _ _ _ _ _ -> err damaged
 
 let chunk :
-  bytes -> u32 -> u32 -> u32 -> size -> mut (vec u8) ->
+  bytes -> slice u32 -> u32 -> u32 -> u32 -> size -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
-  | data body past kind found packed when kind = kind_end    -> ok found
-  | data body past kind found packed when kind = kind_header -> (
+  | _ _ _ _ kind found _ when kind = kind_end -> ok found
+  | data crc_t body past kind _ packed when kind = kind_header -> (
     match 0 with
       | _ when (past - body = 13) ∧ body + 13 ≤ slice.len data -> (
         let width  := big data body;
@@ -97,224 +101,60 @@ let chunk :
         let laced  := data[body + 12];
         match 0 with
           | _ when (depth = 8) ∧ (colour = 6) ∧ (laced = 0) ->
-            chunks data (past + 4) (size (width := width, height := height)) packed
+            chunks data crc_t (past + 4) (
+              size (width := width, height := height)
+            ) packed
           | _                                               -> err unsupported
       )
       | _                                                      -> err damaged
   )
-  | data body past kind found packed
+  | data crc_t body past kind found packed
     when (kind = kind_data) ∧ body ≤ past ∧ past ≤ slice.len data -> (
       match vec.append data[body..past] packed with
         | err _ -> err damaged
-        | ok _  -> chunks data (past + 4) found packed
+        | ok _  -> chunks data crc_t (past + 4) found packed
     )
-  | data _ past _ found packed when past < 4294967290 ->
-    chunks data (past + 4) found packed
-  | _ _ _ _ _ _ -> err damaged
+  | data crc_t _ past _ found packed when past < 4294967290 ->
+    chunks data crc_t (past + 4) found packed
+  | _ _ _ _ _ _ _ -> err damaged
 
-// The buffer gets this many bytes, and keeps them for the next picture.
-let {pub} sized : mut (vec u8) -> u32 -> () / alloc, state, fail oom, diverge :=
+let grow_zeros :
+  bytes -> mut (vec u8) -> u32 -> () / alloc, state, fail bounds, fail oom, diverge :=
+  | z v rem when 4096 ≤ rem -> (
+    match vec.append z v with
+      | ok _  -> grow_zeros z v (rem - 4096)
+      | err _ -> fail (oom ())
+  )
+  | z v rem when 0 < rem ∧ rem ≤ slice.len z -> (
+    match vec.append z[0..rem] v with
+      | ok _  -> ()
+      | err _ -> fail (oom ())
+  )
+  | _ _ _ -> ()
+
+let {pub} sized :
+  mut (vec u8) -> u32 -> () / alloc, state, fail bounds, fail oom, diverge :=
   | v n when vec.len v < n -> (
-    let _ := vec.push 0 v;
-    sized v n
+    let z := stack.array u8 4096;
+    grow_zeros z[0..4096] v (n - vec.len v)
   )
   | v n -> vec.truncate n v
 
-// Each filter adds to a byte what it guesses from the bytes before it: left in the
-// same row, up in the row above and both. The four channels of a pixel lie in one word
-// of 32 bits, and what one of them carries does not reach the next.
-let added : u32 -> u32 -> u32 :=
-  | x y -> ((x & 0x7f7f7f7f) + (y & 0x7f7f7f7f)) ^ ((x ^ y) & 0x80808080)
-
-// Half the sum of two channels, rounded down.
-let mean : u32 -> u32 -> u32 :=
-  | x y -> (x & y) + (((x ^ y) >> 1) & 0x7f7f7f7f)
-
-// A row of the packed picture goes into the second half of a window of two rows, whose
-// first half is the row above. at counts in the one and to in the other.
-let copy_row :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | line out at to
-    when 3 < slice.len line
-      ∧ at < slice.len line - 3
-      ∧ 3 < slice.len out
-      ∧ to < slice.len out - 3
-      ∧ at < slice.len out - 3 -> (
-        out[to]     := line[at];
-        out[to + 1] := line[at + 1];
-        out[to + 2] := line[at + 2];
-        out[to + 3] := line[at + 3];
-        copy_row line out (at + 4) (to + 4)
-      )
-  | _ _ _ _ -> ()
-
-let left_row :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | line out at to left
-    when 3 < slice.len line
-      ∧ at < slice.len line - 3
-      ∧ 3 < slice.len out
-      ∧ to < slice.len out - 3
-      ∧ at < slice.len out - 3 -> (
-        let here :=
-          u32 line[at]
-            | (u32 line[at + 1] << 8)
-            | (u32 line[at + 2] << 16)
-            | (u32 line[at + 3] << 24);
-        let pixel := added here left;
-        out[to]     := u8 (pixel & 255);
-        out[to + 1] := u8 ((pixel >> 8) & 255);
-        out[to + 2] := u8 ((pixel >> 16) & 255);
-        out[to + 3] := u8 (pixel >> 24);
-        left_row line out (at + 4) (to + 4) pixel
-      )
-  | _ _ _ _ _ -> ()
-
-let up_row :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | line out at to
-    when 3 < slice.len line
-      ∧ at < slice.len line - 3
-      ∧ 3 < slice.len out
-      ∧ to < slice.len out - 3
-      ∧ at < slice.len out - 3 -> (
-        let here :=
-          u32 line[at]
-            | (u32 line[at + 1] << 8)
-            | (u32 line[at + 2] << 16)
-            | (u32 line[at + 3] << 24);
-        let above :=
-          u32 out[at]
-            | (u32 out[at + 1] << 8)
-            | (u32 out[at + 2] << 16)
-            | (u32 out[at + 3] << 24);
-        let pixel := added here above;
-        out[to]     := u8 (pixel & 255);
-        out[to + 1] := u8 ((pixel >> 8) & 255);
-        out[to + 2] := u8 ((pixel >> 16) & 255);
-        out[to + 3] := u8 (pixel >> 24);
-        up_row line out (at + 4) (to + 4)
-      )
-  | _ _ _ _ -> ()
-
-let mean_row :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | line out at to left
-    when 3 < slice.len line
-      ∧ at < slice.len line - 3
-      ∧ 3 < slice.len out
-      ∧ to < slice.len out - 3
-      ∧ at < slice.len out - 3 -> (
-        let here :=
-          u32 line[at]
-            | (u32 line[at + 1] << 8)
-            | (u32 line[at + 2] << 16)
-            | (u32 line[at + 3] << 24);
-        let above :=
-          u32 out[at]
-            | (u32 out[at + 1] << 8)
-            | (u32 out[at + 2] << 16)
-            | (u32 out[at + 3] << 24);
-        let pixel := added here (mean left above);
-        out[to]     := u8 (pixel & 255);
-        out[to + 1] := u8 ((pixel >> 8) & 255);
-        out[to + 2] := u8 ((pixel >> 16) & 255);
-        out[to + 3] := u8 (pixel >> 24);
-        mean_row line out (at + 4) (to + 4) pixel
-      )
-  | _ _ _ _ _ -> ()
-
-let apart : u32 -> u32 -> u32 :=
-  | x y when x < y -> y - x
-  | x y            -> x - y
-
-let paeth : u32 -> u32 -> u32 -> u32 :=
-  | a b c -> (
-    let pa := apart b c;
-    let pb := apart a c;
-    let pc := apart (a + b) (c + c);
-    match 0 with
-      | _ when pa ≤ pb ∧ pa ≤ pc -> a
-      | _ when pb ≤ pc           -> b
-      | _                        -> c
-  )
-
-// Paeth chooses for each channel on its own, so it takes one of them at a time.
-let paeth_channel :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | line out at to left corner
-    when to < slice.len out ∧ at ≤ to ∧ to < 4294967292 ∧ at < slice.len line -> (
-      let over  := u32 out[at];
-      let value := (u32 line[at] + paeth left over corner) & 255;
-      out[to] := u8 (value & 255);
-      paeth_channel line out (at + 4) (to + 4) value over
-    )
-  | _ _ _ _ _ _ -> ()
-
-let row :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | line out filter stride -> match filter with
-    | 0 -> copy_row line out 0 stride
-    | 1 -> left_row line out 0 stride 0
-    | 2 -> up_row line out 0 stride
-    | 3 -> mean_row line out 0 stride 0
-    | _ -> (
-      paeth_channel line out 0 stride       0 0;
-      paeth_channel line out 1 (stride + 1) 0 0;
-      paeth_channel line out 2 (stride + 2) 0 0;
-      paeth_channel line out 3 (stride + 3) 0 0;
-    )
-
-// The first row has zeros above it. Then Up is a copy, Paeth is Sub, and Average halves
-// the pixel on the left.
-let first_row :
-  slice u8 -> mut (slice u8) -> u32 -> () / state, fail bounds, diverge :=
-  | line out filter -> match filter with
-    | 0 -> copy_row line out 0 0
-    | 2 -> copy_row line out 0 0
-    | 3 -> half_row line out 0 0
-    | _ -> left_row line out 0 0 0
-
-let half_row :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | line out at left
-    when 3 < slice.len line
-      ∧ at < slice.len line - 3
-      ∧ 3 < slice.len out
-      ∧ at < slice.len out - 3 -> (
-        let here :=
-          u32 line[at]
-            | (u32 line[at + 1] << 8)
-            | (u32 line[at + 2] << 16)
-            | (u32 line[at + 3] << 24);
-        let pixel := added here (mean left 0);
-        out[at]     := u8 (pixel & 255);
-        out[at + 1] := u8 ((pixel >> 8) & 255);
-        out[at + 2] := u8 ((pixel >> 16) & 255);
-        out[at + 3] := u8 (pixel >> 24);
-        half_row line out (at + 4) pixel
-      )
-  | _ _ _ _ -> ()
-
-// The rows from the second one on. A row of the packed data has its filter in front.
 let rows :
-  slice u8 -> mut (vec u8) -> u32 -> u32 -> u32 ->
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
     bool / state, fail bounds, diverge :=
-  | raw out y height stride when y < height -> (
+  | raw out y height width stride when y < height -> (
     let from   := y * (stride + 1);
     let to     := y * stride;
     let filter := u32 raw[from];
     match 0 with
       | _ when filter < 5 -> (
-        row raw[from + 1..from + 1 + stride] out[to - stride..to + stride] filter stride;
-        rows raw out (y + 1) height stride
+        filters.row raw out (from + 1) (to - stride) to filter width;
+        rows raw out (y + 1) height width stride
       )
       | _                 -> false
   )
-  | _ _ _ _ _ -> true
+  | _ _ _ _ _ _ -> true
 
 let zlib_header : bytes -> bool / fail bounds :=
   | data when 2 ≤ slice.len data -> (
@@ -327,26 +167,26 @@ let zlib_header : bytes -> bool / fail bounds :=
   )
   | _                            -> false
 
-// Inflate the packed bytes and check their sum.
+let check_adler : bytes -> bytes -> u32 -> result () fault / fail bounds, diverge :=
+  | data raw past when past < 4294967290 ∧ past + 4 ≤ slice.len data -> (
+    let sum  := checksum.adler32_of raw;
+    let said := big data past;
+    match 0 with
+      | _ when sum ^ said = 0 -> ok ()
+      | _                     -> err damaged
+  )
+  | _ _ _ -> err damaged
+
 let unpacked : mut (buffers) -> u32 -> result () fault / state, fail bounds, diverge :=
-  | work total -> (
+  | work _ -> (
     let data := vec.view work.packed;
     match zlib_header data with
       | false -> err damaged
       | true  -> match inflate.stream data 2 work.room work.raw with
         | err _   -> err damaged
-        | ok past -> match 0 with
-          | _ when past < 4294967290 ∧ past + 4 ≤ slice.len data -> (
-            let sum  := adler32.of (vec.view work.raw);
-            let said := big data past;
-            match 0 with
-              | _ when sum ^ said = 0 -> ok ()
-              | _                     -> err damaged
-          )
-          | _                                                    -> err damaged
+        | ok past -> check_adler data (vec.view work.raw) past
   )
 
-// The pixels of a picture go into out, which gets 4 bytes for each.
 let {pub} decode :
   bytes -> mut (buffers) -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
@@ -354,12 +194,13 @@ let {pub} decode :
     | false -> err not_png
     | true  -> (
       let _ := vec.truncate 0 work.packed;
-      match chunks data 8 (size (width := 0, height := 0)) work.packed with
+      match chunks data (vec.view work.crc) 8 (
+        size (width := 0, height := 0)
+      ) work.packed with
         | err why  -> err why
         | ok found -> pixels found work out
     )
 
-// The product of a width and a height that stays below 2^30 bytes.
 let pixels :
   size -> mut (buffers) -> mut (vec u8) ->
     result size fault / alloc, state, fail bounds, fail oom, diverge :=
@@ -380,8 +221,9 @@ let pixels :
               | _ when 5 ≤ filter -> err damaged
               | _ -> (
                 let raw := vec.view work.raw;
-                first_row raw[1..1 + stride] out[0..stride] filter;
-                match rows raw out 1 found.height stride with
+                let dst := mut out[0..vec.len out];
+                filters.first_row raw dst filter found.width;
+                match rows raw dst 1 found.height found.width stride with
                   | false -> err damaged
                   | true  -> ok found
               )

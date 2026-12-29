@@ -70,8 +70,11 @@ charts include only the standard port.
   both rivals. JPEG, VP8, VP8L and the encoders have no Lyren port. Lyren has no inflate
   module for its full dialect, so the port brings its own. It reads 8-bit RGBA alone,
   which is what the corpus has. Before timing, every program also has to decode small
-  pictures that use all five row filters alike, and to refuse a damaged one. The C driver
-  generates the corpus on each host. Blood builds `pkg/image` at the release commit
+  pictures that use all five row filters and refuse a damaged one. A separate
+  check encodes known pixels with values around the byte boundaries, crosses
+  the 5,504-byte Adler-32 block boundary and compares each raw RGBA dump to
+  the original pixels. The C driver generates the corpus on each host.
+  Blood builds `pkg/image` at the release commit
   recorded with its compiler in [blood.json](../../benches/clbg-kernels/lyren/blood.json).
   Blood 0.0.26 requires a dependency declaration for `image`. Only the temporary
   build manifest adds it. The receipt hashes both manifests and the unchanged driver.

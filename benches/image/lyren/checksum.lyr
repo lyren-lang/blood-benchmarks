@@ -1,0 +1,171 @@
+// PNG checksums. CRC-32 covers a chunk, Adler-32 the whole decompressed stream.
+let env.core.(
+  arith.(mod),
+  array.(slice, vec),
+  bool.(false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(mut),
+  num.(u32, u64),
+  text.(bytes),
+)
+
+// Build the eight CRC-32 tables from the reflected polynomial 0xedb88320.
+let crc_byte : u32 -> u32 -> u32 :=
+  | c 0 -> c
+  | c k -> match c & 1 with
+    | 0 -> crc_byte (c >> 1) (k - 1)
+    | _ -> crc_byte ((c >> 1) ^ 0xedb88320) (k - 1)
+
+let crc_init_t0 : mut (slice u32) -> u32 -> () / state, fail bounds, diverge :=
+  | t i when i < 256 ∧ i < slice.len t -> (
+    t[i] := crc_byte i 8;
+    crc_init_t0 t (i + 1)
+  )
+  | _ _ -> ()
+
+let crc_init_slice :
+  mut (slice u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | t k i when k < 8 ∧ i < 256 ∧ k * 256 + i < slice.len t -> (
+    let prev := t[(k - 1) * 256 + i];
+    t[k * 256 + i] := t[prev & 255] ^ (prev >> 8);
+    crc_init_slice t k (i + 1)
+  )
+  | t k _ when k < 7 -> crc_init_slice t (k + 1) 0
+  | _ _ _            -> ()
+
+let {pub} fill_crc_table : mut (vec u32) -> () / state, fail bounds, diverge :=
+  | t -> (
+    let n := vec.len t;
+    crc_init_t0 (mut t[0..n]) 0;
+    crc_init_slice (mut t[0..n]) 1 0
+  )
+
+// Keep the offsets of all eight tables small by taking a view of each half.
+let crc32_loop :
+  bytes -> slice u32 -> slice u32 -> u32 -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | data t_lo t_hi i n c when i < n -> (
+    let p := i * 8;
+    match 0 with
+      | _
+        when 7 < slice.len data
+          ∧ p < slice.len data - 7
+          ∧ 1024 ≤ slice.len t_lo
+          ∧ 1024 ≤ slice.len t_hi -> (
+            let lo := u32 data[
+              p
+            ] | (
+              u32 data[p + 1] << 8
+            ) | (u32 data[p + 2] << 16) | (u32 data[p + 3] << 24);
+            let hi := u32 data[
+              p + 4
+            ] | (
+              u32 data[p + 5] << 8
+            ) | (u32 data[p + 6] << 16) | (u32 data[p + 7] << 24);
+            let x := c ^ lo;
+            let a := t_hi[768 + (x & 255)] ^ t_hi[512 + ((x >> 8) & 255)];
+            let b := t_hi[256 + ((x >> 16) & 255)] ^ t_hi[(x >> 24) & 255];
+            let d := t_lo[768 + (hi & 255)] ^ t_lo[512 + ((hi >> 8) & 255)];
+            let e := t_lo[256 + ((hi >> 16) & 255)] ^ t_lo[(hi >> 24) & 255];
+            crc32_loop data t_lo t_hi (i + 1) n ((a ^ b) ^ (d ^ e))
+          )
+      | _ -> c
+  )
+  | _ _ _ _ _ c -> c
+
+let crc32_tail : bytes -> slice u32 -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | data t_lo at c when at < slice.len data ∧ 256 ≤ slice.len t_lo ->
+    crc32_tail data t_lo (at + 1) (t_lo[(c ^ u32 data[at]) & 255] ^ (c >> 8))
+  | _ _ _ c -> c
+
+let {pub} crc32_of : bytes -> slice u32 -> u32 / fail bounds, diverge :=
+  | data t when 2048 ≤ slice.len t -> (
+    let t_lo := t[0..1024];
+    let n    := slice.len data >> 3;
+    let c1   := crc32_loop data t_lo t[1024..2048] 0 n 0xffffffff;
+    crc32_tail data t_lo (n << 3) c1 ^ 0xffffffff
+  )
+  | _ _ -> 0
+
+// Even and odd bytes accumulate separately. In 16 turns the largest 16-bit
+// lane of sa is (0 + ... + 15) * (255 + 255) = 61,200, so carries stay local.
+let adler_inner :
+  bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> (u64, u64, u64) / fail bounds, diverge :=
+  | data i n ae ao sa when i < n -> (
+    let p  := i * 8;
+    let lo := u32 data[
+      p
+    ] | (u32 data[p + 1] << 8) | (u32 data[p + 2] << 16) | (u32 data[p + 3] << 24);
+    let hi := u32 data[
+      p + 4
+    ] | (u32 data[p + 5] << 8) | (u32 data[p + 6] << 16) | (u32 data[p + 7] << 24);
+    let w := u64 lo | (u64 hi << 32);
+    let e := w & 0x00ff00ff00ff00ff;
+    let o := (w >> 8) & 0x00ff00ff00ff00ff;
+    adler_inner data (i + 1) n (ae + e) (ao + o) (sa + ae + ao)
+  )
+  | _ _ _ ae ao sa -> (ae, ao, sa)
+
+let adler_reduce : u32 -> u32 -> u32 -> u64 -> u64 -> u64 -> (u32, u32) :=
+  | s1 s2 n ae ao sa -> (
+    let e0    := u32 (ae & 0xffff);
+    let e1    := u32 ((ae >> 16) & 0xffff);
+    let e2    := u32 ((ae >> 32) & 0xffff);
+    let e3    := u32 (ae >> 48);
+    let o0    := u32 (ao & 0xffff);
+    let o1    := u32 ((ao >> 16) & 0xffff);
+    let o2    := u32 ((ao >> 32) & 0xffff);
+    let o3    := u32 (ao >> 48);
+    let ds1   := e0 + e1 + e2 + e3 + o0 + o1 + o2 + o3;
+    let sa_lo := u32 (sa & 0xffff) + u32 ((sa >> 16) & 0xffff);
+    let sa_hi := u32 ((sa >> 32) & 0xffff) + u32 (sa >> 48);
+    let intra := (e0 << 3)
+      + o0 * 7
+      + e1 * 6
+      + o1 * 5
+      + (e2 << 2)
+      + o2 * 3
+      + (e3 << 1)
+      + o3;
+    let ns2 := s2 + s1 * (n << 3) + ((sa_lo + sa_hi) << 3) + intra;
+    (s1 + ds1, ns2)
+  )
+
+let adler_bytes : bytes -> u32 -> u32 -> u32 -> (u32, u32) / fail bounds, diverge :=
+  | data at s1 s2 when at < slice.len data -> (
+    let ns1 := s1 + u32 data[at];
+    adler_bytes data (at + 1) ns1 (s2 + ns1)
+  )
+  | _ _ s1 s2 -> (s1, s2)
+
+let adler_chunk : bytes -> u32 -> u32 -> u32 -> (u32, u32) / fail bounds, diverge :=
+  | data at s1 s2 when 127 < slice.len data ∧ at ≤ slice.len data - 128 -> (
+    let (ae, ao, sa) := adler_inner data[at..at + 128] 0 16 0 0 0;
+    let (n1, n2) := adler_reduce s1 s2 16 ae ao sa;
+    adler_chunk data (at + 128) n1 n2
+  )
+  | data at s1 s2 when at < slice.len data -> (
+    let q := (slice.len data - at) >> 3;
+    match 0 < q with
+      | true  -> (
+        let (ae, ao, sa) := adler_inner data[at..slice.len data] 0 q 0 0 0;
+        let (n1, n2) := adler_reduce s1 s2 q ae ao sa;
+        adler_bytes data (at + (q << 3)) n1 n2
+      )
+      | false -> adler_bytes data at s1 s2
+  )
+  | _ _ s1 s2 -> (s1, s2)
+
+// Reduce after 43 groups of 128 bytes to keep both sums within 32 bits.
+let adler_blocks : bytes -> u32 -> u32 -> u32 -> u32 / fail bounds, diverge :=
+  | data at s1 s2 when at < 4294961792 ∧ at + 5504 ≤ slice.len data -> (
+    let (n1, n2) := adler_chunk data[at..at + 5504] 0 s1 s2;
+    adler_blocks data (at + 5504) (mod n1 65521) (mod n2 65521)
+  )
+  | data at s1 s2 -> (
+    let (f1, f2) := adler_chunk data[at..slice.len data] 0 s1 s2;
+    (mod f2 65521 << 16) | mod f1 65521
+  )
+
+let {pub} adler32_of : bytes -> u32 / fail bounds, diverge :=
+  | data -> adler_blocks data 0 1 0

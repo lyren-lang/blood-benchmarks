@@ -29,12 +29,49 @@ def picture(width, height, seed, letters, level):
     for _ in range(height):
         raw.append(rng.randrange(5))
         raw += bytes(rng.choice(letters) for _ in range(width * 4))
+    return encode(width, height, raw, level)
+
+
+def encode(width, height, raw, level):
     head = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, 6, 0, 0, 0])
     packed = zlib.compress(bytes(raw), level)
     third = len(packed) // 3 + 1
     parts = [packed[i:i + third] for i in range(0, len(packed), third)]
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head)
             + b"".join(chunk(b"IDAT", part) for part in parts) + chunk(b"IEND", b""))
+
+
+def check_pixels(folder, built, agree):
+    """Encode known pixels, then compare the dumps as well as the reported digests."""
+    width, height = 69, 21
+    palette = (0, 1, 127, 128, 254, 255)
+    rng = random.Random(66)
+    pixels, raw = bytearray(), bytearray()
+    above = bytes(width * 4)
+    for y in range(height):
+        row = bytes(rng.choice(palette) for _ in range(width * 4))
+        mode = y % 5
+        raw.append(mode)
+        for i, value in enumerate(row):
+            a = row[i - 4] if i >= 4 else 0
+            b = above[i]
+            c = above[i - 4] if i >= 4 else 0
+            paeth = min((a, b, c), key=lambda x: abs(a + b - c - x))
+            predictor = (0, a, b, (a + b) // 2, paeth)[mode]
+            raw.append((value - predictor) & 255)
+        pixels.extend(row)
+        above = row
+
+    path = folder / "wraparound.png"
+    path.write_bytes(encode(width, height, raw, 9))
+    dump = folder / "pixels.rgba"
+    expected = None
+    for label, program in built.items():
+        dump.unlink(missing_ok=True)
+        expected = agree({label: program}, ["dec", 2, dump, path], expected)
+        if dump.read_bytes() != pixels:
+            raise ValueError(f"{label} decoded the wrong pixels in {path.name}")
+    return path.name
 
 
 def controls(folder, built, agree):
@@ -56,7 +93,7 @@ def controls(folder, built, agree):
                              timeout=60)
         if run.returncode == 0 or run.stdout:
             raise ValueError(f"{exe.name} decoded a damaged picture")
-    return made + [damaged.name]
+    return made + [damaged.name, check_pixels(folder, built, agree)]
 
 
 def blood_driver(suite, clbg):

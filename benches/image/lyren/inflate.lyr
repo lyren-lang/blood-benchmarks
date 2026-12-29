@@ -2,45 +2,70 @@
 // of Lyren has no inflate module, so the port brings one, with the two-level code
 // tables that zlib and libdeflate use.
 //
-// An entry of a table has in its bits 0-3 the length of the code, 4-7 the number of
-// extra bits, 8-9 the kind and 16-31 a value. An entry of kind sub has the number of
-// bits of its second level and its place.
-let env.core.array.(array, slice, vec)
-let env.core.bool.(bool, false, true)
-let env.core.effect.(diverge, fail)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, mut)
-let env.core.num.(u8, u32)
-let env.core.result.(err, ok, result)
-let env.core.text.(bytes)
+// Unified table layout (3072 entries):
+//   [0..2048)    literal/length (10-bit root + subtables)
+//   [2048..3072) distance (9-bit root + subtables; also holds 7-bit precode during build)
+let env.core.(
+  array.(slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, mut),
+  num.(u8, u32, u64),
+  result.(err, ok, result),
+  text.(bytes),
+)
 let env.std.vec
+let env.huffman
+let env.huffman.(length_order, tag_end, tag_lit, tag_run)
+let env.lz77
 
-// The bits of the first level of the two codes.
 let {pub} literal_bits : u32 := 10
 
-let {pub} distance_bits : u32 := 8
+let {pub} distance_bits : u32 := 9
 
-let literal : u32 := 0
+let dist_base_idx : u32 := 2048
 
-let run_of : u32 := 1
+let table_size : u32 := 3072
 
-let ends : u32 := 2
-
-let sub : u32 := 3
-
-// Why a stream does not unpack.
 let {pub} fault := (
   | cut
   | damaged
   | too_long
 )
 
-// Where a block ends: the next byte, the bits that are read but not used and their
-// number, and the next place of the result.
-let state := (
+let status := (
   | reached (u32, u32, u32, u32)
   | bad     fault
 )
+
+let {pub} scratch := (
+  counts : vec u32,
+  next   : vec u32,
+  codes  : vec u32,
+)
+
+let {pub} tables := (
+  table   : vec u32,
+  lengths : vec u32,
+  work    : scratch,
+)
+
+let {pub} pushed : mut (vec u32) -> u32 -> () / alloc, state, fail oom, diverge :=
+  | v n when 0 < n -> vec.fill (u32 0) n v
+  | _ _            -> ()
+
+let {pub} power : u32 -> u32 :=
+  | n -> huffman.power n
+
+let {pub} built :
+  slice u32 -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    u32 -> bool / state, fail bounds, diverge :=
+  | lengths work tbl from n tbl_lo tbl_hi first kind ->
+    huffman.built_on
+      lengths work.counts work.next work.codes tbl from n tbl_lo tbl_hi first kind
+
+let unit : u32 := 1
 
 let shl : u32 -> u32 -> u32 :=
   | x n when n < 32 -> x << n
@@ -50,316 +75,194 @@ let shr : u32 -> u32 -> u32 :=
   | x n when n < 32 -> x >> n
   | _ _             -> 0
 
-// The next bytes of the data behind the bits, until there are more than 24. A word of
-// 32 bits stays in one register, where this compiler takes two for a u64. At the end of
-// the data fewer bits arrive, and whatever uses more than there are finds out.
-let refill : bytes -> u32 -> u32 -> u32 -> (u32, u32, u32) :=
-  | data pos buf cnt when cnt < 25 ∧ pos < slice.len data -> (
-    refill data (pos + 1) (buf | shl (u32 data[pos]) cnt) (cnt + 8)
-  )
-  | _ pos buf cnt -> (pos, buf, cnt)
-
-let {pub} power : u32 -> u32 :=
-  | n when n < 32 -> unit << n
-  | _             -> 0
-
-let unit : u32 := 1
-
-// The lowest n bits of a word, for n below 32.
 let low : u32 -> u32 -> u32 :=
   | buf n when n < 32 -> buf & ((unit << n) - 1)
   | _ _               -> 0
 
-let length_base : array u32 29 := [
-  3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99,
-  115, 131, 163, 195, 227, 258
-]
+let refill : bytes -> u32 -> u32 -> u32 -> (u32, u32, u32) / fail bounds, diverge :=
+  | data pos buf cnt when cnt < 25 ∧ pos < slice.len data ->
+    refill data (pos + 1) (buf | shl (u32 data[pos]) cnt) (cnt + 8)
+  | _ pos buf cnt -> (pos, buf, cnt)
 
-let length_extra : array u32 29 := [
-  0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0
-]
-
-let distance_base : array u32 30 := [
-  1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025,
-  1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577
-]
-
-let distance_extra : array u32 30 := [
-  0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12,
-  12, 13, 13
-]
-
-// The order in which a block gives the lengths of the code of the lengths.
-let length_order : array u32 19 := [
-  16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15
-]
-
-// What a symbol of the code of literals and lengths means, without its length.
-let literal_meaning : u32 -> u32 :=
-  | s when s < 256 -> (literal << 8) + (s << 16)
-  | 256            -> ends << 8
-  | s when 257 ≤ s ∧ s < 286 ->
-    (run_of << 8) + (length_extra[s - 257] << 4) + (length_base[s - 257] << 16)
-  | _                        -> 0
-
-let distance_meaning : u32 -> u32 :=
-  | s when s < 30 -> (run_of << 8) + (distance_extra[s] << 4) + (distance_base[s] << 16)
-  | _             -> 0
-
-// The meaning of a symbol of the code that sends the lengths is the symbol itself.
-let plain_meaning : u32 -> u32 :=
-  | s -> s << 16
-
-let meaning : u32 -> u32 -> u32 :=
-  | 0 s -> literal_meaning s
-  | 1 s -> distance_meaning s
-  | _ s -> plain_meaning s
-
-// The bits of a code in the order in which the stream has them.
-let reversed : u32 -> u32 -> u32 -> u32 :=
-  | _ 0 done    -> done
-  | code n done -> reversed (code >> 1) (n - 1) ((done << 1) | (code & 1))
-
-// Count the symbols of each length.
-let counted :
-  mut (vec u32) -> mut (vec u32) -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | lengths counts from n i when i < n -> (
-    let size := lengths[from + i];
-    counts[size] := counts[size] + 1;
-    counted lengths counts from n (i + 1)
+let read64 : bytes -> u32 -> u64 / fail bounds :=
+  | data pos when 7 < slice.len data ∧ pos < slice.len data - 7 -> (
+    let lo := u32 data[
+      pos
+    ] | (
+      u32 data[pos + 1] << 8
+    ) | (u32 data[pos + 2] << 16) | (u32 data[pos + 3] << 24);
+    let hi := u32 data[
+      pos + 4
+    ] | (
+      u32 data[pos + 5] << 8
+    ) | (u32 data[pos + 6] << 16) | (u32 data[pos + 7] << 24);
+    u64 lo | (u64 hi << 32)
   )
-  | _ _ _ _ _ -> ()
+  | _ _ -> 0
 
-// The first code of each length, and whether there are more codes than bits tell.
-let firsts :
-  mut (vec u32) -> mut (vec u32) -> u32 -> u32 -> u32 ->
-    bool / state, fail bounds, diverge :=
-  | counts next size code left when size < 16 -> (
-    let count := counts[size];
-    let room  := left * 2;
-    match 0 with
-      | _ when room < count -> false
-      | _ -> (
-        next[size] := code;
-        firsts counts next (size + 1) ((code + count) * 2) (room - count)
-      )
-  )
-  | _ _ _ _ _ -> true
-
-let zeroed : mut (vec u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | table i stop when i < stop -> (
-    table[i] := 0;
-    zeroed table (i + 1) stop
-  )
+// Each position has a fixed offset so the compiler can inline the four-byte
+// copy. A match at distance eight needs the first eight bytes before the rest.
+let copy_lo4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+  | out fr op
+    when 3 < slice.len out ∧ fr < slice.len out - 3 ∧ op < slice.len out - 3 -> (
+      let a := u32 out[
+        fr
+      ] | (u32 out[fr + 1] << 8) | (u32 out[fr + 2] << 16) | (u32 out[fr + 3] << 24);
+      out[op] := u8 (a & 255);
+      out[op + 1] := u8 ((a >> 8) & 255);
+      out[op + 2] := u8 ((a >> 16) & 255);
+      out[op + 3] := u8 (a >> 24);
+    )
   | _ _ _ -> ()
 
-// The scratch of a table build.
-let {pub} scratch := (
-  counts : vec u32,
-  next   : vec u32,
-  codes  : vec u32,
-)
-
-let {pub} pushed : mut (vec u32) -> u32 -> () / alloc, state, fail oom, diverge :=
-  | v n when 0 < n -> (
-    let _ := vec.push 0 v;
-    pushed v (n - 1)
-  )
-  | _ _ -> ()
-
-let longer : mut (vec u32) -> u32 -> u32 -> () / state, diverge :=
-  | table i n when i < vec.len table -> (
-    match 0 with
-      | _ when table[i] < n -> (
-        table[i] := n;
-      )
-      | _                   -> ()
-  )
+let copy_hi4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+  | out fr op
+    when 7 < slice.len out ∧ fr < slice.len out - 7 ∧ op < slice.len out - 7 -> (
+      let b := u32 out[
+        fr + 4
+      ] | (u32 out[fr + 5] << 8) | (u32 out[fr + 6] << 16) | (u32 out[fr + 7] << 24);
+      out[op + 4] := u8 (b & 255);
+      out[op + 5] := u8 ((b >> 8) & 255);
+      out[op + 6] := u8 ((b >> 16) & 255);
+      out[op + 7] := u8 (b >> 24);
+    )
   | _ _ _ -> ()
 
-// Give each symbol its code, reversed, and note for each prefix of the first level
-// how many bits the longest code behind it has beyond that level.
-let assigned :
-  mut (vec u32) -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | lengths work table from n first i when i < n -> (
-    let size := lengths[from + i];
-    match size with
-      | 0 -> assigned lengths work table from n first (i + 1)
-      | _ -> (
-        let code := work.next[size];
-        work.next[size] := code + 1;
-        let back := reversed code size 0;
-        work.codes[i] := back;
+let copy_mid4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+  | out fr op
+    when 11 < slice.len out ∧ fr < slice.len out - 11 ∧ op < slice.len out - 11 -> (
+      let a := u32 out[
+        fr + 8
+      ] | (u32 out[fr + 9] << 8) | (u32 out[fr + 10] << 16) | (u32 out[fr + 11] << 24);
+      out[op + 8] := u8 (a & 255);
+      out[op + 9] := u8 ((a >> 8) & 255);
+      out[op + 10] := u8 ((a >> 16) & 255);
+      out[op + 11] := u8 (a >> 24);
+    )
+  | _ _ _ -> ()
+
+let copy_top4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+  | out fr op
+    when 15 < slice.len out ∧ fr < slice.len out - 15 ∧ op < slice.len out - 15 -> (
+      let b := u32 out[
+        fr + 12
+      ] | (u32 out[fr + 13] << 8) | (u32 out[fr + 14] << 16) | (u32 out[fr + 15] << 24);
+      out[op + 12] := u8 (b & 255);
+      out[op + 13] := u8 ((b >> 8) & 255);
+      out[op + 14] := u8 ((b >> 16) & 255);
+      out[op + 15] := u8 (b >> 24);
+    )
+  | _ _ _ -> ()
+
+// Rewind buffered full bytes back into pos so symbol sees 0..7 clean bits.
+let rewind_out : u32 -> u64 -> u32 -> u32 -> (u32, u32, u32, u32) :=
+  | pos buf cnt op -> (
+    let rem := cnt & 7;
+    (pos - (cnt >> 3), u32 (buf & 255) & ((unit << rem) - 1), rem, op)
+  )
+
+// The fast loop handles matches of at most 16 bytes at distances of at least
+// eight. Rewind the bit stream for other matches so symbol can read them.
+let run_match :
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 -> u32 ->
+    (u32, u32, u32, u32) / state, fail bounds, diverge :=
+  | data table out next bits had op e0 -> (
+    let alit   := bits >> (e0 & 15);
+    let length := ((e0 >> 8) & 0x7fff)
+      + (u32 (alit & 63) & ((unit << ((e0 >> 4) & 15)) - 1));
+    let alen := alit >> ((e0 >> 4) & 15);
+    let d0   := table[2048 + u32 (alen & 511)];
+    let ad   := alen >> (d0 & 15);
+    let back := ((d0 >> 8) & 0x7fff)
+      + (u32 (ad & 8191) & ((unit << ((d0 >> 4) & 15)) - 1));
+    match 0 with
+      | _ when tag_run ≤ d0 ∧ 7 < back ∧ back ≤ op -> (
+        let fr := op - back;
+        copy_lo4 out fr op;
+        copy_hi4 out fr op;
         match 0 with
-          | _ when first < size -> (
-            let prefix := back & ((power first) - 1);
-            longer table prefix (size - first);
+          | _ when length ≤ 8  ->
+            run data table out next (ad >> ((d0 >> 4) & 15)) (
+              had - (e0 & 15) - ((e0 >> 4) & 15) - (d0 & 15) - ((d0 >> 4) & 15)
+            ) (op + length)
+          | _ when length ≤ 16 -> (
+            copy_mid4 out fr op;
+            copy_top4 out fr op;
+            run data table out next (ad >> ((d0 >> 4) & 15)) (
+              had - (e0 & 15) - ((e0 >> 4) & 15) - (d0 & 15) - ((d0 >> 4) & 15)
+            ) (op + length)
           )
-          | _                   -> ();
-        assigned lengths work table from n first (i + 1)
+          | _                  -> rewind_out next bits had op
       )
+      | _                                          -> rewind_out next bits had op
   )
-  | _ _ _ _ _ _ _ -> ()
 
-// Give every prefix with long codes its second level, behind the first one.
-let opened :
-  mut (vec u32) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | table first i end when i < first -> (
-    let bits := table[i];
-    match bits with
-      | 0 -> opened table first (i + 1) end
-      | _ -> (
-        table[i] := (sub << 8) | (bits << 4) | (end << 16);
-        opened table first (i + 1) (end + (power bits))
+// A refill gives 56 to 63 bits. A literal followed by a match through both
+// root tables needs at most 10 + 10 + 5 + 9 + 13 = 47 bits. Leave room for a
+// literal, a full 258-byte match and 16 bytes of spare output.
+let run :
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 ->
+    (u32, u32, u32, u32) / state, fail bounds, diverge :=
+  | data table out pos buf cnt op
+    when 7 < slice.len data
+      ∧ pos < slice.len data - 7
+      ∧ cnt < 64
+      ∧ 275 < slice.len out
+      ∧ op < slice.len out - 275
+      ∧ 3072 ≤ slice.len table -> (
+        let bits := buf | (read64 data pos << cnt);
+        let next := pos + ((63 - cnt) >> 3);
+        let had  := cnt | 56;
+        let e0   := table[u32 (bits & 1023)];
+        match tag_lit ≤ e0 with
+          | true  -> (
+            out[op] := u8 ((e0 >> 8) & 255);
+            let l0 := e0 & 15;
+            let b1 := bits >> l0;
+            let c1 := had - l0;
+            let e1 := table[u32 (b1 & 1023)];
+            match tag_lit ≤ e1 with
+              | true  -> (
+                let b := (e1 >> 8) & 255;
+                out[op + 1] := u8 b;
+                let l1 := e1 & 15;
+                run data table out next (b1 >> l1) (c1 - l1) (op + 2)
+              )
+              | false -> match tag_run ≤ e1 with
+                | true  -> run_match data table out next b1 c1 (op + 1) e1
+                | false -> rewind_out next b1 c1 (op + 1)
+          )
+          | false -> match tag_run ≤ e0 with
+            | true  -> run_match data table out next bits had op e0
+            | false -> rewind_out next bits had op
       )
-  )
-  | _ _ _ _ -> ()
+  | _ _ _ pos buf cnt op -> rewind_out pos buf cnt op
 
-// Put an entry at every index of a level whose lowest bits are the code.
-let spread :
-  mut (vec u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | table base i step stop entry when i < stop -> (
-    table[base + i] := entry;
-    spread table base (i + step) step stop entry
-  )
-  | _ _ _ _ _ _ -> ()
-
-let entered :
-  mut (vec u32) -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 ->
-    u32 -> () / state, fail bounds, diverge :=
-  | lengths work table from n first kind i when i < n -> (
-    let size := lengths[from + i];
-    let back := work.codes[i];
-    let what := meaning kind i;
-    match size with
-      | 0 -> ()
-      | _ when size ≤ first ->
-        spread table 0 back (power size) (power first) (what + size)
-      | _ -> (
-        let link := table[back & ((power first) - 1)];
-        let bits := (link >> 4) & 15;
-        spread table (link >> 16) (shr back first) (
-          power (size - first)
-        ) (power bits) (what + size)
-      );
-    entered lengths work table from n first kind (i + 1)
-  )
-  | _ _ _ _ _ _ _ _ -> ()
-
-// Make the table of a code from the lengths of so many symbols, from an index of
-// lengths on. A length of 0 means that the symbol has no code.
-let {pub} built :
-  mut (vec u32) -> mut (scratch) -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 ->
-    bool / state, fail bounds, diverge :=
-  | lengths work table from n first kind -> (
-    let _ := zeroed work.counts 0 16;
-    let _ := counted lengths work.counts from n 0;
-    work.counts[0] := 0;
-    match firsts work.counts work.next 1 0 1 with
-      | false -> false
-      | true  -> (
-        let _ := zeroed table 0 (vec.len table);
-        let _ := assigned lengths work table from n first 0;
-        let _ := opened table (power first) 0 (power first);
-        let _ := entered lengths work table from n first kind 0;
-        true
-      )
-  )
-
-// The literals and the copies of one block. The usual symbols go through run, and each one
-// where that stops through symbol.
 let symbols :
-  bytes -> slice u32 -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
-  | data lit dist out pos buf cnt op -> (
-    let (now, more, had, to) := run data lit dist out pos buf cnt op;
-    match symbol data lit dist out now more had to with
-      | went (p1, b1, c1, next) -> symbols data lit dist out p1 b1 c1 next
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
+    status / state, fail bounds, diverge :=
+  | data table out pos buf cnt op -> (
+    let (now, more, had, to) := run data table out pos (u64 buf) cnt op;
+    match symbol data table out now more had to with
+      | went (p1, b1, c1, next) -> symbols data table out p1 b1 c1 next
       | ended (p1, b1, c1, end) -> reached (p1, b1, c1, end)
       | wrong why               -> bad why
   )
 
-// What one symbol leads to: the next one, the end of the block or damage.
 let step := (
   | went  (u32, u32, u32, u32)
   | ended (u32, u32, u32, u32)
   | wrong fault
 )
 
-// The symbols whose codes the first level of a table has, while a word of the data is
-// left for each look. It stops in front of any other symbol and calls nothing but the
-// copy, so the bits stay in registers.
-//
-// A word fills the bits up to 24 or more. What stands above the count are the next bits
-// of the data already, so the next word brings the same ones. A code and what belongs to
-// it take 20 bits at most for a length and 23 for a distance of the first level.
-let run :
-  bytes -> slice u32 -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    (u32, u32, u32, u32) / state, fail bounds, diverge :=
-  | data lit dist out pos buf cnt op
-    when 3 < slice.len data
-      ∧ pos < slice.len data - 3
-      ∧ cnt < 32
-      ∧ op < slice.len out -> (
-        let word :=
-          u32 data[pos]
-            | (u32 data[pos + 1] << 8)
-            | (u32 data[pos + 2] << 16)
-            | (u32 data[pos + 3] << 24);
-        let bits  := buf | (word << cnt);
-        let next  := pos + ((31 - cnt) >> 3);
-        let had   := cnt | 24;
-        let entry := lit[bits & 1023];
-        let rest  := bits >> (entry & 15);
-        let left  := had - (entry & 15);
-        match (entry >> 8) & 3 with
-          | 0 -> (
-            out[op] := u8 ((entry >> 16) & 255);
-            run data lit dist out next rest left (op + 1)
-          )
-          | 1 when next < slice.len data - 3 -> (
-            let extra  := (entry >> 4) & 15;
-            let length := (entry >> 16) + (rest & ((unit << extra) - 1));
-            let kept   := left - extra;
-            let more   :=
-              u32 data[next]
-                | (u32 data[next + 1] << 8)
-                | (u32 data[next + 2] << 16)
-                | (u32 data[next + 3] << 24);
-            let both   := (rest >> extra) | shl more kept;
-            let past   := next + ((31 - kept) >> 3);
-            let full   := kept | 24;
-            let found  := dist[both & 255];
-            let used   := found & 15;
-            let beyond := (found >> 4) & 15;
-            let tail   := both >> used;
-            let back   := (found >> 16) + (tail & ((unit << beyond) - 1));
-            match (found >> 8) & 3 with
-              | 1 when back ≤ op ∧ length ≤ slice.len out - op -> (
-                copied out (op - back) op (op + length) back;
-                run data lit dist out past (shr tail beyond) (full - used - beyond) (
-                  op + length
-                )
-              )
-              | _                                              -> (pos, buf, cnt, op)
-          )
-          | _                                -> (pos, buf, cnt, op)
-      )
-  | _ _ _ _ pos buf cnt op -> (pos, buf, cnt, op)
-
-// One symbol of any kind, also among the last bytes, where fewer bits may be left than it
-// needs.
 let symbol :
-  bytes -> slice u32 -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
     step / state, fail bounds, diverge :=
-  | data lit dist out pos buf cnt op -> (
+  | data table out pos buf cnt op -> (
     let (now, more, had) := refill data pos buf cnt;
-    let top   := lit[more & 1023];
-    let entry := match (top >> 8) & 3 with
-      | 3 -> lit[(top >> 16) + low (more >> 10) ((top >> 4) & 15)]
+    let top   := table[more & 1023];
+    let entry := match (top >> 28) with
+      | 1 -> table[((top >> 8) & 0x7fff) + low (more >> 10) ((top >> 4) & 15)]
       | _ -> top;
     let used := entry & 15;
     match 0 with
@@ -367,36 +270,40 @@ let symbol :
       | _ -> (
         let rest := shr more used;
         let left := had - used;
-        match (entry >> 8) & 3 with
-          | 0 when op < slice.len out -> (
-            out[op] := u8 ((entry >> 16) & 255);
-            went (now, rest, left, op + 1)
+        match 0 with
+          | _ when tag_lit ≤ entry -> (
+            match op < slice.len out with
+              | true  -> (
+                let b := (entry >> 8) & 255;
+                out[op] := u8 b;
+                went (now, rest, left, op + 1)
+              )
+              | false -> wrong too_long
           )
-          | 1 -> matched data dist out now rest left op entry
-          | 2 -> ended (now, rest, left, op)
-          | _ -> wrong too_long
+          | _ when tag_run ≤ entry -> matched data table out now rest left op entry
+          | _ when tag_end ≤ entry -> ended (now, rest, left, op)
+          | _                      -> wrong damaged
       )
   )
 
-// A length, then a distance, then the copy.
 let matched :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
     step / state, fail bounds, diverge :=
-  | data dist out pos buf cnt op entry -> (
+  | data table out pos buf cnt op entry -> (
     let extra := (entry >> 4) & 15;
     let (p1, b1, c1) := refill data pos buf cnt;
-    let length := (entry >> 16) + low b1 extra;
+    let length := ((entry >> 8) & 0x7fff) + low b1 extra;
     match 0 with
       | _ when c1 < extra -> wrong damaged
       | _ -> (
         let (p2, b2, c2) := refill data p1 (shr b1 extra) (c1 - extra);
-        let top   := dist[b2 & 255];
-        let found := match (top >> 8) & 3 with
-          | 3 -> dist[(top >> 16) + low (b2 >> 8) ((top >> 4) & 15)]
+        let top   := table[dist_base_idx + (b2 & 511)];
+        let found := match (top >> 28) with
+          | 1 -> table[((top >> 8) & 0x7fff) + low (b2 >> 9) ((top >> 4) & 15)]
           | _ -> top;
         let used := found & 15;
         match 0 with
-          | _ when (used = 0) ∨ c2 < used -> wrong damaged
+          | _ when (found < tag_run) ∨ (used = 0) ∨ c2 < used -> wrong damaged
           | _ -> distanced data out p2 (shr b2 used) (c2 - used) op length found
       )
   )
@@ -407,138 +314,53 @@ let distanced :
   | data out pos buf cnt op length found -> (
     let beyond := (found >> 4) & 15;
     let (now, more, had) := refill data pos buf cnt;
-    let back := (found >> 16) + low more beyond;
+    let back := ((found >> 8) & 0x7fff) + low more beyond;
     match 0 with
       | _ when had < beyond ∨ op < back    -> wrong damaged
       | _ when slice.len out - op < length -> wrong too_long
       | _ -> (
-        octets out (op - back) op (op + length);
+        let rem := slice.len out - op;
+        match 16 ≤ rem ∧ length ≤ rem - 16 with
+          | true  -> lz77.copied_more out (op - back) op (op + length) back
+          | false -> lz77.octets out (op - back) op (op + length);
         went (now, shr more beyond, had - beyond, op + length)
       )
   )
 
-// Bytes from the lowest index on up to a stop, so a copy may repeat what it wrote
-// itself. Words go past the stop, but only into bytes that come later, and they need a
-// distance that none of them reaches over.
-let copied :
-  mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | out from to stop back -> match 0 with
-    | _ when 7 < back -> pairs out from to stop
-    | _ when 3 < back -> words out from to stop
-    | _               -> octets out from to stop
-
-let pairs :
-  mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | out from to stop
-    when to < stop
-      ∧ 7 < slice.len out
-      ∧ from < slice.len out - 7
-      ∧ to < slice.len out - 7 -> (
-        let first :=
-          u32 out[from]
-            | (u32 out[from + 1] << 8)
-            | (u32 out[from + 2] << 16)
-            | (u32 out[from + 3] << 24);
-        let second :=
-          u32 out[from + 4]
-            | (u32 out[from + 5] << 8)
-            | (u32 out[from + 6] << 16)
-            | (u32 out[from + 7] << 24);
-        out[to]     := u8 (first & 255);
-        out[to + 1] := u8 ((first >> 8) & 255);
-        out[to + 2] := u8 ((first >> 16) & 255);
-        out[to + 3] := u8 (first >> 24);
-        out[to + 4] := u8 (second & 255);
-        out[to + 5] := u8 ((second >> 8) & 255);
-        out[to + 6] := u8 ((second >> 16) & 255);
-        out[to + 7] := u8 (second >> 24);
-        pairs out (from + 8) (to + 8) stop
-      )
-  | out from to stop -> octets out from to stop
-
-let words :
-  mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | out from to stop
-    when to < stop
-      ∧ 3 < slice.len out
-      ∧ from < slice.len out - 3
-      ∧ to < slice.len out - 3 -> (
-        let word :=
-          u32 out[from]
-            | (u32 out[from + 1] << 8)
-            | (u32 out[from + 2] << 16)
-            | (u32 out[from + 3] << 24);
-        out[to]     := u8 (word & 255);
-        out[to + 1] := u8 ((word >> 8) & 255);
-        out[to + 2] := u8 ((word >> 16) & 255);
-        out[to + 3] := u8 (word >> 24);
-        words out (from + 4) (to + 4) stop
-      )
-  | out from to stop -> octets out from to stop
-
-let octets :
-  mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | out from to stop
-    when to < stop ∧ from < slice.len out ∧ to < slice.len out -> (
-      out[to] := out[from];
-      octets out (from + 1) (to + 1) stop
-    )
-  | _ _ _ _ -> ()
-
-// A block whose bytes stand as they are, behind their number and its complement.
 let stored :
-  bytes -> mut (slice u8) -> u32 -> u32 -> state / state, fail bounds, diverge :=
+  bytes -> mut (slice u8) -> u32 -> u32 -> status / state, fail bounds, diverge :=
   | data out pos op when pos < 4294967290 ∧ pos + 3 < slice.len data -> (
     let count := u32 data[pos] | (u32 data[pos + 1] << 8);
     let check := u32 data[pos + 2] | (u32 data[pos + 3] << 8);
     match 0 with
-      | _ when count + check = 65535 -> raw data out (pos + 4) op count
+      | _ when count + check = 65535 -> raw_copy data out (pos + 4) op count
       | _                            -> bad damaged
   )
   | _ _ _ _ -> bad cut
 
-let raw :
+let raw_copy :
   bytes -> mut (slice u8) -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
-  | data out pos op n when 0 < n -> (
-    match 0 with
-      | _ when pos < slice.len data ∧ op < slice.len out -> (
-        out[op] := data[pos];
-        raw data out (pos + 1) (op + 1) (n - 1)
+    status / state, fail bounds, diverge :=
+  | data out pos op n
+    when pos ≤ slice.len data
+      ∧ op ≤ slice.len out
+      ∧ n ≤ slice.len data - pos
+      ∧ n ≤ slice.len out - op -> (
+        lz77.raw_words data out pos op 0 (n >> 2);
+        let bulk := n & 0xfffffffc;
+        lz77.raw_bytes data out (pos + bulk) (op + bulk) (n - bulk);
+        reached (pos + n, 0, 0, op + n)
       )
-      | _                                                -> bad cut
-  )
-  | _ _ pos op _ -> reached (pos, 0, 0, op)
+  | _ _ _ _ _ -> bad cut
 
-// What one stream needs besides its data and its result.
-let {pub} tables := (
-  lit     : vec u32,
-  dist    : vec u32,
-  lengths : vec u32,
-  work    : scratch,
-)
-
-let fixed_lengths : mut (vec u32) -> u32 -> () / state, fail bounds, diverge :=
-  | lengths i when i < vec.len lengths -> (
-    lengths[i] := match 0 with
-      | _ when i < 144 -> 8
-      | _ when i < 256 -> 9
-      | _ when i < 280 -> 7
-      | _ when i < 288 -> 8
-      | _              -> 5;
-    fixed_lengths lengths (i + 1)
-  )
-  | _ _ -> ()
-
-// The lengths of the two codes of a dynamic block, which come in a code of their own.
 let lengths_read :
-  bytes -> mut (tables) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
-  | data room pos buf cnt i total when i < total -> (
+  bytes -> slice u32 -> mut (slice u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    status / state, fail bounds, diverge :=
+  | data pre lengths pos buf cnt i total when i < total -> (
     let (now, more, had) := refill data pos buf cnt;
-    let entry := room.dist[more & 127];
+    let entry := pre[more & 127];
     let used  := entry & 15;
-    let s     := entry >> 16;
+    let s     := entry >> 8;
     let extra : u32 := match s with
       | 16 -> 2
       | 17 -> 3
@@ -554,55 +376,82 @@ let lengths_read :
         match s with
           | 16 -> (
             match 0 with
-              | _ when (i = 0) ∨ vec.len room.lengths < i -> bad damaged
+              | _ when (i = 0) ∨ slice.len lengths < i -> bad damaged
               | _ ->
-                repeated data room now after left i total (
-                  room.lengths[i - 1]
+                repeated data pre lengths now after left i total (
+                  lengths[i - 1]
                 ) (value + 3)
           )
-          | 17 -> repeated data room now after left i total 0 (value + 3)
-          | 18 -> repeated data room now after left i total 0 (value + 11)
-          | _ when i < vec.len room.lengths -> (
-            room.lengths[i] := s;
-            lengths_read data room now after left (i + 1) total
+          | 17 -> repeated data pre lengths now after left i total 0 (value + 3)
+          | 18 -> repeated data pre lengths now after left i total 0 (value + 11)
+          | _ when i < slice.len lengths -> (
+            lengths[i] := s;
+            lengths_read data pre lengths now after left (i + 1) total
           )
-          | _                                  -> bad damaged
+          | _                            -> bad damaged
       )
   )
-  | _ _ pos buf cnt i _ -> reached (pos, buf, cnt, i)
+  | _ _ _ pos buf cnt i _ -> reached (pos, buf, cnt, i)
 
 let repeated :
-  bytes -> mut (tables) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
-  | data room pos buf cnt i total value n when 0 < n -> (
+  bytes -> slice u32 -> mut (slice u32) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    u32 -> status / state, fail bounds, diverge :=
+  | data pre lengths pos buf cnt i total value n when 0 < n -> (
     match 0 with
-      | _ when i < total ∧ i < vec.len room.lengths -> (
-        room.lengths[i] := value;
-        repeated data room pos buf cnt (i + 1) total value (n - 1)
+      | _ when i < total ∧ i < slice.len lengths -> (
+        lengths[i] := value;
+        repeated data pre lengths pos buf cnt (i + 1) total value (n - 1)
       )
-      | _                                              -> bad damaged
+      | _                                        -> bad damaged
   )
-  | data room pos buf cnt i total _ _ -> lengths_read data room pos buf cnt i total
+  | data pre lengths pos buf cnt i total _ _ ->
+    lengths_read data pre lengths pos buf cnt i total
 
 let precode :
-  bytes -> mut (tables) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
-  | data room pos buf cnt i count when i < count ∧ i < 19 -> (
+  bytes -> mut (slice u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    status / state, fail bounds, diverge :=
+  | data lengths pos buf cnt i count when i < count ∧ i < 19 -> (
     let (now, more, had) := refill data pos buf cnt;
     match 0 with
       | _ when had < 3 -> bad cut
       | _ -> (
-        room.lengths[length_order[i]] := low more 3;
-        precode data room now (more >> 3) (had - 3) (i + 1) count
+        lengths[length_order[i]] := low more 3;
+        precode data lengths now (more >> 3) (had - 3) (i + 1) count
       )
   )
   | _ _ pos buf cnt _ _ -> reached (pos, buf, cnt, 0)
 
-// A dynamic block: the lengths of the codes of literals and of distances behind each
-// other, which the precode reads, and then the symbols.
+let zero_vec : mut (vec u32) -> u32 -> () / state, fail bounds, diverge :=
+  | v stop -> (
+    let n := vec.len v;
+    huffman.zeroed (mut v[0..n]) 0 stop
+  )
+
+let precode_vec :
+  bytes -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    status / state, fail bounds, diverge :=
+  | data lengths pos buf cnt i count -> (
+    let n := vec.len lengths;
+    precode data (mut lengths[0..n]) pos buf cnt i count
+  )
+
+let lengths_read_vec :
+  bytes -> slice u32 -> mut (vec u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    status / state, fail bounds, diverge :=
+  | data pre lengths pos buf cnt i total -> (
+    let n := vec.len lengths;
+    lengths_read data pre (mut lengths[0..n]) pos buf cnt i total
+  )
+
+let fixed_lengths_vec : mut (vec u32) -> () / state, fail bounds, diverge :=
+  | lengths -> (
+    let n := vec.len lengths;
+    huffman.fixed_lengths (mut lengths[0..n]) 0
+  )
+
 let dynamic :
   bytes -> mut (tables) -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
+    status / state, fail bounds, diverge :=
   | data room out pos buf cnt op -> (
     let (now, more, had) := refill data pos buf cnt;
     let literals  := low more 5 + 257;
@@ -611,54 +460,61 @@ let dynamic :
     match 0 with
       | _ when had < 14 ∨ 286 < literals ∨ 30 < distances -> bad damaged
       | _ -> (
-        let _ := zeroed room.lengths 0 (vec.len room.lengths);
-        match precode data room now (more >> 14) (had - 14) 0 count with
+        zero_vec room.lengths 19;
+        match precode_vec data room.lengths now (more >> 14) (had - 14) 0 count with
           | bad why -> bad why
-          | reached (p1, b1, c1, _) ->
-            match built room.lengths room.work room.dist 0 19 7 2 with
+          | reached (p1, b1, c1, _) -> (
+            let ok_pre := built (
+              vec.view room.lengths
+            ) room.work room.table 0 19 dist_base_idx (dist_base_idx + 128) 7 2;
+            match ok_pre with
               | false -> bad damaged
               | true  -> coded data room out p1 b1 c1 op literals distances
+          )
       )
   )
 
 let coded :
   bytes -> mut (tables) -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
+    status / state, fail bounds, diverge :=
   | data room out pos buf cnt op literals distances -> (
-    let _ := zeroed room.lengths 0 19;
-    match lengths_read data room pos buf cnt 0 (literals + distances) with
+    let pre := vec.view room.table;
+    let rd  := lengths_read_vec data pre[
+      dist_base_idx..dist_base_idx + 128
+    ] room.lengths pos buf cnt 0 (literals + distances);
+    match rd with
       | bad why -> bad why
       | reached (p1, b1, c1, _) -> match codes_built room literals distances with
         | false -> bad damaged
-        | true  ->
-          symbols data (vec.view room.lit) (vec.view room.dist) out p1 b1 c1 op
+        | true  -> symbols data (vec.view room.table) out p1 b1 c1 op
   )
 
-// Make the codes of literals and of distances from the lengths that stand behind each
-// other.
 let codes_built : mut (tables) -> u32 -> u32 -> bool / state, fail bounds, diverge :=
-  | room literals distances ->
-    match built room.lengths room.work room.lit 0 literals literal_bits 0 with
+  | room literals distances -> (
+    let ok_lit := built (
+      vec.view room.lengths
+    ) room.work room.table 0 literals 0 dist_base_idx literal_bits 0;
+    match ok_lit with
       | false -> false
       | true  ->
-        built room.lengths room.work room.dist literals distances distance_bits 1
+        built (
+          vec.view room.lengths
+        ) room.work room.table literals distances dist_base_idx table_size distance_bits 1
+  )
 
 let fixed :
   bytes -> mut (tables) -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
+    status / state, fail bounds, diverge :=
   | data room out pos buf cnt op -> (
-    let _ := fixed_lengths room.lengths 0;
-    match built room.lengths room.work room.lit 0 288 literal_bits 0 with
+    fixed_lengths_vec room.lengths;
+    match codes_built room 288 32 with
       | false -> bad damaged
-      | true -> match built room.lengths room.work room.dist 288 32 distance_bits 1 with
-        | false -> bad damaged
-        | true  ->
-          symbols data (vec.view room.lit) (vec.view room.dist) out pos buf cnt op
+      | true  -> symbols data (vec.view room.table) out pos buf cnt op
   )
 
 let blocks :
   bytes -> mut (tables) -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    state / state, fail bounds, diverge :=
+    status / state, fail bounds, diverge :=
   | data room out pos buf cnt op -> (
     let (now, more, had) := refill data pos buf cnt;
     let last := low more 1;
@@ -683,8 +539,9 @@ let blocks :
 let {pub} stream :
   bytes -> u32 -> mut (tables) -> mut (vec u8) ->
     result u32 fault / state, fail bounds, diverge :=
-  | data start room out -> match blocks data room (mut out[0..vec.len out]) start 0 0 0 with
-    | bad why -> err why
-    | reached (pos, _, cnt, op) -> match 0 with
-      | _ when op = vec.len out -> ok (pos - (cnt >> 3))
-      | _                          -> err cut
+  | data start room out ->
+    match blocks data room (mut out[0..vec.len out]) start 0 0 0 with
+      | bad why -> err why
+      | reached (pos, _, cnt, op) -> match 0 with
+        | _ when op = vec.len out -> ok (pos - (cnt >> 3))
+        | _                       -> err cut

@@ -1,0 +1,264 @@
+// Two-level canonical Huffman decode tables for DEFLATE (RFC 1951).
+//
+// Packed table entry (u32):
+//   0                                           -> invalid / empty
+//   0x80000000 | (sym << 8) | len               -> literal byte
+//   0x40000000 | (base << 8) | (ext << 4) | len -> length or distance match
+//   0x20000000 | len                            -> end of block
+//   0x10000000 | (off << 8) | (sub << 4) | fst  -> subtable link (off in unified table)
+// Precode entries (kind = 2) store (sym << 8) | len with no subtables.
+let env.core.(
+  array.(array, slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(mut),
+  num.(u32),
+)
+let env.std.num.u32
+
+let {pub} tag_lit : u32 := 0x80000000
+
+let {pub} tag_run : u32 := 0x40000000
+
+let {pub} tag_end : u32 := 0x20000000
+
+let {pub} tag_sub : u32 := 0x10000000
+
+let unit : u32 := 1
+
+let {pub} power : u32 -> u32 :=
+  | n when n < 32 -> unit << n
+  | _             -> 0
+
+let shr : u32 -> u32 -> u32 :=
+  | x n when n < 32 -> x >> n
+  | _ _             -> 0
+
+let length_base : array u32 29 := [
+  3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99,
+  115, 131, 163, 195, 227, 258
+]
+
+let length_extra : array u32 29 := [
+  0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0
+]
+
+let distance_base : array u32 30 := [
+  1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025,
+  1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577
+]
+
+let distance_extra : array u32 30 := [
+  0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12,
+  12, 13, 13
+]
+
+let {pub} length_order : array u32 19 := [
+  16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15
+]
+
+let literal_meaning : u32 -> u32 :=
+  | s when s < 256 -> (tag_lit | (s << 8))
+  | 256            -> tag_end
+  | s when 257 ≤ s ∧ s < 286 -> (
+    tag_run | (length_base[s - 257] << 8) | (length_extra[s - 257] << 4)
+  )
+  | _                        -> 0
+
+let distance_meaning : u32 -> u32 :=
+  | s when s < 30 -> (tag_run | (distance_base[s] << 8) | (distance_extra[s] << 4))
+  | _             -> 0
+
+let meaning : u32 -> u32 -> u32 :=
+  | 0 s -> literal_meaning s
+  | 1 s -> distance_meaning s
+  | _ s -> s << 8
+
+let reversed : u32 -> u32 -> u32 :=
+  | code size when 0 < size ∧ size < 32 -> u32.reverse_bits code >> (32 - size)
+  | _ _ -> 0
+
+let counted :
+  slice u32 -> mut (slice u32) -> u32 -> u32 -> u32 ->
+    () / state, fail bounds, diverge :=
+  | lengths counts from n i when i < n ∧ from + i < slice.len lengths -> (
+    let size := lengths[from + i];
+    match size < slice.len counts with
+      | true  -> (
+        counts[size] := counts[size] + 1;
+      )
+      | false -> ();
+    counted lengths counts from n (i + 1)
+  )
+  | _ _ _ _ _ -> ()
+
+let firsts :
+  slice u32 -> mut (slice u32) -> u32 -> u32 -> u32 ->
+    bool / state, fail bounds, diverge :=
+  | counts next size code left
+    when size < 16 ∧ size < slice.len counts ∧ size < slice.len next -> (
+      let count := counts[size];
+      let room  := left * 2;
+      match 0 with
+        | _ when room < count -> false
+        | _ -> (
+          next[size] := code;
+          firsts counts next (size + 1) ((code + count) * 2) (room - count)
+        )
+    )
+  | _ _ _ _ _ -> true
+
+let zero_loop : mut (slice u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | table i stop when i < stop -> (
+    match i < slice.len table with
+      | true  -> (
+        table[i] := 0;
+        zero_loop table (i + 1) stop
+      )
+      | false -> ()
+  )
+  | _ _ _ -> ()
+
+let {pub} zeroed : mut (slice u32) -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | table i stop -> zero_loop table i stop
+
+let longer : mut (slice u32) -> u32 -> u32 -> () / state, fail bounds :=
+  | table i n when i < slice.len table -> (
+    match table[i] < n with
+      | true  -> (
+        table[i] := n;
+      )
+      | false -> ()
+  )
+  | _ _ _ -> ()
+
+let assigned :
+  slice u32 -> mut (slice u32) -> mut (slice u32) -> mut (slice u32) -> u32 -> u32 ->
+    u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  | lengths next codes table from n first mask i
+    when i < n ∧ from + i < slice.len lengths ∧ i < slice.len codes -> (
+      let size := lengths[from + i];
+      match size with
+        | 0 -> assigned lengths next codes table from n first mask (i + 1)
+        | _ when size < slice.len next -> (
+          let code := next[size];
+          next[size] := code + 1;
+          let back := reversed code size;
+          codes[i] := back;
+          match first < size with
+            | true  -> longer table (back & mask) (size - first)
+            | false -> ();
+          assigned lengths next codes table from n first mask (i + 1)
+        )
+        | _ -> assigned lengths next codes table from n first mask (i + 1)
+    )
+  | _ _ _ _ _ _ _ _ _ -> ()
+
+let opened :
+  mut (slice u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    bool / state, fail bounds, diverge :=
+  | table first root link_base i end when i < root ∧ i < slice.len table -> (
+    let bits := table[i];
+    match bits with
+      | 0 -> opened table first root link_base (i + 1) end
+      | _ -> (
+        let size := power bits;
+        match end + size ≤ slice.len table with
+          | false -> false
+          | true  -> (
+            zero_loop table end (end + size);
+            table[i] := tag_sub | ((link_base + end) << 8) | (bits << 4) | first;
+            opened table first root link_base (i + 1) (end + size)
+          )
+      )
+  )
+  | _ _ _ _ _ _ -> true
+
+let spread :
+  mut (slice u32) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    () / state, fail bounds, diverge :=
+  | table base i step stop entry
+    when step * 3 < stop
+      ∧ i < stop - step * 3
+      ∧ base + i + step * 3 < slice.len table -> (
+        table[base + i] := entry;
+        table[base + i + step] := entry;
+        table[base + i + step * 2] := entry;
+        table[base + i + step * 3] := entry;
+        spread table base (i + step * 4) step stop entry
+      )
+  | table base i step stop entry when i < stop ∧ base + i < slice.len table -> (
+    table[base + i] := entry;
+    spread table base (i + step) step stop entry
+  )
+  | _ _ _ _ _ _ -> ()
+
+let entered :
+  slice u32 -> slice u32 -> mut (slice u32) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    u32 -> () / state, fail bounds, diverge :=
+  | lengths codes table from n first root link_base kind i
+    when i < n ∧ from + i < slice.len lengths ∧ i < slice.len codes -> (
+      let size := lengths[from + i];
+      let back := codes[i];
+      match size with
+        | 0 -> ()
+        | _ when size ≤ first ->
+          spread table 0 back (power size) root (meaning kind i | size)
+        | _ -> (
+          let idx := back & (root - 1);
+          match idx < slice.len table with
+            | true  -> (
+              let link := table[idx];
+              let bits := (link >> 4) & 15;
+              let off  := ((link >> 8) & 0x7fff) - link_base;
+              spread table off (shr back first) (power (size - first)) (power bits) (
+                meaning kind i | size
+              )
+            )
+            | false -> ()
+        );
+      entered lengths codes table from n first root link_base kind (i + 1)
+    )
+  | _ _ _ _ _ _ _ _ _ _ -> ()
+
+let {pub} built_on :
+  slice u32 -> mut (vec u32) -> mut (vec u32) -> mut (vec u32) -> mut (vec u32) ->
+    u32 -> u32 -> u32 -> u32 -> u32 -> u32 -> bool / state, fail bounds, diverge :=
+  | lengths counts next codes tbl from n tbl_lo tbl_hi first kind -> (
+    let clen := vec.len counts;
+    let nlen := vec.len next;
+    let dlen := vec.len codes;
+    zero_loop (mut counts[0..clen]) 0 16;
+    counted lengths (mut counts[0..clen]) from n 0;
+    counts[0] := 0;
+    match firsts (vec.view counts) (mut next[0..nlen]) 1 0 1 with
+      | false -> false
+      | true  -> (
+        let root := power first;
+        zero_loop (mut tbl[tbl_lo..tbl_hi]) 0 root;
+        assigned lengths (mut next[0..nlen]) (mut codes[0..dlen]) (
+          mut tbl[tbl_lo..tbl_hi]
+        ) from n first (root - 1) 0;
+        match opened (mut tbl[tbl_lo..tbl_hi]) first root tbl_lo 0 root with
+          | false -> false
+          | true  -> (
+            entered lengths (vec.view codes) (
+              mut tbl[tbl_lo..tbl_hi]
+            ) from n first root tbl_lo kind 0;
+            true
+          )
+      )
+  )
+
+let {pub} fixed_lengths : mut (slice u32) -> u32 -> () / state, fail bounds, diverge :=
+  | lengths i when i < slice.len lengths -> (
+    lengths[i] := match 0 with
+      | _ when i < 144 -> 8
+      | _ when i < 256 -> 9
+      | _ when i < 280 -> 7
+      | _ when i < 288 -> 8
+      | _              -> 5;
+    fixed_lengths lengths (i + 1)
+  )
+  | _ _ -> ()
