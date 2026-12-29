@@ -17,18 +17,18 @@ let {pub} run :
     let _   := gen_chunk 0 n 12345 0 (mut buf[0..n]);
     match str.from_utf8 buf[0..n] with
       | ok text -> (
-        let lens := mut (stack.array u64 262144);
+        let lens := mut (stack.array u32 204800);
         let count := text.lines (
           | (i : u32) (line : str) -> (
-            match i < 262144 with
+            match i < 204800 with
               | true  -> (
-                lens[i] := u64 (str.len line);
+                lens[i] := str.len line;
                 i + 1
               )
               | false -> fail (oom ())
           )
         ) 0 text;
-        fold4 0 (u64 count) lens[0..count]
+        fold4_u32 0 (u64 count) lens[0..count]
       )
       | err _   -> 0
   )
@@ -126,4 +126,18 @@ let fold4 : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
 let fold_tail : u32 -> u64 -> ref (slice u64) -> u64 / diverge, fail bounds :=
   | i acc lens when i < slice.len lens ->
     fold_tail (i + 1) ((acc ^ lens[i]) * 0x100000001b3) lens
+  | _ acc _ -> acc
+
+let fold4_u32 : u32 -> u64 -> ref (slice u32) -> u64 / diverge, fail bounds :=
+  | i acc lens when i < slice.len lens ∧ 3 < slice.len lens - i -> (
+    let a0 := (acc ^ u64 lens[i]) * 0x100000001b3;
+    let a1 := (a0 ^ u64 lens[i + 1]) * 0x100000001b3;
+    let a2 := (a1 ^ u64 lens[i + 2]) * 0x100000001b3;
+    fold4_u32 (i + 4) ((a2 ^ u64 lens[i + 3]) * 0x100000001b3) lens
+  )
+  | i acc lens -> fold_tail_u32 i acc lens
+
+let fold_tail_u32 : u32 -> u64 -> ref (slice u32) -> u64 / diverge, fail bounds :=
+  | i acc lens when i < slice.len lens ->
+    fold_tail_u32 (i + 1) ((acc ^ u64 lens[i]) * 0x100000001b3) lens
   | _ acc _ -> acc
