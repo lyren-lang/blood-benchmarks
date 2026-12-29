@@ -87,8 +87,10 @@ jobs:
               [[ $SIZES != true && ( -z $BASE || $BASE =~ ^[0-9a-f]{40}$ ) ]] ;;
             *) exit 1 ;;
           esac
-      - name: Check receipt sources and warmup handling
-        run: python3 -B benches/clbg-kernels/lyren/test_run.py
+      - name: Check receipt sources, warmups and port controls
+        run: |
+          python3 -B benches/clbg-kernels/lyren/test_run.py
+          python3 -B harness/lyren_ports/test_toml_suite.py
       - id: pins
         env:
           GH_TOKEN: ${{ github.token }}
