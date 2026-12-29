@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "bfdc5d3e27bbd37748e426cab174ff9d333d8b880bf4868ceda636886513a14e",
+      "sha256": "3689799cbd02769596c320e5e059763d9a973b8a1b5771d1236c4d081dc2ca4b",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-29T17:58:55.579291+00:00",
+  "started": "2026-12-29T18:09:37.910035+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,38 +122,38 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 25.449713000000003,
-      "mad_ms": 0.28858549999999994,
-      "minimum_ms": 24.496894,
-      "maximum_ms": 28.812796,
+      "median_ms": 24.9559645,
+      "mad_ms": 0.17757449999999864,
+      "minimum_ms": 24.160654,
+      "maximum_ms": 26.516807,
       "instructions": 0
     },
     "lyren-baseline": {
-      "median_ms": 35.736979000000005,
-      "mad_ms": 0.37067999999999657,
-      "minimum_ms": 34.904872,
-      "maximum_ms": 37.422007,
+      "median_ms": 34.423654,
+      "mad_ms": 0.3363075000000002,
+      "minimum_ms": 33.765961,
+      "maximum_ms": 35.483603,
       "instructions": 0
     },
     "rust": {
-      "median_ms": 56.8584355,
-      "mad_ms": 1.8761790000000005,
-      "minimum_ms": 54.218825,
-      "maximum_ms": 59.380394,
+      "median_ms": 54.372516000000005,
+      "mad_ms": 0.3316385000000004,
+      "minimum_ms": 52.353816,
+      "maximum_ms": 58.496667,
       "instructions": 51
     },
     "rust-owned": {
-      "median_ms": 73.383982,
-      "mad_ms": 0.5072979999999987,
-      "minimum_ms": 70.047274,
-      "maximum_ms": 76.775753,
+      "median_ms": 70.5712685,
+      "mad_ms": 1.260858000000006,
+      "minimum_ms": 67.406998,
+      "maximum_ms": 72.172677,
       "instructions": 51
     },
     "go": {
-      "median_ms": 195.1392715,
-      "mad_ms": 3.2623069999999927,
-      "minimum_ms": 184.750548,
-      "maximum_ms": 201.588303,
+      "median_ms": 188.31581699999998,
+      "mad_ms": 1.87445799999999,
+      "minimum_ms": 182.400178,
+      "maximum_ms": 191.244113,
       "instructions": 14
     }
   },
