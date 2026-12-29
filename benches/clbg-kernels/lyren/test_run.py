@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -85,9 +86,23 @@ if os.environ.get('WRAPPED'):
         self.assertNotIn("instructions", self.measure("denied"))
         self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
 
+    def test_broken_counter_still_warms_up(self):
+        self.perf.write_text("#!/missing/perf-interpreter\n")
+        self.assertNotIn("instructions", self.measure("enabled"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_stalled_probe_still_warms_up(self):
+        with patch.object(clbg, "perf_stat", side_effect=subprocess.TimeoutExpired("perf", 180)):
+            self.assertNotIn("instructions", self.measure("enabled"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
     def test_no_event_still_warms_up(self):
         self.assertNotIn("instructions", self.measure("absent"))
         self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_lost_event_keeps_the_checked_warmup(self):
+        self.assertNotIn("instructions", self.measure("lost"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["yes", "no"])
 
     def test_lost_event_does_not_skip_output_check(self):
         with self.assertRaises(ValueError):

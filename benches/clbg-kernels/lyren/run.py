@@ -292,7 +292,11 @@ def can_count():
         return True
     if not shutil.which("perf"):
         return False
-    probe, count = perf_stat("true", [])
+    try:
+        probe, count = perf_stat("true", [])
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"  Counter probe failed: {error}", flush=True)
+        return False
     if probe.returncode or probe.stderr or count is None:
         print("  No instruction counts on this runner", flush=True)
         return False
