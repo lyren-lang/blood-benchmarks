@@ -5,14 +5,14 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31",
+    "lyren": "46be5d931c4b33a869d92d677e6249579195c52dbd06a452257b306f845e3133",
     "lyren_sha256": {
-      "lyr": "5f66a1724ab07b9943bca8fcf2bfa3cb6f9d3fc8aca283ad1ada8a8ec5f5860f",
-      "next_coda": "25456d3da7a4fa79d0ae98af991ad5008dbc9991ed1808ac08d1a19aa26bc75b",
-      "aarch64_macos": "e1053e68b96ae1aba2ccc3928794cf43c9cbebc101593a78224dc8db98d1e153",
-      "x64_linux": "8b15e12a31d2ace8f8b10a62ede3ac50b921c01d5233d04be17eea11246e79fb"
+      "lyr": "89eb2083657fbd3945fec3c0903539f56402a1c3077006d5d127e49c87b3f71e",
+      "next_coda": "3e6bd704cfcba5ef57d1256e659b3d980152d2f61828b35b54e6a9dc980a2a63",
+      "aarch64_macos": "cb0606ab2a728a189a1b64ea76b6acdee24ab97ba84ab21b9b9f2f6f7518cad4",
+      "x64_linux": "0750076bd0bd0d6fddf66e38bb003b898ad4b7473ff20dcc3d5b4eeee8eebad7"
     },
-    "baseline_ports": "7faf27d9226192fd6b98f8a013b1890c09088374",
+    "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
     "baseline_sha256": {
       "lyr": "229927cfd2d556e3dc1efae139335c172696774dd7368d79de29cf5e8f539606",
@@ -23,14 +23,14 @@
     "macos": "15.8.3",
     "cpu": "Apple M1 (Virtual)",
     "sdk": "15.5",
-    "current": "blood 0.0.25 (store vintage #e480e909)",
+    "current": "blood 0.0.26 (#26b18274, store vintage #33f2e756)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
   },
   "mode": "bench",
   "locked": false,
   "publishable": false,
   "blood_cpu": "apple-m1",
-  "driver_sha256": "6fe3279f88f34f77ecb5b54e50f478aa74a91dd136da518f1ee2cde4c3e16b15",
+  "driver_sha256": "3de11a14ffbd67eb99655a466e9eeedca91d65a77226bf45ef4cdcc8a2f5ff7e",
   "clbg_driver_sha256": "6624cfab9411a1a78efdd55a36ad30e21b7e937251cfa7233c28f7b9c6c0e063",
   "suite": "csv",
   "program": "unicode_utf8",
@@ -74,9 +74,9 @@
   "stdout_bytes": 82,
   "programs": {
     "lyren": {
-      "bytes": 83528,
-      "stripped_bytes": 83544,
-      "sha256": "a3e80499c20643a74f381a707f22677a7ccfc094236d69cb07c5f70a465c17bb",
+      "bytes": 83672,
+      "stripped_bytes": 83688,
+      "sha256": "4a046b91822a5aff358dfdfdcd5a075873b9847c8ffd4e249687e5f73e70c96f",
       "flags": [
         "build",
         "--dialect",
@@ -96,7 +96,7 @@
     "rust": {
       "bytes": 531280,
       "stripped_bytes": 407352,
-      "sha256": "e1a362ce37d1473a06668667457302c1c652dd327e6e50ca78a6fb01316a7876",
+      "sha256": "579f9815389cdafdd770fe954bd5993ca456fbf6a750707d74bab3ec4adde161",
       "flags": [
         "--edition=2021",
         "-C",
@@ -108,7 +108,7 @@
       ]
     }
   },
-  "started": "2026-12-28T13:00:04.961558+00:00",
+  "started": "2026-12-29T01:28:59.612634+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -116,26 +116,26 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 754.6150205,
-      "mad_ms": 37.21404150000001,
-      "minimum_ms": 707.613333,
-      "maximum_ms": 1023.206,
+      "median_ms": 519.5193125000001,
+      "mad_ms": 33.465937500000024,
+      "minimum_ms": 476.143667,
+      "maximum_ms": 589.318208,
       "peak_rss_bytes": 68583424
     },
     "lyren-baseline": {
-      "median_ms": 789.1664794999999,
-      "mad_ms": 53.10145899999992,
-      "minimum_ms": 716.427709,
-      "maximum_ms": 1089.611083,
+      "median_ms": 627.265896,
+      "mad_ms": 44.243667000000016,
+      "minimum_ms": 566.67025,
+      "maximum_ms": 721.617166,
       "peak_rss_bytes": 118865920
     },
     "rust": {
-      "median_ms": 467.1944795,
-      "mad_ms": 26.736353500000007,
-      "minimum_ms": 371.27075,
-      "maximum_ms": 527.30375,
-      "peak_rss_bytes": 52019200
+      "median_ms": 368.509104,
+      "mad_ms": 12.121687499999979,
+      "minimum_ms": 332.810084,
+      "maximum_ms": 429.754708,
+      "peak_rss_bytes": 52035584
     }
   },
-  "runs": 8
+  "runs": 10
 }

@@ -5,14 +5,14 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "aa6578974f38c16eb33e626af3cc40175402faa7c7a0a94368b4337517b2cf31",
+    "lyren": "46be5d931c4b33a869d92d677e6249579195c52dbd06a452257b306f845e3133",
     "lyren_sha256": {
-      "lyr": "5f66a1724ab07b9943bca8fcf2bfa3cb6f9d3fc8aca283ad1ada8a8ec5f5860f",
-      "next_coda": "25456d3da7a4fa79d0ae98af991ad5008dbc9991ed1808ac08d1a19aa26bc75b",
-      "aarch64_macos": "e1053e68b96ae1aba2ccc3928794cf43c9cbebc101593a78224dc8db98d1e153",
-      "x64_linux": "8b15e12a31d2ace8f8b10a62ede3ac50b921c01d5233d04be17eea11246e79fb"
+      "lyr": "89eb2083657fbd3945fec3c0903539f56402a1c3077006d5d127e49c87b3f71e",
+      "next_coda": "3e6bd704cfcba5ef57d1256e659b3d980152d2f61828b35b54e6a9dc980a2a63",
+      "aarch64_macos": "cb0606ab2a728a189a1b64ea76b6acdee24ab97ba84ab21b9b9f2f6f7518cad4",
+      "x64_linux": "0750076bd0bd0d6fddf66e38bb003b898ad4b7473ff20dcc3d5b4eeee8eebad7"
     },
-    "baseline_ports": "7faf27d9226192fd6b98f8a013b1890c09088374",
+    "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
     "baseline_sha256": {
       "lyr": "229927cfd2d556e3dc1efae139335c172696774dd7368d79de29cf5e8f539606",
@@ -23,7 +23,7 @@
     "macos": "15.8.3",
     "cpu": "Apple M1 (Virtual)",
     "sdk": "15.5",
-    "current": "blood 0.0.25 (store vintage #e480e909)"
+    "current": "blood 0.0.26 (#26b18274, store vintage #33f2e756)"
   },
   "mode": "bench",
   "locked": false,
@@ -78,18 +78,18 @@
         "-lm"
       ]
     },
-    "blood-0.0.25": {
-      "bytes": 202804,
-      "stripped_bytes": 202816,
-      "sha256": "e29b839f08091de968e12d535da272e444cd12f1d25e470ca7219f1708e59fe4",
+    "blood-0.0.26": {
+      "bytes": 202836,
+      "stripped_bytes": 202848,
+      "sha256": "dffd907e390c83bf6dc81cb1582b6726a780591101dad2dea5b6699f8c74a8e5",
       "flags": [
         "--release"
       ]
     },
     "lyren": {
-      "bytes": 50360,
-      "stripped_bytes": 50376,
-      "sha256": "0e05eec64112b82145b31440fe60ffde9f515bc85e13720e00ec099c45e60818",
+      "bytes": 50520,
+      "stripped_bytes": 50520,
+      "sha256": "41d59a34ff13e1efc575cf7403c261c96450c77f5c9b2b8a80f90444c7787aed",
       "flags": [
         "build",
         "--dialect",
@@ -107,7 +107,7 @@
       ]
     }
   },
-  "started": "2026-12-28T12:56:28.153883+00:00",
+  "started": "2026-12-29T01:26:14.532153+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -115,32 +115,32 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 1216.3320205,
-      "mad_ms": 9.78854100000001,
-      "minimum_ms": 1206.190459,
-      "maximum_ms": 1231.209833,
+      "median_ms": 1223.1811870000001,
+      "mad_ms": 87.95545800000014,
+      "minimum_ms": 1086.99575,
+      "maximum_ms": 1448.7435,
       "peak_rss_bytes": 3244032
     },
-    "blood-0.0.25": {
-      "median_ms": 1151.6144585,
-      "mad_ms": 8.413624499999969,
-      "minimum_ms": 1138.558375,
-      "maximum_ms": 1164.380708,
+    "blood-0.0.26": {
+      "median_ms": 1160.9518954999999,
+      "mad_ms": 39.719125000000076,
+      "minimum_ms": 1032.427083,
+      "maximum_ms": 1223.9585,
       "peak_rss_bytes": 3358720
     },
     "lyren": {
-      "median_ms": 1244.888917,
-      "mad_ms": 15.326208500000007,
-      "minimum_ms": 1227.726625,
-      "maximum_ms": 1366.834792,
+      "median_ms": 1189.2886250000001,
+      "mad_ms": 35.40870800000016,
+      "minimum_ms": 1129.2395,
+      "maximum_ms": 1327.983833,
       "peak_rss_bytes": 3473408
     },
     "lyren-baseline": {
-      "median_ms": 1368.084979,
-      "mad_ms": 29.363646000000017,
-      "minimum_ms": 1255.675958,
-      "maximum_ms": 1402.17825,
-      "peak_rss_bytes": 5586944
+      "median_ms": 1179.4416875000002,
+      "mad_ms": 63.078187500000126,
+      "minimum_ms": 1094.714958,
+      "maximum_ms": 1372.61375,
+      "peak_rss_bytes": 5488640
     }
   },
   "runs": 4
