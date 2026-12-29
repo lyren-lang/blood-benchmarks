@@ -54,8 +54,11 @@ nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
   module for its full dialect, so the port brings its own. It reads 8-bit RGBA alone,
   which is what the corpus has. Before timing, every program also has to decode small
   pictures that use all five row filters alike, and to refuse a damaged one. The C driver
-  generates the corpus on each host. Blood takes `pkg/image` of the commit that
-  `flake.nix` names, and libpng, libjpeg-turbo and libwebp are those of its nixpkgs.
+  generates the corpus on each host. Blood builds `pkg/image` at the release commit
+  recorded with its compiler in [blood.json](../../benches/clbg-kernels/lyren/blood.json).
+  Blood 0.0.26 requires a dependency declaration for `image`. Only the temporary
+  build manifest adds it. The receipt hashes both manifests and the unchanged driver.
+  Nixpkgs supplies libpng, libjpeg-turbo and libwebp.
 - toml ports the DOM parse tier, not the CST edits. The port is a full TOML 1.0 parser:
   before timing it has to accept every valid and refuse every invalid case of TOML 1.0 in
   `toml-test`, and each workload has to print what `bench.toml` publishes by its BLAKE3

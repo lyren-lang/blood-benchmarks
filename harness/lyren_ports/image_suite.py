@@ -73,6 +73,15 @@ def blood_driver(suite, clbg):
     # The folders of the Nix store are read-only, and so are their copies.
     for folder, _, _ in os.walk(space):
         os.chmod(folder, 0o755)
+    # The reference predates Blood's requirement to name imported packages.
+    manifest = space / "bench/package.blood"
+    text = manifest.read_text()
+    if not re.search(r"^\s*deps:", text, re.MULTILINE):
+        declaration = '    src: "."'
+        if text.splitlines().count(declaration) != 1:
+            raise ValueError("unexpected imgbench manifest")
+        manifest.write_text(text.replace(declaration, declaration + '\n    deps: [Dep { name: "image" }]'))
+    suite.sources["staged/imgbench/package.blood"] = clbg.digest(manifest.read_bytes())
     (space / "workspace.blood").write_text(
         'Workspace { members: ["std", "pkg/**", "bench"] }\n')
     blood = [suite.opts.blood, "--db", suite.work / "blood-image.db"]

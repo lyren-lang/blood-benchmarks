@@ -74,7 +74,8 @@ Once a day, and on a manual start on `main`, the workflow moves two pins:
 - Blood, to the latest release of `anomalyco/blood` that is no prerelease. The Lyren
   benchmarks do not use `.blood-version`, which belongs to the other suites.
   [`blood.json`](blood.json) names the release and the SHA-256 of its two archives, as GitHub
-  gives them, and Nix checks the downloads against them.
+  gives them. The binary archives omit `pkg/image`, so the same file pins the release's
+  source commit and its unpacked hash. Nix checks all three downloads.
 - Lyren, to the newest commit of `ubugeeei-prod/lyren` `main` after the pinned one whose checks
   `check`, `bootstrap` and `native` passed, if there is one.
 

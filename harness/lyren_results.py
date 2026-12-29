@@ -84,6 +84,9 @@ def receipts(root, pins):
                     or chart.blood_of(tools).split()[1] != pins["measured"]["blood"]["version"]):
                 raise ValueError(f"{path}: unexpected host, mode or compiler")
             if path.parent == base / host / "ports":
+                rev = pins["measured"]["blood"].get("source", {}).get("rev")
+                if doc["suite"] == "image" and tools.get("blood_source") != rev:
+                    raise ValueError(f"{path}: wrong source for the Blood image package")
                 found[doc["suite"]] += 1
             elif path.parent != base / host or path.stem not in chart.KERNELS:
                 raise ValueError(f"{path}: unexpected receipt")
@@ -149,8 +152,9 @@ def website(root, pins, baseline):
 def generate(root):
     path = root / "pins.json"
     pins = public_record(path, load_strict(path))
-    validate(pins["defaults"])
-    validate(pins["measured"])
+    # The first published run predates the separate image source pin.
+    validate(pins["defaults"], require_source=False)
+    validate(pins["measured"], require_source=False)
     source = pins["source"]
     revision = pins.get("reproduction", source)
     if (not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (source, revision))

@@ -8,8 +8,10 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from lyren_pins import defaults, select
+from lyren_pins import defaults, select, validate
+from lyren_ports import latest_blood
 from lyren_results import generate
 
 
@@ -27,6 +29,35 @@ def changed(path, replacement):
         yield
     finally:
         path.write_bytes(content)
+
+
+def check_release():
+    current = defaults(ROOT)
+    blood = current["blood"]
+    rev = blood["source"]["rev"]
+    release = dict(draft=False, prerelease=False, tag_name="v" + blood["version"],
+                   target_commitish=rev, assets=[
+                       dict(name=f"blood-{blood['version']}-{platform}.tar.gz",
+                            digest=f"sha256:{digest}")
+                       for platform, digest in blood["sha256"].items()])
+    with patch.object(latest_blood.subprocess, "run") as fetch:
+        assert latest_blood.pin(release, blood) == blood
+        fetch.assert_not_called()
+        fetch.return_value.stdout = json.dumps({"hash": blood["source"]["hash"]})
+        assert latest_blood.pin(release, {}) == blood
+        assert fetch.call_count == 1 and fetch.call_args.args[0][-1].endswith(f"/{rev}.tar.gz")
+        for bad in (dict(assets=[]), dict(target_commitish="main"), dict(prerelease=True)):
+            try:
+                latest_blood.pin({**release, **bad}, {})
+            except ValueError:
+                continue
+            raise AssertionError(bad)
+        assert fetch.call_count == 1
+    try:
+        validate(dict(current, blood=dict(blood, source={})))
+    except ValueError:
+        return
+    raise AssertionError("accepted a missing source pin")
 
 
 def exercise(snapshot, folder):
@@ -116,6 +147,11 @@ def exercise(snapshot, folder):
         lines[0] = json.dumps({**json.loads(lines[0]), **metadata})
         with changed(path, "\n".join(lines) + "\n"):
             publish(second, ok=False)
+    image = next((pair.parent / "ports").glob("image-*.json"))
+    doc = json.loads(image.read_text())
+    doc["tools"]["blood_source"] = "f" * 40
+    with changed(image, json.dumps(doc)):
+        publish(second, ok=False)
     with changed(report / "index.html", "stale"):
         publish(second, ok=False)
     assert remote("benchmarks") == second and remote("main") == head
@@ -132,6 +168,7 @@ def exercise(snapshot, folder):
 
 
 if __name__ == "__main__":
+    check_release()
     with TemporaryDirectory() as tmp:
         exercise(Path(sys.argv[1]), Path(tmp))
     print("Checked pin selection, publication, late jobs, missing and stale files, and main.")

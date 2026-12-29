@@ -15,7 +15,7 @@ def defaults(root):
             "blood": json.loads((root / "benches/clbg-kernels/lyren/blood.json").read_text())}
 
 
-def validate(pins):
+def validate(pins, *, require_source=True):
     if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", pins["lyren"]):
         raise ValueError("invalid Lyren revision")
     blood = pins["blood"]
@@ -24,6 +24,11 @@ def validate(pins):
     if set(blood["sha256"]) != set(latest_blood.PLATFORMS) or not all(
             re.fullmatch(r"[0-9a-f]{64}", sha) for sha in blood["sha256"].values()):
         raise ValueError("missing or invalid Blood archive digest")
+    if require_source or "source" in blood:
+        source = blood.get("source", {})
+        if (not re.fullmatch(r"[0-9a-f]{40}", source.get("rev", ""))
+                or not re.fullmatch(r"sha256-[A-Za-z0-9+/]{43}=", source.get("hash", ""))):
+            raise ValueError("invalid Blood package source")
 
 
 def select(current, previous):
@@ -51,7 +56,7 @@ def main():
     if args.follow:
         release = subprocess.run(["gh", "api", "repos/anomalyco/blood/releases/latest"],
                                  stdout=subprocess.PIPE, timeout=60, check=True)
-        chosen["blood"] = latest_blood.pin(json.loads(release.stdout))
+        chosen["blood"] = latest_blood.pin(json.loads(release.stdout), chosen["blood"])
         chosen["lyren"] = latest_lyren.latest(chosen["lyren"])
         validate(chosen)
     changed = previous.get("measured") != chosen or previous.get("source") != args.source

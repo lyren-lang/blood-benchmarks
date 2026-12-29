@@ -67,8 +67,7 @@ let
   bloodSource = pkgs.fetchFromGitHub {
     owner = "anomalyco";
     repo = "blood";
-    rev = "427981f4d5a53da52eaa1f70b75170bd23c2de46"; # v0.0.25
-    hash = "sha256-2u4qny62ikTgKrgdQzO0ZXVj7nXwHL4GJCtEB6c1bFE=";
+    inherit (release.source) rev hash;
   };
   corpora = import ./harness/lyren_ports/corpora.nix { inherit pkgs; };
   lock = builtins.fromJSON (builtins.readFile ./flake.lock);
@@ -163,7 +162,8 @@ let
         --lyr ${compiler}/bin/lyr ${baselineFlags} \
         --blood ${blood}/blood --fast-float ${corpora.fastFloat} \
         --image-libs ${lib.escapeShellArg imageLibs} \
-        --blood-source ${bloodSource} --toml-test ${corpora.tomlTest} \
+        --blood-source ${bloodSource} --blood-source-revision ${release.source.rev} \
+        --toml-test ${corpora.tomlTest} \
         --toml-files ${corpora.tomlFiles} --toml-crates ${corpora.tomlCrates} \
         --toml-modules ${corpora.tomlModules} "$@"
     '';
