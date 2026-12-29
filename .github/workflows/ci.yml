@@ -80,7 +80,7 @@ jobs:
       - name: Check for private hostnames, paths, or session IDs
         run: |
           set -euo pipefail
-          if git grep -n -I -E '(kitbox|/Users/|/home/exedev|\bses_|tail[0-9a-f]{6}\.ts\.net|exedev|/private/var|/var/folders)' -- ':(exclude).github/workflows/ci.yml'; then
+          if git grep -l -I -E -f harness/private-metadata.txt -- ':(exclude)harness/private-metadata.txt'; then
             echo "::error::Private host, path, or session identifier detected in tracked files."
             exit 1
           fi

@@ -101,6 +101,14 @@ def exercise(snapshot, folder):
         publish(second, ok=False)
     with changed(pair, pair.read_text().replace('"stdout_sha256": "', '"stdout_sha256": "0', 1)):
         publish(second, ok=False)
+    receipt = pair.with_suffix(".json")
+    for path, metadata in ((receipt, {"source": {"visibility": "  Private (internal)"}}),
+                           (receipt, {"directory": str(Path("/", "Users", "example"))}),
+                           (pair, {"session": "ses" + "_example"})):
+        lines = path.read_text().splitlines() if path == pair else [path.read_text()]
+        lines[0] = json.dumps({**json.loads(lines[0]), **metadata})
+        with changed(path, "\n".join(lines) + "\n"):
+            publish(second, ok=False)
     with changed(report / "index.html", "stale"):
         publish(second, ok=False)
     assert remote("benchmarks") == second and remote("main") == head

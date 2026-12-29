@@ -13,16 +13,30 @@ import sys
 from statistics import median
 
 import gen_lyren as chart
-from validate_receipts import load_strict
+from validate_receipts import load_strict, _reject_constant
 from lyren_pins import validate
 
 TEMPLATE = Path(__file__).with_name("lyren_report.html")
+PRIVATE = re.compile(Path(__file__).with_name("private-metadata.txt").read_text().strip())
 SYSTEMS = {"linux-x86_64": ("Linux", "x86_64"), "macos-arm64": ("Darwin", "arm64")}
 # Requiring the same files on both hosts alone would accept a missing job on both.
 CASES = {"compile-time": 4, "smhasher3-hash": 4, "csv": 5, "bvr41": 8,
          "float-url": 1, "image": 2, "toml": 4}
 NAMES = {"lyren": "Lyren", **{key: name for key, name, _ in chart.TABLE_RIVALS},
          "rust-owned": "Rust owned", chart.BASELINE: "Baseline"}
+
+
+def check_public(path, text):
+    if PRIVATE.search(text):
+        raise ValueError(f"{path.name}: private metadata")
+
+
+def public_record(path, record):
+    check_public(path, json.dumps(record, ensure_ascii=False))
+    source = record.get("source")
+    if isinstance(source, dict) and str(source.get("visibility", "")).strip().lower().startswith("private"):
+        raise ValueError(f"{path.name}: private record")
+    return record
 
 
 def check_samples(path, doc):
@@ -32,7 +46,8 @@ def check_samples(path, doc):
     if (runs < 1 or warmup < 0 or set(labels) != set(doc["summary"])
             or "lyren" not in labels or len(labels) < 2):
         raise ValueError(f"{path}: inconsistent program list or round count")
-    samples = iter(map(json.loads, path.read_text().splitlines()))
+    samples = (public_record(path, json.loads(line, parse_constant=_reject_constant))
+               for line in path.read_text().splitlines())
     times = {key: [] for key in labels}
     for i in range(-warmup, runs):
         for label in labels if i % 2 == 0 else reversed(labels):
@@ -61,9 +76,7 @@ def receipts(root, pins):
     for host, system in SYSTEMS.items():
         found = Counter()
         for path in sorted((base / host).rglob("*.json")):
-            doc = load_strict(path)
-            if str(doc.get("source", {}).get("visibility", "")).lower().startswith("private"):
-                raise ValueError(f"{path}: private receipt")
+            doc = public_record(path, load_strict(path))
             tools = doc["tools"]
             if (doc["mode"] != "bench" or doc["locked"] is not False
                     or doc["publishable"] is not False or (doc["system"], doc["machine"]) != system
@@ -133,7 +146,8 @@ def website(root, pins, baseline):
 
 
 def generate(root):
-    pins = json.loads((root / "pins.json").read_text())
+    path = root / "pins.json"
+    pins = public_record(path, load_strict(path))
     validate(pins["defaults"])
     validate(pins["measured"])
     if (not re.fullmatch("[0-9a-f]{40}", pins["source"]) or type(pins["run"]) is not int
@@ -175,6 +189,8 @@ def main():
             parser.error("missing PNG rendition of the chart")
         allowed = {*generated, "pins.json", chart.picture(chart.CHART)}
         for f in root.rglob("*"):
+            if f.is_file() and f != png:
+                check_public(f, f.read_text())
             if f.is_file() and not f.is_relative_to(root / "results/lyren"):
                 if f.relative_to(root).as_posix() not in allowed:
                     parser.error(f"unexpected file {f}")
