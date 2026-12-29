@@ -40,6 +40,24 @@ and its rivals stay together. Measurements are directional and follow the
 [publication rules](METHODOLOGY.md). The [kernel guide](benches/clbg-kernels/lyren/)
 explains pin selection and the separate experimental ports.
 
+## Compare a change to a port
+
+Set `trial` to a single suite and `previous_ports` to the full commit of the
+benchmark sources before the edit. The two programs use the same pinned compiler,
+inputs and flags, in alternating order on the same runner. A failure to build or
+verify either port fails the comparison. The older port is labelled
+`lyren-previous` in place of the historical compiler baseline.
+
+```sh
+gh workflow run lyren.yml --ref "$(git branch --show-current)" \
+  -f trial=compile-time -f previous_ports="$(git rev-parse origin/main)" -f runs=10
+```
+
+Use `clbg` for the five strict ports, `tuned` or `simd` for the separate experiments,
+or a suite name such as `image`. Each trial runs on the two standard runners and
+keeps its results in the workflow artefacts. It cannot publish or compare runner
+sizes. Omitting `previous_ports` keeps the usual comparisons for that suite.
+
 ## Blacksmith account
 
 GitHub Actions uses the organisation's runner integration. It needs no personal
