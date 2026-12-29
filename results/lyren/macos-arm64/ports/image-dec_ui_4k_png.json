@@ -35,7 +35,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "c83fed18aaf14707e66a7465934f486f0d46fdbbe71952a89c1b820d52a091b1",
-  "clbg_driver_sha256": "348e835479433b7a456e12884cb045484f7c654a35fd9cdb3c4bac512795c6de",
+  "clbg_driver_sha256": "5a8ee495a19e38d8837c76b4049ec87dd2a5cdfd671e30b229f9809199979f3b",
   "suite": "image",
   "program": "dec_ui_4k_png",
   "scope": "idiomatic-safe",
@@ -136,7 +136,7 @@
       ]
     }
   },
-  "started": "2026-12-29T18:13:50.720695+00:00",
+  "started": "2026-12-29T19:12:18.704417+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -144,31 +144,31 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 220.829,
-      "mad_ms": 2.3933540000000164,
-      "minimum_ms": 216.770625,
-      "maximum_ms": 230.156417,
+      "median_ms": 214.09310399999998,
+      "mad_ms": 1.4652289999999937,
+      "minimum_ms": 212.278375,
+      "maximum_ms": 218.065917,
       "peak_rss_bytes": 68780032
     },
     "lyren-baseline": {
-      "median_ms": 497.14168700000005,
-      "mad_ms": 2.991791000000063,
-      "minimum_ms": 492.536541,
-      "maximum_ms": 532.521583,
+      "median_ms": 490.5820625,
+      "mad_ms": 4.580208499999998,
+      "minimum_ms": 485.454458,
+      "maximum_ms": 501.4925,
       "peak_rss_bytes": 101629952
     },
     "c": {
-      "median_ms": 128.120854,
-      "mad_ms": 0.6517090000000039,
-      "minimum_ms": 126.896834,
-      "maximum_ms": 140.123375,
+      "median_ms": 125.05654150000001,
+      "mad_ms": 1.5280624999999972,
+      "minimum_ms": 123.075875,
+      "maximum_ms": 129.378417,
       "peak_rss_bytes": 68993024
     },
     "blood-0.0.26": {
-      "median_ms": 59.5329375,
-      "mad_ms": 1.1594795000000033,
-      "minimum_ms": 57.97475,
-      "maximum_ms": 66.928625,
+      "median_ms": 58.127896,
+      "mad_ms": 1.5427084999999998,
+      "minimum_ms": 55.342125,
+      "maximum_ms": 63.918,
       "peak_rss_bytes": 69271552
     }
   },
