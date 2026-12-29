@@ -122,8 +122,11 @@ def workload(host, suite, name, doc):
     if set(doc["summary"]) - NAMES.keys():
         raise ValueError(f"{filename}: a comparison is missing from the report")
     scope = doc["scope"] + (f" · N = {doc['n']:,}" if kernel else "")
+    cpu = doc["tools"]["cpu"]
+    if doc.get("runner"):
+        cpu += f" · {doc['runner']} · {doc['logical_cpus']} visible CPUs"
     return dict(group=suite, name=name, scope=scope, runs=doc["runs"], warmups=doc["warmup"],
-                cpu=doc["tools"]["cpu"], values=values, note=chart.compilers([doc]),
+                cpu=cpu, values=values, note=chart.compilers([doc]),
                 raw=f"results/lyren/{host}/{filename}.json")
 
 

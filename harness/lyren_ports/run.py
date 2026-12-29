@@ -393,6 +393,7 @@ def main():
     if set(names) - set(SUITES) or len(set(names)) != len(names):
         parser.error("choose distinct suites from " + ", ".join(SUITES))
     path, revision = os.environ["PATH"], os.environ["LYREN_REVISION"]
+    runner = clbg.runner_info()
     folder = clbg.evidence_folder(opts.output, "lyren-ports-")
     print(f"Local evidence: {folder}", flush=True)
     run_suite = {"compile-time": compile_time, "smhasher3-hash": smhasher,
@@ -407,7 +408,7 @@ def main():
                           TMPDIR=str(work), LC_ALL="C", BLOOD_CPU=clbg.CPU, BLOOD_JOBS="3")
         context = dict(
             system=platform.system(), machine=platform.machine(), release=platform.release(),
-            tools=versions(opts, names), mode=opts.mode, locked=False, publishable=False,
+            **runner, tools=versions(opts, names), mode=opts.mode, locked=False, publishable=False,
             blood_cpu=clbg.CPU,
             driver_sha256=clbg.digest(Path(__file__).read_bytes()),
             clbg_driver_sha256=clbg.digest(Path(clbg.__file__).read_bytes()),

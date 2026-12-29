@@ -96,6 +96,15 @@ def host_tools(opts):
     return versions
 
 
+def runner_info():
+    label = os.environ.get("BENCHMARK_RUNNER")
+    if not label:
+        return {}
+    if not re.fullmatch(r"blacksmith-[0-9]+vcpu-(?:ubuntu|macos)-[0-9]+", label):
+        raise ValueError("invalid benchmark runner label")
+    return {"runner": label, "logical_cpus": os.cpu_count()}
+
+
 def blood_version(driver):
     version = command([driver, "--version"]).decode().strip()
     if version.split()[:2] != ["blood", BLOOD_PIN]:
@@ -442,6 +451,7 @@ def main():
         opts.baseline_lyr = None
         opts.ports = HERE / "variants"
     path = os.environ["PATH"]
+    runner = runner_info()
     rows = manifest()
     folder = evidence_folder(opts.output, "clbg-")
     print(f"Local evidence: {folder}", flush=True)
@@ -454,7 +464,7 @@ def main():
                           LC_ALL="C", BLOOD_CPU=CPU, BLOOD_JOBS="3")
         context = dict(
             system=platform.system(), machine=platform.machine(), release=platform.release(),
-            tools=tools(opts), mode=opts.mode, locked=False, publishable=False,
+            **runner, tools=tools(opts), mode=opts.mode, locked=False, publishable=False,
             reference="0e90979cd3e180ba52350dc0aea21c9154237f90",
             blood_cpu=CPU, blood_jobs=3, thin=opts.thin, driver_sha256=digest(Path(__file__).read_bytes()),
             manifest_sha256=digest((SUITE / "bench.toml").read_bytes()),

@@ -10,6 +10,8 @@ on:
       - flake.nix
       - package.nix
       - harness/lyren_pins.py
+      - harness/lyren_download.sh
+      - harness/compare_runners.py
       - harness/lyren_publish.sh
       - harness/test_lyren_publish.py
       - flake.lock
@@ -23,8 +25,13 @@ on:
       - benches/toml/**
       - harness/lyren_ports/**
       - .github/workflows/lyren.yml
+  pull_request:
   workflow_dispatch:
     inputs:
+      compare_runners:
+        description: Compare two runner sizes per OS without publishing
+        type: boolean
+        default: false
       candidate:
         description: Commit of ubugeeei-prod/lyren to measure next to the pinned one
         type: string
@@ -38,13 +45,13 @@ permissions:
 
 # Each run waits its turn: a scheduled run with nothing new must not replace a waiting one.
 concurrency:
-  group: lyren-${{ github.ref }}-${{ inputs.candidate }}
+  group: lyren-${{ github.ref }}-${{ inputs.candidate }}-${{ inputs.compare_runners || false }}
   queue: max
 
 jobs:
   # Read main once. Queued jobs use that source and the same accepted pins throughout.
   pins:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     outputs:
       commit: ${{ steps.pins.outputs.commit }}
@@ -54,15 +61,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
-        if: github.event_name != 'push' && github.ref == 'refs/heads/main' && !inputs.candidate
+        if: github.event_name != 'push' && github.ref == 'refs/heads/main' && !inputs.candidate && !inputs.compare_runners
       - name: Check receipt sources and warmup handling
         run: python3 -B benches/clbg-kernels/lyren/test_run.py
       - id: pins
         env:
           GH_TOKEN: ${{ github.token }}
-          FOLLOW: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' && !inputs.candidate }}
+          FOLLOW: ${{ github.event_name != 'push' && github.ref == 'refs/heads/main' && !inputs.candidate && !inputs.compare_runners }}
         run: |
           source=$(git rev-parse HEAD)
           previous=
@@ -90,23 +98,33 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        size: ${{ fromJSON(inputs.compare_runners && '["standard", "compact"]' || '["standard"]') }}
         os: [ubuntu-24.04, macos-15]
         # A program and all its rivals stay in one job, since every job may get another
         # processor. The groups take about the same time.
         group: [clbg, compile-bvr41, hash-csv-float, toml-image]
         include:
+          - os: ubuntu-24.04
+            standard: blacksmith-32vcpu-ubuntu-2404
+            compact: blacksmith-8vcpu-ubuntu-2404
+          - os: macos-15
+            standard: blacksmith-12vcpu-macos-15
+            compact: blacksmith-6vcpu-macos-15
           - group: compile-bvr41
             suites: compile-time bvr41
           - group: hash-csv-float
             suites: smhasher3-hash csv float-url
           - group: toml-image
             suites: image toml
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    runs-on: ${{ matrix[matrix.size] }}
+    timeout-minutes: 45
+    env:
+      BENCHMARK_RUNNER: ${{ matrix[matrix.size] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.pins.outputs.commit }}
+          persist-credentials: false
       - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
       - name: Take the pins of this run
         env:
@@ -195,7 +213,7 @@ jobs:
             [[ -e $file ]] || continue
             jq -r '
               "### \(.kernel // "\(.suite) \(.program)") \(.n // "")", "",
-              "\(.tools.cpu), \(.runs) runs. Directional: shared runner, no lock.", "",
+              "\(.runner), \(.tools.cpu), \(.logical_cpus) visible CPUs, \(.runs) runs. Directional, no lock.", "",
               "| Program | Median (ms) | MAD (ms) | Least (ms) | Instructions |",
               "| --- | ---: | ---: | ---: | ---: |",
               (.summary | to_entries[] | [.key, .value.median_ms, .value.mad_ms,
@@ -207,14 +225,36 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: lyren-${{ matrix.os }}-${{ matrix.group }}
+          name: lyren-${{ matrix.os }}-${{ matrix.group }}${{ matrix.size == 'compact' && '-compact' || '' }}
           path: results-ci
+
+  compare:
+    needs: [pins, bench]
+    if: inputs.compare_runners
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the same workloads across runner sizes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINS: ${{ needs.pins.outputs.pins }}
+        run: |
+          paired="$RUNNER_TEMP/paired"
+          bash harness/lyren_download.sh "$paired/standard"
+          bash harness/lyren_download.sh "$paired/compact" -compact
+          python3 -B harness/compare_runners.py "$paired" >> "$GITHUB_STEP_SUMMARY"
 
   # Keep the previous report live until all eight jobs and the sample checks succeed.
   publish:
     needs: [pins, bench]
-    if: github.ref == 'refs/heads/main' && !inputs.candidate
-    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.candidate && !inputs.compare_runners
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     permissions:
       actions: read
@@ -235,12 +275,7 @@ jobs:
           echo "REPORT=$REPORT" >> "$GITHUB_ENV"
           mkdir "$REPORT"
           jq . <<< "$PINS" > "$REPORT/pins.json"
-          for group in clbg compile-bvr41 hash-csv-float toml-image; do
-            gh run download "$GITHUB_RUN_ID" -n "lyren-ubuntu-24.04-$group" \
-              -D "$REPORT/results/lyren/linux-x86_64"
-            gh run download "$GITHUB_RUN_ID" -n "lyren-macos-15-$group" \
-              -D "$REPORT/results/lyren/macos-arm64"
-          done
+          bash harness/lyren_download.sh "$REPORT"
       - name: Check the samples, draw the chart and build both reports
         run: |
           python3 -B harness/gen_lyren.py --check

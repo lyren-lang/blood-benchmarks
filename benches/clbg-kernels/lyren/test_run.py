@@ -15,6 +15,16 @@ import run as clbg
 
 
 class Sources(unittest.TestCase):
+    def test_runner_metadata(self):
+        label = "blacksmith-8vcpu-ubuntu-2404"
+        with patch.dict(os.environ, BENCHMARK_RUNNER=label), patch("os.cpu_count", return_value=8):
+            self.assertEqual(clbg.runner_info(), {"runner": label, "logical_cpus": 8})
+        with patch.dict(os.environ, BENCHMARK_RUNNER=""):
+            self.assertEqual(clbg.runner_info(), {})
+        with patch.dict(os.environ, BENCHMARK_RUNNER="a host name"):
+            with self.assertRaises(ValueError):
+                clbg.runner_info()
+
     def test_experiments_only_record_their_own_sources(self):
         root = clbg.HERE / "variants"
         for family, kernels in clbg.VARIANTS.items():

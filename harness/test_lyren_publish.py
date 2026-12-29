@@ -10,6 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from compare_runners import compare
 from lyren_pins import defaults, select, validate
 from lyren_ports import latest_blood
 from lyren_results import generate
@@ -64,7 +65,33 @@ def check_release():
     raise AssertionError("accepted a missing source pin")
 
 
+def check_comparison(snapshot, root):
+    pins = json.loads((snapshot / "pins.json").read_text())
+    for size, linux, mac in (("standard", 32, 12), ("compact", 8, 6)):
+        target = root / size / "results"
+        shutil.copytree(snapshot / "results", target)
+        for path in target.rglob("*.json"):
+            data = json.loads(path.read_text())
+            cpus, os_name = (linux, "ubuntu-2404") if data["system"] == "Linux" else (mac, "macos-15")
+            data.update(runner=f"blacksmith-{cpus}vcpu-{os_name}", logical_cpus=cpus)
+            path.write_text(json.dumps(data))
+    table = "\n".join(compare(root, pins))
+    assert table.count("+0.0%") == len(list((root / "standard/results").rglob("*.json")))
+    receipt = root / "compact/results/lyren/linux-x86_64/nbody.json"
+    data = json.loads(receipt.read_text())
+    for change in ({"n": 1}, {"runner": "blacksmith-32vcpu-ubuntu-2404"},
+                   {"stdout_sha256": "0" * 64}):
+        with changed(receipt, json.dumps({**data, **change})):
+            try:
+                list(compare(root, pins))
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"compared incompatible receipts after {change}")
+
+
 def exercise(snapshot, folder):
+    check_comparison(snapshot, folder / "comparison")
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="Example", GIT_AUTHOR_EMAIL="example@example.org",
                GIT_COMMITTER_NAME="Example", GIT_COMMITTER_EMAIL="example@example.org")

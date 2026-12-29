@@ -72,7 +72,7 @@ env:
 jobs:
   privacy-and-docs:
     name: Privacy, receipts & generated site
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -124,6 +124,8 @@ jobs:
           bash benches/lossless/verify.sh
           bash -n harness/lyren_ports/apply_pins.sh
           bash -n harness/lyren_publish.sh
+          bash -n harness/lyren_download.sh
+          python3 -B scripts/test_repository.py
           python3 -m py_compile harness/lyren_pins.py harness/lyren_results.py harness/test_lyren_publish.py
           python3 -m py_compile harness/gen_site.py harness/gen_charts.py harness/gen_lyren.py harness/lyren_ports/latest_blood.py harness/lyren_ports/latest_lyren.py harness/validate_receipts.py benches/grep/run_grep.py
 
@@ -144,7 +146,7 @@ jobs:
 
   changes:
     name: Detect modified benchmark suites
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     outputs:
       suites: ${{ steps.matrix.outputs.suites }}
@@ -281,7 +283,7 @@ jobs:
     name: Check ${{ matrix.suite }}
     needs: changes
     if: needs.changes.outputs.has_suites == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     strategy:
       fail-fast: false
