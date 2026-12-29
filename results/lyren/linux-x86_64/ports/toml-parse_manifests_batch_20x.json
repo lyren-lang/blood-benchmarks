@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "f803a60d8d82848361a77ffe38a0319932cb06e7fe1222e3117810d6369c487f",
+      "sha256": "eb4a508d76200f452901452e00d95bfbe54d0770d5ea597ae60910c63acd5734",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-29T21:27:44.094286+00:00",
+  "started": "2026-12-29T21:37:14.796667+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 12.035243999999999,
-      "mad_ms": 0.07786500000000007,
-      "minimum_ms": 11.926747,
-      "maximum_ms": 12.335256
+      "median_ms": 13.322636500000002,
+      "mad_ms": 0.056570000000001563,
+      "minimum_ms": 13.255576,
+      "maximum_ms": 13.910406
     },
     "lyren-baseline": {
-      "median_ms": 19.012869000000002,
-      "mad_ms": 0.04550949999999965,
-      "minimum_ms": 18.88699,
-      "maximum_ms": 19.085039
+      "median_ms": 20.9729405,
+      "mad_ms": 0.1436124999999997,
+      "minimum_ms": 20.675716,
+      "maximum_ms": 21.515708
     },
     "rust": {
-      "median_ms": 24.730179999999997,
-      "mad_ms": 0.14842649999999935,
-      "minimum_ms": 24.416191,
-      "maximum_ms": 25.090285
+      "median_ms": 26.6938095,
+      "mad_ms": 0.27600850000000143,
+      "minimum_ms": 26.304379,
+      "maximum_ms": 27.05485
     },
     "rust-owned": {
-      "median_ms": 36.5758555,
-      "mad_ms": 0.07357700000000023,
-      "minimum_ms": 36.232462,
-      "maximum_ms": 36.737241
+      "median_ms": 39.2967615,
+      "mad_ms": 0.15507249999999928,
+      "minimum_ms": 38.791084,
+      "maximum_ms": 40.022792
     },
     "go": {
-      "median_ms": 100.950006,
-      "mad_ms": 0.9827985000000012,
-      "minimum_ms": 99.582612,
-      "maximum_ms": 108.91476
+      "median_ms": 126.24103249999999,
+      "mad_ms": 1.7101755000000054,
+      "minimum_ms": 122.874078,
+      "maximum_ms": 130.104975
     }
   },
   "runs": 10
