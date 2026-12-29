@@ -4,6 +4,7 @@ let env.core.effect.(diverge, state)
 let env.core.mem.(mut, ref)
 let env.core.num.(f64, u32)
 let env.core.option.(none, some)
+let env.core.simd.(simd)
 let env.std.host.(failure)
 let env.decimal.(nine)
 let env.std.math.(sqrt)
@@ -100,53 +101,200 @@ let energy : ref system -> u32 -> f64 -> f64 / diverge :=
   )
   | _ _ e -> e
 
-let pairs :
-  mut system -> f64 -> u32 -> u32 -> f64 -> f64 -> f64 -> f64 -> () / state, diverge :=
-  | s dt i j xi yi zi mi when i < 5 ∧ j < 5 -> (
-    let dx       := xi - s.x[j];
-    let dy       := yi - s.y[j];
-    let dz       := zi - s.z[j];
-    let dsquared := dx * dx + dy * dy + dz * dz;
-    let distance := sqrt dsquared;
-    let mag      := dt / (dsquared * distance);
-    let mjm      := s.mass[j] * mag;
-    let mim      := mi * mag;
-    s.vx[i] := s.vx[i] - dx * mjm;
-    s.vy[i] := s.vy[i] - dy * mjm;
-    s.vz[i] := s.vz[i] - dz * mjm;
-    s.vx[j] := s.vx[j] + dx * mim;
-    s.vy[j] := s.vy[j] + dy * mim;
-    s.vz[j] := s.vz[j] + dz * mim;
-    pairs s dt i (j + 1) xi yi zi mi
-  )
-  | _ _ _ _ _ _ _ _ -> ()
+let pair := simd f64 2
 
-let velocities : mut system -> f64 -> u32 -> () / state, diverge :=
-  | s dt i when i < 5 -> (
-    let xi := s.x[i];
-    let yi := s.y[i];
-    let zi := s.z[i];
-    let mi := s.mass[i];
-    pairs s dt i (i + 1) xi yi zi mi;
-    velocities s dt (i + 1)
-  )
-  | _ _ _ -> ()
+let two : f64 -> f64 -> pair :=
+  | x y -> simd.shuffle (0, 1) (simd.splat 1 x) (simd.splat 1 y)
 
-let positions : mut system -> f64 -> u32 -> () / state, diverge :=
-  | s dt i when i < 5 -> (
-    s.x[i] := s.x[i] + dt * s.vx[i];
-    s.y[i] := s.y[i] + dt * s.vy[i];
-    s.z[i] := s.z[i] + dt * s.vz[i];
-    positions s dt (i + 1)
+// A holds the Sun and Jupiter. B holds Saturn and Uranus. Neptune packs x
+// and y together. Its z stays scalar. Keep the hot loop pure (no mut system)
+// and compute the final energy directly from registers when the countdown ends.
+let finish_energy :
+  pair -> pair -> pair ->
+  pair -> pair -> pair -> pair -> pair -> pair -> pair -> f64 ->
+  pair -> f64 -> pair -> pair -> pair -> pair -> pair -> pair ->
+    f64 / diverge :=
+  | m_a m_b m_neptune ax ay az bx by bz nxy nz nvxy nvz avx avy avz bvx bvy bvz -> (
+    let s := system (
+      x := [
+        simd.lane 0 ax, simd.lane 1 ax, simd.lane 0 bx, simd.lane 1 bx, simd.lane 0 nxy
+      ],
+      y := [
+        simd.lane 0 ay, simd.lane 1 ay, simd.lane 0 by, simd.lane 1 by, simd.lane 1 nxy
+      ],
+      z := [
+        simd.lane 0 az, simd.lane 1 az, simd.lane 0 bz, simd.lane 1 bz, nz
+      ],
+      vx := [
+        simd.lane 0 avx, simd.lane 1 avx, simd.lane 0 bvx, simd.lane 1 bvx,
+        simd.lane 0 nvxy
+      ],
+      vy := [
+        simd.lane 0 avy, simd.lane 1 avy, simd.lane 0 bvy, simd.lane 1 bvy,
+        simd.lane 1 nvxy
+      ],
+      vz := [
+        simd.lane 0 avz, simd.lane 1 avz, simd.lane 0 bvz, simd.lane 1 bvz, nvz
+      ],
+      mass := [
+        simd.lane 0 m_a, simd.lane 1 m_a, simd.lane 0 m_b, simd.lane 1 m_b,
+        simd.lane 0 m_neptune
+      ]
+    );
+    energy s 0 0
   )
-  | _ _ _ -> ()
 
-let advance_steps : mut system -> u32 -> f64 -> () / state, diverge :=
-  | _ 0 _  -> ()
-  | s n dt -> (
-    velocities s dt 0;
-    positions s dt 0;
-    advance_steps s (n - 1) dt
+let advance_energy : ref system -> u32 -> f64 -> f64 / diverge :=
+  | s steps dt -> (
+    let m_neptune := simd.splat 2 s.mass[4];
+    let m_a := two s.mass[0] s.mass[1];
+    let m_b := two s.mass[2] s.mass[3];
+    // Opposite signs let both lanes subtract a change from the same displacement.
+    let signed_a := two s.mass[1] (-0.0 - s.mass[0]);
+    let signed_b := two s.mass[3] (-0.0 - s.mass[2]);
+    let ax := two s.x[0] s.x[1];
+    let ay := two s.y[0] s.y[1];
+    let az := two s.z[0] s.z[1];
+    let bx := two s.x[2] s.x[3];
+    let by := two s.y[2] s.y[3];
+    let bz := two s.z[2] s.z[3];
+    let nxy := two s.x[4] s.y[4];
+    let nz := s.z[4];
+    let nvxy := two s.vx[4] s.vy[4];
+    let nvz := s.vz[4];
+    let avx := two s.vx[0] s.vx[1];
+    let avy := two s.vy[0] s.vy[1];
+    let avz := two s.vz[0] s.vz[1];
+    let bvx := two s.vx[2] s.vx[3];
+    let bvy := two s.vy[2] s.vy[3];
+    let bvz := two s.vz[2] s.vz[3];
+    steps_left steps m_neptune m_a m_b signed_a signed_b (simd.splat 2 dt)
+      ax ay az bx by bz nxy nz
+      nvxy nvz avx avy avz bvx bvy bvz
+  )
+
+let steps_left :
+  u32 ->
+  pair -> pair -> pair -> pair -> pair -> pair ->
+  pair -> pair -> pair -> pair -> pair -> pair -> pair -> f64 ->
+  pair -> f64 -> pair -> pair -> pair -> pair -> pair -> pair ->
+    f64 / diverge :=
+  | 0 m_neptune m_a m_b _ _ _
+    ax ay az bx by bz nxy nz
+    nvxy nvz avx avy avz bvx bvy bvz ->
+    finish_energy m_a m_b m_neptune
+      ax ay az bx by bz nxy nz nvxy nvz avx avy avz bvx bvy bvz
+  | left m_neptune m_a m_b signed_a signed_b step
+    ax ay az bx by bz nxy nz
+    nvxy nvz avx avy avz bvx bvy bvz -> (
+    // Both separations use the old positions. Start both square roots before
+    // updating velocities in encounter order.
+    let dx_sat := ax - simd.shuffle (0, 0) bx bx;
+    let dy_sat := ay - simd.shuffle (0, 0) by by;
+    let dz_sat := az - simd.shuffle (0, 0) bz bz;
+    let r2_sat := dx_sat * dx_sat + dy_sat * dy_sat + dz_sat * dz_sat;
+    let scale_sat := step / (r2_sat * simd.sqrt r2_sat);
+
+    // Lane 0 pairs the Sun with Jupiter and lane 1 pairs Saturn with Uranus.
+    let dx_inside := simd.shuffle (0, 2) ax bx - simd.shuffle (1, 3) ax bx;
+    let dy_inside := simd.shuffle (0, 2) ay by - simd.shuffle (1, 3) ay by;
+    let dz_inside := simd.shuffle (0, 2) az bz - simd.shuffle (1, 3) az bz;
+    let r2_inside :=
+      dx_inside * dx_inside + dy_inside * dy_inside + dz_inside * dz_inside;
+    let scale_inside := step / (r2_inside * simd.sqrt r2_inside);
+    let change_a := signed_a * simd.shuffle (0, 0) scale_inside scale_inside;
+    let avx_1 := avx - simd.shuffle (0, 0) dx_inside dx_inside * change_a;
+    let avy_1 := avy - simd.shuffle (0, 0) dy_inside dy_inside * change_a;
+    let avz_1 := avz - simd.shuffle (0, 0) dz_inside dz_inside * change_a;
+
+    // Both members of A meet Saturn and then Uranus.
+    let a_on_sat := m_a * scale_sat;
+    let sat_on_a := simd.shuffle (0, 0) m_b m_b * scale_sat;
+    let sat_dvx := dx_sat * a_on_sat;
+    let avx_2 := avx_1 - dx_sat * sat_on_a;
+    let sat_dvy := dy_sat * a_on_sat;
+    let avy_2 := avy_1 - dy_sat * sat_on_a;
+    let sat_dvz := dz_sat * a_on_sat;
+    let avz_2 := avz_1 - dz_sat * sat_on_a;
+
+    let dx_ura := ax - simd.shuffle (1, 1) bx bx;
+    let dy_ura := ay - simd.shuffle (1, 1) by by;
+    let dz_ura := az - simd.shuffle (1, 1) bz bz;
+    let r2_ura := dx_ura * dx_ura + dy_ura * dy_ura + dz_ura * dz_ura;
+    let scale_ura := step / (r2_ura * simd.sqrt r2_ura);
+    let a_on_ura := m_a * scale_ura;
+    let ura_on_a := simd.shuffle (1, 1) m_b m_b * scale_ura;
+    let ura_dvx := dx_ura * a_on_ura;
+    let avx_3 := avx_2 - dx_ura * ura_on_a;
+    let bvx_1 := bvx + simd.shuffle (0, 2) sat_dvx ura_dvx;
+    let bvx_2 := bvx_1 + simd.shuffle (1, 3) sat_dvx ura_dvx;
+    let ura_dvy := dy_ura * a_on_ura;
+    let avy_3 := avy_2 - dy_ura * ura_on_a;
+    let bvy_1 := bvy + simd.shuffle (0, 2) sat_dvy ura_dvy;
+    let bvy_2 := bvy_1 + simd.shuffle (1, 3) sat_dvy ura_dvy;
+    let ura_dvz := dz_ura * a_on_ura;
+    let avz_3 := avz_2 - dz_ura * ura_on_a;
+    let bvz_1 := bvz + simd.shuffle (0, 2) sat_dvz ura_dvz;
+    let bvz_2 := bvz_1 + simd.shuffle (1, 3) sat_dvz ura_dvz;
+
+    // Saturn and Uranus meet each other only after both members of A.
+    let change_b := signed_b * simd.shuffle (1, 1) scale_inside scale_inside;
+    let bvx_3 := bvx_2 - simd.shuffle (1, 1) dx_inside dx_inside * change_b;
+    let bvy_3 := bvy_2 - simd.shuffle (1, 1) dy_inside dy_inside * change_b;
+    let bvz_3 := bvz_2 - simd.shuffle (1, 1) dz_inside dz_inside * change_b;
+
+    // Add each component of Neptune's velocity in the scalar encounter order.
+    let neptune_x := simd.shuffle (0, 0) nxy nxy;
+    let dx_an := ax - neptune_x;
+    let neptune_y := simd.shuffle (1, 1) nxy nxy;
+    let dy_an := ay - neptune_y;
+    let neptune_z := simd.splat 2 nz;
+    let dz_an := az - neptune_z;
+    let r2_an := dx_an * dx_an + dy_an * dy_an + dz_an * dz_an;
+    let scale_an := step / (r2_an * simd.sqrt r2_an);
+    let dx_bn := bx - neptune_x;
+    let dy_bn := by - neptune_y;
+    let dz_bn := bz - neptune_z;
+    let r2_bn := dx_bn * dx_bn + dy_bn * dy_bn + dz_bn * dz_bn;
+    let scale_bn := step / (r2_bn * simd.sqrt r2_bn);
+
+    let neptune_on_a := m_neptune * scale_an;
+    let a_on_neptune := m_a * scale_an;
+    let n_dvx_a := dx_an * a_on_neptune;
+    let avx_4 := avx_3 - dx_an * neptune_on_a;
+    let n_dvy_a := dy_an * a_on_neptune;
+    let nvxy_1 := nvxy + simd.shuffle (0, 2) n_dvx_a n_dvy_a;
+    let nvxy_2 := nvxy_1 + simd.shuffle (1, 3) n_dvx_a n_dvy_a;
+    let avy_4 := avy_3 - dy_an * neptune_on_a;
+    let n_dvz_a := dz_an * a_on_neptune;
+    let nvz_1 := nvz + simd.lane 0 n_dvz_a;
+    let nvz_2 := nvz_1 + simd.lane 1 n_dvz_a;
+    let avz_4 := avz_3 - dz_an * neptune_on_a;
+    let next_ax := ax + step * avx_4;
+    let next_ay := ay + step * avy_4;
+    let next_az := az + step * avz_4;
+
+    let neptune_on_b := m_neptune * scale_bn;
+    let b_on_neptune := m_b * scale_bn;
+    let n_dvx_b := dx_bn * b_on_neptune;
+    let bvx_4 := bvx_3 - dx_bn * neptune_on_b;
+    let n_dvy_b := dy_bn * b_on_neptune;
+    let nvxy_3 := nvxy_2 + simd.shuffle (0, 2) n_dvx_b n_dvy_b;
+    let nvxy_4 := nvxy_3 + simd.shuffle (1, 3) n_dvx_b n_dvy_b;
+    let bvy_4 := bvy_3 - dy_bn * neptune_on_b;
+    let n_dvz_b := dz_bn * b_on_neptune;
+    let nvz_3 := nvz_2 + simd.lane 0 n_dvz_b;
+    let nvz_4 := nvz_3 + simd.lane 1 n_dvz_b;
+    let bvz_4 := bvz_3 - dz_bn * neptune_on_b;
+    let next_nxy := nxy + step * nvxy_4;
+    let next_nz := nz + simd.lane 0 step * nvz_4;
+    let next_bx := bx + step * bvx_4;
+    let next_by := by + step * bvy_4;
+    let next_bz := bz + step * bvz_4;
+
+    steps_left (left - 1) m_neptune m_a m_b signed_a signed_b step
+      next_ax next_ay next_az next_bx next_by next_bz next_nxy next_nz
+      nvxy_4 nvz_4 avx_4 avy_4 avz_4 bvx_4 bvy_4 bvz_4
   )
 
 let main :=
@@ -156,7 +304,6 @@ let main :=
       let s := mut (initial ());
       offset s 0 0 0 0;
       let before := energy s 0 0;
-      advance_steps s n 0.01;
-      let after := energy s 0 0;
+      let after  := advance_energy s n 0.01;
       emit "${nine before}\n${nine after}\n"
     )

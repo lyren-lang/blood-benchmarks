@@ -1,40 +1,134 @@
 let env.cli.(size, emit)
-let env.core.arith.(bits)
-let env.core.array.(slice, vec)
-let env.core.bool.(bool, false, true)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, out_of_range)
-let env.core.mem.(arena, mut, ref)
-let env.core.num.(f64, i64, u32, u64)
-let env.core.option.(none, some)
-let env.std.host.(failure)
+let env.core.(
+  array.(slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, out_of_range),
+  mem.(arena, mut, ref),
+  simd.(simd),
+  num.(f64, u32, u64),
+  option.(none, some),
+)
+let env.std.(host.(failure), math.(sqrt), num.f64, vec)
 let env.decimal.(nine)
-let env.std.math.(sqrt)
-let env.std.num.f64
-let env.std.vec
 
-let entry : u64 -> u64 -> f64 / fail out_of_range :=
+let denominator : u64 -> u64 -> f64 / fail out_of_range :=
   | i j -> (
     let s := i + j;
     let d := ((s * (s + 1)) >> 1) + i + 1;
-    // Adding the exponent of 2^52 represents every smaller integer exactly.
-    let denominator := match d with
-      | _ when d < 0x10000000000000 -> bits.f64 (d + 0x4330000000000000) - 0x1p52
-      | _                           -> f64.of_i64 (i64 d);
-    1.0 / denominator
+    f64.round d
   )
 
 let row : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
-  | x i j sum when j < slice.len x -> row x i (j + 1) (sum + entry i (u64 j) * x[j])
+  | x i j sum when j < slice.len x ->
+    row x i (j + 1) (sum + (1.0 / denominator i (u64 j)) * x[j])
   | _ _ _ sum -> sum
 
 let column : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
-  | x i j sum when j < slice.len x -> column x i (j + 1) (sum + entry (u64 j) i * x[j])
+  | x i j sum when j < slice.len x ->
+    column x i (j + 1) (sum + (1.0 / denominator (u64 j) i) * x[j])
   | _ _ _ sum -> sum
+
+let pair := simd f64 2
+
+let two : f64 -> f64 -> pair :=
+  | x y -> simd.shuffle (0, 1) (simd.splat 1 x) (simd.splat 1 y)
+
+let first : bool -> u64 -> pair / fail out_of_range :=
+  | false i -> two (denominator i 0) (denominator (i + 1) 0)
+  | true i  -> two (denominator 0 i) (denominator 0 (i + 1))
+
+// In each lane consecutive denominators differ by i + j + 1, or by
+// i + j + 2 for a column. Each difference grows by one per input.
+let batch :
+  ref (slice f64) -> u32 -> pair -> pair -> pair -> pair -> pair -> pair -> pair ->
+    pair -> pair -> pair -> pair -> pair -> pair -> pair -> pair -> pair -> pair ->
+    (pair, pair, pair, pair, pair, pair, pair, pair) / diverge :=
+  | x j gap d0 d1 d2 d3 d4 d5 d6 d7 sum0 sum1 sum2 sum3 sum4 sum5 sum6 sum7
+    when j < slice.len x -> (
+      let a := simd.splat 2 x[j];
+      let unit : f64 := 1.0;
+      let one   := simd.splat 2 unit;
+      let next0 := sum0 + (one / d0) * a;
+      let next1 := sum1 + (one / d1) * a;
+      let next2 := sum2 + (one / d2) * a;
+      let next3 := sum3 + (one / d3) * a;
+      let next4 := sum4 + (one / d4) * a;
+      let next5 := sum5 + (one / d5) * a;
+      let next6 := sum6 + (one / d6) * a;
+      let next7 := sum7 + (one / d7) * a;
+      let den0  := d0 + gap;
+      let offset1 : f64 := 2.0;
+      let den1 := d1 + (gap + simd.splat 2 offset1);
+      let offset2 : f64 := 4.0;
+      let den2 := d2 + (gap + simd.splat 2 offset2);
+      let offset3 : f64 := 6.0;
+      let den3 := d3 + (gap + simd.splat 2 offset3);
+      let offset4 : f64 := 8.0;
+      let den4 := d4 + (gap + simd.splat 2 offset4);
+      let offset5 : f64 := 10.0;
+      let den5 := d5 + (gap + simd.splat 2 offset5);
+      let offset6 : f64 := 12.0;
+      let den6 := d6 + (gap + simd.splat 2 offset6);
+      let offset7 : f64 := 14.0;
+      let den7 := d7 + (gap + simd.splat 2 offset7);
+      batch x (j + 1) (
+        gap + one
+      ) den0 den1 den2 den3 den4 den5 den6 den7 next0 next1 next2 next3 next4 next5 next6 next7
+    )
+  | _ _ _ _ _ _ _ _ _ _ _ sum0 sum1 sum2 sum3 sum4 sum5 sum6 sum7 -> (
+    sum0,
+    sum1,
+    sum2,
+    sum3,
+    sum4,
+    sum5,
+    sum6,
+    sum7
+  )
 
 let multiply :
   ref (slice f64) -> mut (slice f64) -> bool -> u32 ->
-    () / state, diverge, fail out_of_range :=
+    () / state, diverge, fail bounds, fail out_of_range :=
+  // Every divisor is at most 2*n*n - 2*n + 1, exact through n = 2^26.
+  // Only the discarded update after the last division can round.
+  | x y transpose i
+    when slice.len x ≤ 67108864 ∧ slice.len y ≤ 67108864 ∧ i + 15 < slice.len y -> (
+      let k := u64 i;
+      let g := match transpose with
+        | false -> k + 1
+        | true  -> k + 2;
+      let gap := two (f64.round g) (f64.round (g + 1));
+      let initial : f64 := 0.0;
+      let zero := simd.splat 2 initial;
+      let d0   := first transpose k;
+      let d1   := first transpose (k + 2);
+      let d2   := first transpose (k + 4);
+      let d3   := first transpose (k + 6);
+      let d4   := first transpose (k + 8);
+      let d5   := first transpose (k + 10);
+      let d6   := first transpose (k + 12);
+      let d7   := first transpose (k + 14);
+      let (sum0, sum1, sum2, sum3, sum4, sum5, sum6, sum7) :=
+        batch x 0 gap d0 d1 d2 d3 d4 d5 d6 d7 zero zero zero zero zero zero zero zero;
+      y[i] := simd.lane 0 sum0;
+      y[i + 1] := simd.lane 1 sum0;
+      y[i + 2] := simd.lane 0 sum1;
+      y[i + 3] := simd.lane 1 sum1;
+      y[i + 4] := simd.lane 0 sum2;
+      y[i + 5] := simd.lane 1 sum2;
+      y[i + 6] := simd.lane 0 sum3;
+      y[i + 7] := simd.lane 1 sum3;
+      y[i + 8] := simd.lane 0 sum4;
+      y[i + 9] := simd.lane 1 sum4;
+      y[i + 10] := simd.lane 0 sum5;
+      y[i + 11] := simd.lane 1 sum5;
+      y[i + 12] := simd.lane 0 sum6;
+      y[i + 13] := simd.lane 1 sum6;
+      y[i + 14] := simd.lane 0 sum7;
+      y[i + 15] := simd.lane 1 sum7;
+      multiply x y transpose (i + 16)
+    )
   | x y transpose i when i < slice.len y -> (
     y[i] := match transpose with
       | false -> row x (u64 i) 0 0.0
@@ -45,7 +139,7 @@ let multiply :
 
 let power :
   mut (vec f64) -> mut (vec f64) -> mut (vec f64) -> u32 ->
-    () / state, diverge, fail out_of_range :=
+    () / state, diverge, fail bounds, fail out_of_range :=
   | _ _ _ 0 -> ()
   | u v tmp rounds -> (
     multiply (vec.view u)   (mut tmp[0..vec.len tmp]) false 0;

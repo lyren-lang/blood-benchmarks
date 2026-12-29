@@ -50,6 +50,9 @@ GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
 # runner give the reason.
 ARRAY_OF_STRUCTS = ("keeps an array of five bodies in scalar loops; the port packs "
                     "body pairs into 128-bit SIMD registers in encounter order")
+SPECTRAL_SIMD = ("evaluates matrix rows in scalar loops; the port divides pairs of "
+                 "denominators across sixteen rows in 128-bit SIMD lanes while preserving "
+                 "each row's summation order")
 WORDS = ("reads whole words from a buffer that is allocated once; the port puts each word "
          "together from bytes and grows its buffer")
 PICTURES = ("decodes every kind of PNG with a library; the port has its own inflate and "
@@ -62,6 +65,8 @@ DIFFERS = {
         "c": "takes each node from malloc; the port has the allocator of Lyren",
         BLOOD_LABEL: "takes each node from the allocator of Blood",
     },
+    (KERNEL_SUITE, "nbody"): dict.fromkeys(("c", BLOOD_LABEL), ARRAY_OF_STRUCTS),
+    (KERNEL_SUITE, "spectral-norm"): dict.fromkeys(("c", BLOOD_LABEL), SPECTRAL_SIMD),
     ("compile-time", "nbody"): dict.fromkeys(
         ("c", "rust", "go", BLOOD_LABEL), ARRAY_OF_STRUCTS),
     ("smhasher3-hash", "*"): dict.fromkeys(("c", BLOOD_LABEL), WORDS),
