@@ -62,13 +62,23 @@ class Sources(unittest.TestCase):
                 continue
             for kernel in kernels:
                 with self.subTest(kernel=kernel):
-                    path = root / clbg.port_name(kernel)
+                    path = root / clbg.port_name(kernel, family)
                     imports = {line.split(".")[1] for line in path.read_text().splitlines()
                                if line.startswith("let env.")}
                     expected = {f"variants/{path.name}", "variants/cli.lyr"}
                     if "decimal" in imports:
                         expected.add("variants/decimal.lyr")
-                    self.assertEqual(set(clbg.port_hashes(root, kernel)), expected)
+                    actual = clbg.port_hashes(root, kernel, family)
+                    self.assertEqual(set(actual), expected)
+
+    def test_spectral_ports_are_distinct(self):
+        root = clbg.HERE / "variants"
+        for variant, file in (("simd", "spectral_norm_simd.lyr"),
+                              ("tuned", "spectral_norm.lyr")):
+            hashes = clbg.port_hashes(root, "spectral-norm", variant)
+            self.assertEqual(set(hashes), {f"variants/{file}", "variants/cli.lyr",
+                                           "variants/decimal.lyr"})
+            self.assertEqual(hashes[f"variants/{file}"], clbg.digest((root / file).read_bytes()))
 
 
 class Warmup(unittest.TestCase):

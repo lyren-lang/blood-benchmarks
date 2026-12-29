@@ -40,7 +40,10 @@ VARIANTS = {
         "spectral-norm": [*range(1, 12), 49, 127],
         "mandelbrot": [*range(18), 31, 32, 33, 129],
     },
-    "simd": {"nbody": [*CASES["nbody"], 3, 17, 257, 4097, 65536]},
+    "simd": {
+        "nbody": [*CASES["nbody"], 3, 17, 257, 4097, 65536],
+        "spectral-norm": [*range(1, 34), 49, 127, 257],
+    },
 }
 LIMITS = {
     "fannkuch-redux": 20, "nbody": 4294967295, "spectral-norm": 1000000000,
@@ -118,15 +121,17 @@ def tools(opts):
     return dict(host_tools(opts), current=blood_version(opts.blood))
 
 
-def port_name(kernel):
+def port_name(kernel, variant="strict"):
+    if (variant, kernel) == ("simd", "spectral-norm"):
+        return "spectral_norm_simd.lyr"
     return kernel.replace("-", "_") + ".lyr"
 
 
-def port_hashes(folder, kernel):
+def port_hashes(folder, kernel, variant="strict"):
     if folder == HERE:
         paths = sorted(HERE.glob("*.lyr"))
     else:
-        paths = [folder / port_name(kernel), folder / "cli.lyr"]
+        paths = [folder / port_name(kernel, variant), folder / "cli.lyr"]
         if kernel in ("nbody", "spectral-norm"):
             paths.append(folder / "decimal.lyr")
     return {str(p.relative_to(HERE)): digest(p.read_bytes()) for p in paths}
@@ -158,7 +163,7 @@ def build(row, opts, work):
     if opts.thin:
         command([*release, "--lto=thin", "-o", target(f"thin-{BLOOD_PIN}")], cwd=package)
 
-    source = opts.ports / port_name(name)
+    source = opts.ports / port_name(name, opts.variant)
     relative = Path("benches/clbg-kernels/lyren") / source.relative_to(HERE)
     for label, driver in lyren_drivers(opts).items():
         of = lyren_source(label, opts, source, relative)
@@ -498,7 +503,8 @@ def main():
             programs, flags = build(row, opts, work)
             expected = verify(row, programs, available)
             details = dict(
-                context, kernel=name, n=row["n"], source_sha256=port_hashes(opts.ports, name),
+                context, kernel=name, n=row["n"],
+                source_sha256=port_hashes(opts.ports, name, opts.variant),
                 scope=row["tier"] if opts.variant == "strict" else f"experimental-{opts.variant}",
                 stdout_sha256=digest(expected), stdout_bytes=len(expected),
                 controls=available[name] + ["+01"], scrub_n=row["scrub_n"],

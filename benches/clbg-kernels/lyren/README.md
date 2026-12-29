@@ -127,6 +127,17 @@ baseline only has the original ports, so these runs omit it.
 | `tuned` | [spectral-norm](variants/spectral_norm.lyr) | Share each input load among five rows or columns. Convert denominators with `f64.round`, preserve the order of each sum and finish the tail one row at a time. |
 | `tuned` | [mandelbrot](variants/mandelbrot.lyr) | Fill the output buffer up front. Count down two orbits together until one escapes. Finish the other pixel and any odd tail with the scalar loop. |
 | `simd` | [nbody](variants/nbody.lyr) | Pair the Sun with Jupiter and Saturn with Uranus. Pack Neptune's x and y components together. Keep positions, velocities and masses in the loop arguments and apply each body's four changes in order. |
+| `simd` | [spectral-norm](variants/spectral_norm_simd.lyr) | Divide pairs of denominators for sixteen independent rows or columns. Keep the original summation order in each lane. |
+
+For the SIMD spectral norm, each gap between consecutive denominators grows
+by one per input. For a matrix of dimension `n`, the largest divisor is at
+`(n-1, n-1)` and equals `2*n*n - 2*n + 1`. All divisors are exact in `f64`
+through `n = 2^26`. The update after the last division in the final column
+can reach `2*n*n + 1` and round, but the loop discards it. Larger dimensions
+and incomplete groups use the scalar formula. The five-row scalar port stays
+available under `tuned`.
+When comparing previous sources, select a revision that already contains the
+requested implementation.
 
 The [argument reader](variants/cli.lyr) and [decimal formatter](variants/decimal.lyr)
 keep these programs on the direct Coda path. The original helper modules can
