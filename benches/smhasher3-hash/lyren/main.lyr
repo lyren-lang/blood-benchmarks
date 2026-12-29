@@ -1,17 +1,16 @@
-let env.core.array.(slice, vec)
-let env.core.bool.(bool, false, true)
-let env.core.effect.(diverge, fail, state)
-let env.core.failure.(bounds, oom)
-let env.core.mem.(alloc, arena, mut)
-let env.core.num.(u8, u32, u64, u128)
-let env.core.option.(none, option, some)
-let env.core.result.(err, ok)
-let env.core.text.(bytes, str, string)
-let env.std.fmt
-let env.std.host.(argument, exit, failure, success, print_error, write_output)
-let env.std.num.(hexadecimal)
-let env.std.parse
-let env.std.num.u128.(low)
+let env.core.(
+  arith.(div, mod),
+  array.(slice, vec),
+  bool.(bool, false, true),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut),
+  num.(u8, u32, u64, u128),
+  option.(none, option, some),
+  result.(err, ok),
+  text.(bytes, str, string),
+)
+let env.std.(host.(argument, exit, failure, success, print_error, write_output), parse)
 
 let secret0 : u64 := 0x2d358dccaa6c78a5
 
@@ -30,14 +29,10 @@ let secret6 : u64 := 0x90ed1765281c388c
 let secret7 : u64 := 0xaaaaaaaaaaaaaaaa
 
 let mix : u64 -> u64 -> u64 :=
-  | a b -> (
-    let product := u128 a * u128 b;
-    low product ^ low (product >> 64)
-  )
+  | a b -> (a * b) ^ u64 (u128 a * u128 b >> 64)
 
-// One test covers all eight indexes, and the lowest byte stands first.
-let word64 : u32 -> bytes -> u64 / fail bounds :=
-  | at d when at < slice.len d ∧ 7 < slice.len d - at -> (
+let word64 : u32 -> bytes -> u64 :=
+  | at d when 7 < slice.len d ∧ at < slice.len d - 7 -> (
     let low := u32 d[at]
       + (u32 d[at + 1] << 8)
       + (u32 d[at + 2] << 16)
@@ -48,18 +43,17 @@ let word64 : u32 -> bytes -> u64 / fail bounds :=
       + (u32 d[at + 7] << 24);
     u64 low + (u64 high << 32)
   )
-  | _ _ -> fail (bounds ())
+  | _ _ -> 0
 
-let word32 : u32 -> bytes -> u64 / fail bounds :=
-  | at d when at < slice.len d ∧ 3 < slice.len d - at ->
+let word32 : u32 -> bytes -> u64 :=
+  | at d when 3 < slice.len d ∧ at < slice.len d - 3 ->
     u64 (
       u32 d[at] + (u32 d[at + 1] << 8) + (u32 d[at + 2] << 16) + (u32 d[at + 3] << 24)
     )
-  | _ _ -> fail (bounds ())
+  | _ _ -> 0
 
-// One 16-byte step: a lane takes two words of the input, and one test covers both.
-let lane : u64 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
-  | secret seed at d when at < slice.len d ∧ 15 < slice.len d - at -> (
+let lane : u64 -> u64 -> u32 -> bytes -> u64 :=
+  | secret seed at d when 15 < slice.len d ∧ at < slice.len d - 15 -> (
     let a0 := u32 d[at]
       + (u32 d[at + 1] << 8)
       + (u32 d[at + 2] << 16)
@@ -76,13 +70,62 @@ let lane : u64 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
       + (u32 d[at + 13] << 8)
       + (u32 d[at + 14] << 16)
       + (u32 d[at + 15] << 24);
-    let a := u64 a0 + (u64 a1 << 32);
-    let b := u64 b0 + (u64 b1 << 32);
-    mix (a ^ secret) (b ^ seed)
+    let x := (u64 a0 + (u64 a1 << 32)) ^ secret;
+    let y := (u64 b0 + (u64 b1 << 32)) ^ seed;
+    (x * y) ^ u64 (u128 x * u128 y >> 64)
   )
-  | _ _ _ _ -> fail (bounds ())
+  | _ _ _ _ -> 0
 
-let {pub} rapidhash : bytes -> u64 -> u64 / fail bounds, diverge :=
+let finish : u64 -> u64 -> u64 -> u64 -> u64 :=
+  | a b seed i -> (
+    let x  := a ^ secret1;
+    let y  := b ^ seed;
+    let lo := (x * y) ^ secret7;
+    let hi := u64 (u128 x * u128 y >> 64) ^ secret1 ^ i;
+    (lo * hi) ^ u64 (u128 lo * u128 hi >> 64)
+  )
+
+let round : u64 -> u32 -> u32 -> u32 -> u64 -> u32 -> bytes -> u64 :=
+  | secret bound offset i seed at key when bound < i ->
+    lane secret seed (at + offset) key
+  | _ _ _ _ seed _ _ -> seed
+
+let tail : bytes -> u32 -> u64 -> u64 :=
+  | key at seed -> (
+    let len := slice.len key;
+    let i   := len - at;
+    let s1  := round secret2 16 0  i seed at key;
+    let s2  := round secret2 32 16 i s1   at key;
+    let s3  := round secret1 48 32 i s2   at key;
+    let s4  := round secret1 64 48 i s3   at key;
+    let s5  := round secret2 80 64 i s4   at key;
+    let s6  := round secret1 96 80 i s5   at key;
+    let a   := word64 (len - 16) key ^ u64 i;
+    let b   := word64 (len - 8) key;
+    finish a b s6 (u64 i)
+  )
+
+let blocks :
+  bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 / diverge :=
+  | key at see0 see1 see2 see3 see4 see5 see6
+    when 112 < slice.len key ∧ at < slice.len key - 112 -> (
+      let next0 := lane secret0 see0 at key;
+      let next1 := lane secret1 see1 (at + 16) key;
+      let next2 := lane secret2 see2 (at + 32) key;
+      let next3 := lane secret3 see3 (at + 48) key;
+      let next4 := lane secret4 see4 (at + 64) key;
+      let next5 := lane secret5 see5 (at + 80) key;
+      let next6 := lane secret6 see6 (at + 96) key;
+      blocks key (at + 112) next0 next1 next2 next3 next4 next5 next6
+    )
+  | key at see0 see1 see2 see3 see4 see5 see6 ->
+    tail key at (see0 ^ see1 ^ see6 ^ ((see2 ^ see3) ^ (see4 ^ see5)))
+
+let long : bytes -> u64 -> u64 / diverge :=
+  | key seed when 112 < slice.len key -> blocks key 0 seed seed seed seed seed seed seed
+  | key seed -> tail key 0 seed
+
+let {pub} rapidhash : bytes -> u64 -> u64 / diverge :=
   | key seed_in -> (
     let len  := slice.len key;
     let seed := seed_in ^ mix secret1 (seed_in ^ secret2);
@@ -99,64 +142,48 @@ let {pub} rapidhash : bytes -> u64 -> u64 / fail bounds, diverge :=
         finish a b (seed ^ u64 len) (u64 len)
       )
       | 0 -> finish 0 0 seed 0
-      | _ -> (
+      | _ when 0 < slice.len key -> (
         let a := (u64 key[0] << 45) | u64 key[len - 1];
         let b := u64 key[len >> 1];
         finish a b seed (u64 len)
       )
+      | _                        -> 0
   )
 
-let finish : u64 -> u64 -> u64 -> u64 -> u64 :=
-  | a b seed i -> (
-    let product := u128 (a ^ secret1) * u128 (b ^ seed);
-    mix (low product ^ secret7) (low (product >> 64) ^ secret1 ^ i)
+let hex_digit : u64 -> u8 :=
+  | n when n < 10 -> u8 (48 + n)
+  | n when n < 16 -> u8 (87 + n)
+  | _             -> 48
+
+let push_hex : u64 -> u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | _ 0 _ -> true
+  | v left out -> (
+    match vec.push (hex_digit (v >> 60)) out with
+      | err _ -> false
+      | ok _  -> push_hex (v << 4) (left - 1) out
   )
 
-// Inputs longer than 16 bytes.
-let long : bytes -> u64 -> u64 / fail bounds, diverge :=
-  | key seed when 112 < slice.len key -> blocks key 0 seed seed seed seed seed seed seed
-  | key seed -> tail key 0 seed
+let push_str : str -> mut (vec u8) -> bool / alloc, state :=
+  | s out -> match vec.append (str.bytes s) out with
+    | ok _  -> true
+    | err _ -> false
 
-// The seven lanes, 112 bytes at a time, while more than 112 are left.
-let blocks :
-  bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 ->
-    u64 / fail bounds, diverge :=
-  | key at see0 see1 see2 see3 see4 see5 see6 when 112 < slice.len key - at -> (
-    let next0 := lane secret0 see0 at key;
-    let next1 := lane secret1 see1 (at + 16) key;
-    let next2 := lane secret2 see2 (at + 32) key;
-    let next3 := lane secret3 see3 (at + 48) key;
-    let next4 := lane secret4 see4 (at + 64) key;
-    let next5 := lane secret5 see5 (at + 80) key;
-    let next6 := lane secret6 see6 (at + 96) key;
-    blocks key (at + 112) next0 next1 next2 next3 next4 next5 next6
+let push_dec_digits : u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | 0 _   -> true
+  | n out -> match push_dec_digits (div n 10) out with
+    | false -> false
+    | true  -> match vec.push (u8 (48 + mod n 10)) out with
+      | ok _  -> true
+      | err _ -> false
+
+let push_dec : u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | 0 out -> (
+    match vec.push 48 out with
+      | ok _  -> true
+      | err _ -> false
   )
-  | key at see0 see1 see2 see3 see4 see5 see6 ->
-    tail key at (see0 ^ see1 ^ see6 ^ ((see2 ^ see3) ^ (see4 ^ see5)))
+  | n out -> push_dec_digits n out
 
-// The last 1 to 112 bytes, from at on.
-let tail : bytes -> u32 -> u64 -> u64 / fail bounds :=
-  | key at seed -> (
-    let len := slice.len key;
-    let i   := len - at;
-    let s1  := round secret2 16 0  i seed at key;
-    let s2  := round secret2 32 16 i s1   at key;
-    let s3  := round secret1 48 32 i s2   at key;
-    let s4  := round secret1 64 48 i s3   at key;
-    let s5  := round secret2 80 64 i s4   at key;
-    let s6  := round secret1 96 80 i s5   at key;
-    let a   := word64 (len - 16) key ^ u64 i;
-    let b   := word64 (len - 8) key;
-    finish a b s6 (u64 i)
-  )
-
-// The lane at offset into the tail, if more than bound bytes are left.
-let round : u64 -> u32 -> u32 -> u32 -> u64 -> u32 -> bytes -> u64 / fail bounds :=
-  | secret bound offset i seed at key when bound < i ->
-    lane secret seed (at + offset) key
-  | _ _ _ _ seed _ _ -> seed
-
-// The bytes (j * 131 + 17) mod 256 in tiles of 4096, cut at len.
 let make_tile : u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
   | j out when j < 4096 -> (
     match vec.push (u8 ((j * 131 + 17) & 255)) out with
@@ -178,16 +205,20 @@ let repeat :
   )
   | _ _ _ -> true
 
-let zeros16 : u64 -> string :=
-  | n -> fmt.based hexadecimal n |> fmt.zeros 16
-
-let line : u64 -> u32 -> u64 -> mut (vec u8) -> bool / alloc, state :=
-  | seed n h out -> (
-    let text := "s=${zeros16 seed} n=${n} h=${zeros16 h}\n";
-    match vec.append (str.bytes (string.view text)) out with
-      | ok _  -> true
-      | err _ -> false
-  )
+let line : u64 -> u32 -> u64 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | seed n h out -> match push_str "s=" out with
+    | false -> false
+    | true  -> match push_hex seed 16 out with
+      | false -> false
+      | true  -> match push_str " n=" out with
+        | false -> false
+        | true  -> match push_dec n out with
+          | false -> false
+          | true  -> match push_str " h=" out with
+            | false -> false
+            | true  -> match push_hex h 16 out with
+              | false -> false
+              | true  -> push_str "\n" out
 
 let sums := (
   xor : u64,
@@ -231,16 +262,27 @@ let seeded :
       | none   -> none
       | some b -> extra data seed 1048576 b out
 
-let report : sums -> mut (vec u8) -> exit / alloc, io, state :=
-  | s out -> (
-    let text := "xor=${zeros16 s.xor} sum=${zeros16 s.sum}\n";
-    match vec.append (str.bytes (string.view text)) out with
-      | err _ -> failure 1
-      | ok _  -> emit out
-  )
+let emit : mut (vec u8) -> exit / io, state :=
+  | out -> match write_output (vec.view out) with
+    | ok _  -> success
+    | err _ -> (
+      let _ := print_error "write error\n";
+      failure 1
+    )
 
-// A bump arena takes no buffer back, and the doubling buffer of 64 MiB asks for more
-// than 256 MiB in all. The number is only a budget: the program touches what it uses.
+let report : sums -> mut (vec u8) -> exit / alloc, io, state, diverge :=
+  | s out -> match push_str "xor=" out with
+    | false -> failure 1
+    | true  -> match push_hex s.xor 16 out with
+      | false -> failure 1
+      | true  -> match push_str " sum=" out with
+        | false -> failure 1
+        | true  -> match push_hex s.sum 16 out with
+          | false -> failure 1
+          | true  -> match push_str "\n" out with
+            | false -> failure 1
+            | true  -> emit out
+
 let memory := arena 4294967295
 
 let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
@@ -264,7 +306,6 @@ let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
         )
   )
 
-// Each hash is the seed and the offset of the next one, so no two calls overlap.
 let chain : bytes -> u32 -> u64 -> u64 -> u64 / fail bounds, diverge :=
   | _ _ 0 h -> h
   | data len n h -> (
@@ -282,23 +323,15 @@ let run_bench : u32 -> u64 -> exit / alloc, io, state, fail bounds, diverge :=
       | true  -> match repeat (vec.view tile) (len + 256) buf with
         | false -> failure 1
         | true  -> (
-          let h    := chain (vec.view buf) len iters 0x123456789abcdef0;
-          let text := "${zeros16 h}\n";
-          match vec.append (str.bytes (string.view text)) out with
-            | err _ -> failure 1
-            | ok _  -> emit out
+          let h := chain (vec.view buf) len iters 0x123456789abcdef0;
+          match push_hex h 16 out with
+            | false -> failure 1
+            | true  -> match push_str "\n" out with
+              | false -> failure 1
+              | true  -> emit out
         )
   )
 
-let emit : mut (vec u8) -> exit / io, state :=
-  | out -> match write_output (vec.view out) with
-    | ok _  -> success
-    | err _ -> (
-      let _ := print_error "write error\n";
-      failure 1
-    )
-
-// A decimal number without a sign, or none. An absent argument is none as well.
 let number : u32 -> option u64 / io :=
   | at -> match argument at with
     | none -> none
@@ -306,7 +339,6 @@ let number : u32 -> option u64 / io :=
       | ok n  -> some n
       | err _ -> none
 
-// The buffer of len + 256 bytes has a u32 index, which limits len.
 let bench : () -> exit / alloc, io, state, fail bounds, diverge :=
   | () -> match (number 1, number 2) with
     | (some len, some iters) when len ≤ 4294967039 -> run_bench (u32 len) iters
