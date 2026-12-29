@@ -1,0 +1,76 @@
+let env.core.(
+  array.(slice),
+  effect.(diverge, fail, state),
+  failure.(bounds),
+  mem.(mut, ref),
+  num.(u8, u32, u64),
+  result.(err, ok),
+  text.(string),
+)
+
+let env.std.host.(exit, failure, success, print)
+
+let {pub} all : mut (slice u8) -> exit / io, state, diverge, fail bounds :=
+  | flags -> (
+    sieve 2 1 flags;
+    let (count, sum) := tally 2 0 0 1 0x0101010101010101 flags;
+    emit "${count} ${sum}\n"
+  )
+
+let {pub} odds : mut (slice u8) -> exit / io, state, diverge, fail bounds :=
+  | flags -> (
+    // Two is the only prime outside the progression that begins at three.
+    let even : u64 := match slice.len flags with
+      | n when 2 < n -> 1
+      | _            -> 0;
+    sieve 3 2 flags;
+    let (count, sum) := tally 3 even (2 * even) 2 0x0001000100010001 flags;
+    emit "${count} ${sum}\n"
+  )
+
+let emit : ref string -> exit / io :=
+  | text -> match print text with
+    | ok () -> success
+    | err _ -> failure 1
+
+let sieve : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | i stride is_comp when i * i < slice.len is_comp -> (
+    match is_comp[i] with
+      | 0 -> mark (i * i) (i * stride) is_comp
+      | _ -> ();
+    sieve (i + stride) stride is_comp
+  )
+  | _ _ _ -> ()
+
+let mark : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
+  | j step is_comp when j < slice.len is_comp -> (
+    is_comp[j] := 1;
+    mark (j + step) step is_comp
+  )
+  | _ _ _ -> ()
+
+let tally :
+  u32 -> u64 -> u64 -> u32 -> u64 -> mut (slice u8) ->
+    (u64, u64) / state, diverge, fail bounds :=
+  | i count sum stride mask is_comp
+    when i < slice.len is_comp ∧ 7 < slice.len is_comp - i -> (
+      let low := u32 is_comp[i]
+        + (u32 is_comp[i + 1] << 8)
+        + (u32 is_comp[i + 2] << 16)
+        + (u32 is_comp[i + 3] << 24);
+      let high := u32 is_comp[i + 4]
+        + (u32 is_comp[i + 5] << 8)
+        + (u32 is_comp[i + 6] << 16)
+        + (u32 is_comp[i + 7] << 24);
+      // The odd sieve never marks even positions. Every marked byte therefore
+      // subtracts from a one. Neither the count nor the offset sum can carry.
+      let primes  := mask - (u64 low + (u64 high << 32));
+      let found   := (primes * 0x0101010101010101) >> 56;
+      let offsets := (primes * 0x0001020304050607) >> 56;
+      tally (i + 8) (count + found) (sum + found * u64 i + offsets) stride mask is_comp
+    )
+  | i count sum stride mask is_comp when i < slice.len is_comp -> (
+    let prime := 1 - u64 is_comp[i];
+    tally (i + stride) (count + prime) (sum + prime * u64 i) stride mask is_comp
+  )
+  | _ count sum _ _ _ -> (count, sum)

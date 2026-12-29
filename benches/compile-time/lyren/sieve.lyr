@@ -1,57 +1,9 @@
-let env.core.(
-  array.(array, slice, vec),
-  effect.(diverge, fail, state),
-  failure.(bounds, oom),
-  mem.(alloc, arena, mut, ref),
-  num.(u8, u32, u64),
-  result.(err, ok),
-  text.(string),
-)
-let env.std.(host.(exit, failure, success, print), vec)
+let env.core.(mem.(mut, stack), num.(u8))
+let env.primes
 
 let main :=
   | () -> (
-    let n      := u32 10000000;
-    let memory := arena 33554432;
-    let flags  := mut (vec.empty_in memory ());
-    zero (n + 1) [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] flags;
-    let is_comp := mut flags[0..vec.len flags];
-    sieve 2 is_comp;
-    let (count, sum) := tally 2 0 0 is_comp;
-    emit "${count} ${sum}\n"
+    let flags   := mut (stack.array u8 10000001);
+    let is_comp := mut flags[0..10000001];
+    primes.all is_comp
   )
-
-let emit : ref string -> exit / io :=
-  | text -> match print text with
-    | ok () -> success
-    | err _ -> failure 1
-
-let zero : u32 -> array u8 16 -> mut (vec u8) -> () / alloc, fail oom, state, diverge :=
-  | n _ flags when n < 16 -> vec.grow n (| _ -> u8 0) flags
-  | n tile flags -> match vec.append tile[0..16] flags with
-    | ok _  -> zero (n - 16) tile flags
-    | err _ -> fail (oom ())
-
-let sieve : u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
-  | i is_comp when i * i < slice.len is_comp -> (
-    match is_comp[i] with
-      | 0 -> mark (i * i) i is_comp
-      | _ -> ();
-    sieve (i + 1) is_comp
-  )
-  | _ _ -> ()
-
-let mark : u32 -> u32 -> mut (slice u8) -> () / state, diverge, fail bounds :=
-  | j step is_comp when j < slice.len is_comp -> (
-    is_comp[j] := 1;
-    mark (j + step) step is_comp
-  )
-  | _ _ _ -> ()
-
-let tally :
-  u32 -> u64 -> u64 -> mut (slice u8) -> (u64, u64) / state, diverge, fail bounds :=
-  | i count sum is_comp when i < slice.len is_comp -> (
-    let prime := 1 - u64 is_comp[i];
-    tally (i + 1) (count + prime) (sum + prime * u64 i) is_comp
-  )
-  | _ count sum _ -> (count, sum)

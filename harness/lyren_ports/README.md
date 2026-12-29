@@ -37,6 +37,22 @@ nix run .#verify-ports -- csv bvr41               # some suites only
 nix run .#bench-ports -- --runs 5 --budget 5 csv  # fewer rounds
 ```
 
+## Check the two sieves
+
+The standard port marks every multiple from each prime's square in an initially
+zeroed byte array, as in C. The size is known before the run, so there is no
+growing vector. Eight adjacent flags fit in one word. The top byte of each
+product counts primes or sums their offsets within the group. These sums are
+at most 8 and 28. The remaining positions are counted individually.
+
+The separate `lyren-odd` experiment counts two once and skips even candidates.
+It uses the same storage and never marks an even byte. Run
+`nix run .#verify-ports -- --sieve-trial compile-time` to check both entry
+points against trial division at small bounds and against the full reference
+output. To measure them, choose `trial=sieve` in Blacksmith CI. A previous
+revision supplies the standard port only. The ordinary suite and the published
+charts include only the standard port.
+
 ## Conventions
 
 - After a warmup round come 3 to 10 measured ones: no new round starts once 3 of them have
