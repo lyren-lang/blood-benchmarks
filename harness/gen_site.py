@@ -5618,10 +5618,9 @@ def build_readme(
     pinned = (toolchain_version or meta["version"]).strip()
     if pinned != meta["version"]:
         compiler_pin_line = (
-            f"- **Compiler pin:** [`.blood-version`](.blood-version) (`{pinned}`); "
-            f"**displayed receipts:** `results/v{meta['version']}/` "
-            f"(pre-launch captures; `v{pinned}` reruns in progress). "
-            "`v0.0.19` is the first public `anomalyco/blood` release tarball.\n"
+            f"- New runs use [Blood v{pinned}](.blood-version). "
+            f"The original Blood scoreboard uses [v{meta['version']} receipts]"
+            f"(results/v{meta['version']}/).\n"
         )
     else:
         compiler_pin_line = f"- **Compiler pin:** [`.blood-version`](.blood-version) (`{pinned}`).\n"

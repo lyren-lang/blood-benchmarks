@@ -27,7 +27,8 @@ receipts hold the exact version.
 
 ## Run
 
-From the root of the repository:
+Use [Blacksmith CI](../../BENCHMARKS.md) for development measurements.
+To check outputs or reproduce a run with Nix, start from the repository root.
 
 ```sh
 nix run .#verify-ports                            # outputs only, no timing

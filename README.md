@@ -2,7 +2,7 @@
 
 Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and Rattle across classic language leaderboards, libraries, and CLI tools — including honest losses and noise disclosures.
 
-- **Compiler pin:** [`.blood-version`](.blood-version) (`0.0.19`); **displayed receipts:** `results/v0.0.17/` (pre-launch captures; `v0.0.19` reruns in progress). `v0.0.19` is the first public `anomalyco/blood` release tarball.
+- New runs use [Blood v0.0.26](.blood-version). The original Blood scoreboard uses [v0.0.17 receipts](results/v0.0.17/).
 - **Compiler optimization:** As of Blood `v0.0.15` (`#7875`), plain `blood --release` defaults to LLVM `-O3` (matching `rustc --release` / `clang -O3`; `v0.0.13`–`v0.0.14` defaulted to `-O1` via `#4735`), while `blood --release --lto=thin` adds ThinLTO at `-O3`.
 - **Fairness contract:** [METHODOLOGY.md](METHODOLOGY.md).
 - **Interactive showcase:** [`site/index.html`](site/index.html) (dark mode, zero external dependencies).
@@ -11,11 +11,11 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 ## Scoreboard
 
 <!-- bench:begin -->
-[![The Lyren ports against C, Rust, Go and Blood](https://raw.githubusercontent.com/ryoppippi/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.png)](https://ryoppippi.github.io/blood-benchmarks/)
+[![The Lyren ports against C, Rust, Go and Blood](https://raw.githubusercontent.com/ubugeeei-prod/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.png)](https://ubugeeei-prod.github.io/blood-benchmarks/)
 
-[Interactive results](https://ryoppippi.github.io/blood-benchmarks/) · [Tables and compiler revisions](https://github.com/ryoppippi/blood-benchmarks/tree/benchmarks) · [Raw samples](https://github.com/ryoppippi/blood-benchmarks/tree/benchmarks/results/lyren) · [SVG](https://raw.githubusercontent.com/ryoppippi/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.svg)
+[Interactive results](https://ubugeeei-prod.github.io/blood-benchmarks/) · [Tables and compiler revisions](https://github.com/ubugeeei-prod/blood-benchmarks/tree/benchmarks) · [Raw samples](https://github.com/ubugeeei-prod/blood-benchmarks/tree/benchmarks/results/lyren) · [SVG](https://raw.githubusercontent.com/ubugeeei-prod/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.svg)
 
-The latest successful Linux and macOS measurements run on shared CI hosts. These comparisons are directional. They do not establish a win under [METHODOLOGY.md](METHODOLOGY.md). Run the [CLBG kernels](benches/clbg-kernels/lyren/) or [the other ports](harness/lyren_ports/) with Nix.
+The latest successful Linux and macOS measurements run on shared CI hosts. These comparisons are directional. They do not establish a win under [METHODOLOGY.md](METHODOLOGY.md). Use [Blacksmith CI](BENCHMARKS.md) for development measurements. Run the [CLBG kernels](benches/clbg-kernels/lyren/) or [the other ports](harness/lyren_ports/) with Nix.
 
 Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
@@ -183,7 +183,7 @@ blood-benchmarks/
 
 ## Quickstart: Verify & Reproduce
 
-> **Toolchain note:** [`.blood-version`](.blood-version) is pinned to `0.0.19` — the [`anomalyco/blood` `v0.0.19`](https://github.com/anomalyco/blood/releases/tag/v0.0.19) public release tarball. Step 1 works immediately on any machine with Python 3.11+ and `jq`; Steps 2–3 require the Blood toolchain (and `BLOOD_SRC` for repository-backed suites).
+> **Toolchain note:** [`.blood-version`](.blood-version) is pinned to `0.0.26` — the [`anomalyco/blood` `v0.0.26`](https://github.com/anomalyco/blood/releases/tag/v0.0.26) public release tarball. Step 1 works immediately on any machine with Python 3.11+ and `jq`; Steps 2–3 require the Blood toolchain (and `BLOOD_SRC` for repository-backed suites).
 
 ### 1. Verify committed receipts, charts, and site (Python 3.11+ and jq)
 

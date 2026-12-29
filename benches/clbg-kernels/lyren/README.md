@@ -6,7 +6,8 @@ to them. Each program is single-threaded and computes everything at run time.
 
 ## Run
 
-Nix is the only tool to install. From the root of this repository:
+Use [Blacksmith CI](../../../BENCHMARKS.md) to time a branch or compare runner sizes.
+For output checks and independent reproduction, run Nix from the repository root.
 
 ```sh
 nix run .#verify                       # all five kernels, no timing
@@ -42,14 +43,14 @@ Mac runner after a change here. Start it by hand to measure another commit of Ly
 pinned one:
 
 ```sh
-gh workflow run lyren.yml -f candidate=COMMIT
+gh workflow run lyren.yml --repo ubugeeei-prod/blood-benchmarks -f candidate=COMMIT
 ```
 
 Each run has a summary and downloadable samples. Candidate runs leave the published
 results alone. After both hosts finish, a run of the pinned compilers on `main` publishes
-the [tables, charts and samples](https://github.com/ryoppippi/blood-benchmarks/tree/benchmarks)
+the [tables, charts and samples](https://github.com/ubugeeei-prod/blood-benchmarks/tree/benchmarks)
 on the independent `benchmarks` branch. The README links to its PNG. The
-[interactive report](https://ryoppippi.github.io/blood-benchmarks/) also shows the
+[interactive report](https://ubugeeei-prod.github.io/blood-benchmarks/) also shows the
 processor, number of rounds and raw observations for each workload.
 
 To check the last publication locally, run these commands from the repository root.
@@ -72,7 +73,7 @@ uses a disposable local Git repository.
 Once a day, and on a manual start on `main`, the workflow moves two pins:
 
 - Blood, to the latest release of `anomalyco/blood` that is no prerelease. The Lyren
-  benchmarks do not use `.blood-version`, which belongs to the other suites.
+  benchmarks keep their own pins. [`.blood-version`](../../../.blood-version) selects the compiler for the original suites.
   [`blood.json`](blood.json) names the release and the SHA-256 of its two archives, as GitHub
   gives them. The binary archives omit `pkg/image`, so the same file pins the release's
   source commit and its unpacked hash. Nix checks all three downloads.
@@ -80,7 +81,7 @@ Once a day, and on a manual start on `main`, the workflow moves two pins:
   `check`, `bootstrap` and `native` passed, if there is one.
 
 The successful run records its source revision, the two repository defaults and both
-measured versions in [pins.json](https://github.com/ryoppippi/blood-benchmarks/blob/benchmarks/pins.json).
+measured versions in [pins.json](https://github.com/ubugeeei-prod/blood-benchmarks/blob/benchmarks/pins.json).
 CI carries each measured version forward until its default changes on `main`. Local
 builds use the defaults in the checkout. To reproduce the CI compilers in a clean
 checkout of the measured revision, apply the published pins before running Nix.

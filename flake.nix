@@ -11,7 +11,7 @@
   # The ports that the baseline builds: those of this repository when all of them stood, in
   # the words that its language had.
   inputs.baseline-ports = {
-    url = "tarball+https://codeload.github.com/ryoppippi/blood-benchmarks/tar.gz/45c6d148ec107ebdd9b960652b2db3476541c5be";
+    url = "tarball+https://codeload.github.com/ubugeeei-prod/blood-benchmarks/tar.gz/45c6d148ec107ebdd9b960652b2db3476541c5be";
     flake = false;
   };
 
@@ -47,6 +47,7 @@
           inherit (verify)
             compiler
             blood
+            blacksmith
             corpora-ports
             kept
             bench

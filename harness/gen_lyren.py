@@ -472,12 +472,12 @@ def progress(found: dict[str, list[tuple[str, list[Row]]]]) -> list[str]:
             *table(header, 2, rows), ""]
 
 
-REPOSITORY = "https://github.com/ryoppippi/blood-benchmarks"
-REPORT = "https://ryoppippi.github.io/blood-benchmarks/"
+REPOSITORY = "https://github.com/ubugeeei-prod/blood-benchmarks"
+REPORT = "https://ubugeeei-prod.github.io/blood-benchmarks/"
 
 
 def readme_lines() -> list[str]:
-    raw = "https://raw.githubusercontent.com/ryoppippi/blood-benchmarks/benchmarks"
+    raw = "https://raw.githubusercontent.com/ubugeeei-prod/blood-benchmarks/benchmarks"
     published = f"{REPOSITORY}/tree/benchmarks"
     return [f"[![{TITLE}]({raw}/{picture(CHART)})]({REPORT})", "",
             f"[Interactive results]({REPORT}) · [Tables and compiler revisions]({published}) "
@@ -485,6 +485,7 @@ def readme_lines() -> list[str]:
             "The latest successful Linux and macOS measurements run on shared CI hosts. "
             "These comparisons are directional. They do not establish a win under "
             "[METHODOLOGY.md](METHODOLOGY.md). "
+            "Use [Blacksmith CI](BENCHMARKS.md) for development measurements. "
             "Run the [CLBG kernels](benches/clbg-kernels/lyren/) or "
             "[the other ports](harness/lyren_ports/) with Nix.", ""]
 
