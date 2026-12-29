@@ -1,6 +1,7 @@
 """Build the pinned sources in isolation and compare whole processes on one host."""
 
 import argparse
+from functools import cache
 import hashlib
 import json
 import os
@@ -45,8 +46,6 @@ LIMITS = {
     "fannkuch-redux": 20, "nbody": 4294967295, "spectral-norm": 1000000000,
     "mandelbrot": 16000, "binary-trees": 30,
 }
-# Whether perf still answers on this host.
-COUNTING = True
 # The rounds that every program gets, however long they take.
 MIN_RUNS = 3
 INVALID = ("", "2x", "-1", "-0", "+", "++1", " 1", "1_0", "18446744073709551616")
@@ -256,9 +255,7 @@ def describe(exe, label, flags):
                 sha256=digest(exe.read_bytes()), flags=flags)
 
 
-def retired(exe, args, expected, canon=None):
-    """The instructions of one run in user space on Linux, where the runner lets perf
-    count them. Virtual machines often give no access to the counter."""
+def perf_stat(exe, args):
     with tempfile.NamedTemporaryFile("r") as counts:
         run = subprocess.run(["perf", "stat", "-x", ";", "-e", "instructions:u",
                               "-o", counts.name, "--", exe, *map(str, args)],
@@ -267,20 +264,33 @@ def retired(exe, args, expected, canon=None):
     for line in report.splitlines():
         cells = line.split(";")
         if len(cells) > 2 and cells[2].startswith("instructions") and cells[0].isdigit():
-            if (canon(run.stdout) if canon else run.stdout) != expected:
-                raise ValueError(f"{exe.name}: output changed during counter collection")
-            return {"instructions": int(cells[0])}
-    global COUNTING
-    COUNTING = False
-    why = (report + run.stderr.decode(errors="replace")).strip()[-300:]
-    print(f"  No instruction counts on this runner: {why!r}", flush=True)
-    return {}
+            return run, int(cells[0])
+    return run, None
+
+
+@cache
+def can_count():
+    # A denied perf launch can stop before exec. Probe with a separate process so
+    # the first program still gets exactly the same warmup as all the others.
+    if DARWIN:
+        return True
+    if not shutil.which("perf"):
+        return False
+    probe, count = perf_stat("true", [])
+    if probe.returncode or probe.stderr or count is None:
+        print("  No instruction counts on this runner", flush=True)
+        return False
+    return True
 
 
 def counters(exe, args, expected, canon=None):
-    # A separate launch avoids charging the wrapper to the wall time.
     if not DARWIN:
-        return retired(exe, args, expected, canon)
+        run, count = perf_stat(exe, args)
+        if run.returncode or run.stderr:
+            raise ValueError(f"{exe.name} {args} exited {run.returncode}: {run.stderr[:400]!r}")
+        if (canon(run.stdout) if canon else run.stdout) != expected:
+            raise ValueError(f"{exe.name}: output changed during counter collection")
+        return {"instructions": count} if count is not None else {}
     run = subprocess.run(["/usr/bin/time", "-lp", exe, *map(str, args)],
                          stdin=subprocess.DEVNULL, capture_output=True,
                          check=True, timeout=180)
@@ -307,13 +317,14 @@ def measure(programs, args, expected, opts, log, canon=None):
     counted = {}
     order = list(programs)
     spent = 0.0
+    count = opts.warmup > 0 and can_count()
     for index in range(-opts.warmup, opts.runs):
         if index >= MIN_RUNS and spent >= opts.budget:
             break
         for label in order if index % 2 == 0 else reversed(order):
             before = os.getloadavg()[0]
             # The last warmup round is not timed, so it can carry the counting wrapper.
-            if index == -1 and (DARWIN or COUNTING and shutil.which("perf")):
+            if index == -1 and count:
                 start = time.perf_counter_ns()
                 counted[label] = counters(programs[label], args, expected, canon)
                 ns, data = time.perf_counter_ns() - start, expected

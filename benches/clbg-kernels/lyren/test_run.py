@@ -1,0 +1,93 @@
+"""Check warmup accounting with and without an instruction counter."""
+
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+import run as clbg
+
+
+class Warmup(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.calls = self.root / "calls"
+        self.perf = self.root / "perf"
+        self.perf.write_text(f"#!{sys.executable}\n" + """
+import os, sys
+from pathlib import Path
+
+target = sys.argv[sys.argv.index('--') + 1:]
+mode = os.environ['FAKE_COUNTER']
+if mode == 'denied':
+    sys.exit('Permission denied')
+report = Path(sys.argv[sys.argv.index('-o') + 1])
+if mode == 'absent' or mode == 'lost' and Path(target[0]).name != 'true':
+    report.write_text('<not supported>;;instructions:u\\n')
+else:
+    report.write_text('714;;instructions:u\\n')
+if Path(target[0]).name != 'true':
+    os.environ['WRAPPED'] = 'yes'
+os.execvp(target[0], target)
+""")
+        self.perf.chmod(0o700)
+        self.enterContext(patch.object(clbg, "DARWIN", False))
+        self.enterContext(patch.dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}"))
+        os.environ.pop("WRAPPED", None)
+        clbg.can_count.cache_clear()
+        self.addCleanup(clbg.can_count.cache_clear)
+
+    def measure(self, mode, action=""):
+        os.environ["FAKE_COUNTER"] = mode
+        command = f"""
+import os
+with open({str(self.calls)!r}, 'a') as log:
+    print(os.environ.get('WRAPPED', 'no'), file=log)
+print('matched')
+if os.environ.get('WRAPPED'):
+    {action or 'pass'}
+"""
+        log = io.StringIO()
+        opts = SimpleNamespace(warmup=1, runs=1, budget=1)
+        summary, runs = clbg.measure({"test": Path(sys.executable)}, ["-c", command],
+                                     b"matched\n", opts, log)
+        self.assertEqual(runs, 1)
+        records = [json.loads(line) for line in log.getvalue().splitlines()]
+        self.assertEqual([r["round"] for r in records], [-1, 0])
+        self.assertEqual([r["stdout_sha256"] for r in records], [clbg.digest(b"matched\n")] * 2)
+        return summary["test"]
+
+    def test_no_permission_still_warms_up(self):
+        self.assertNotIn("instructions", self.measure("denied"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_no_event_still_warms_up(self):
+        self.assertNotIn("instructions", self.measure("absent"))
+        self.assertEqual(self.calls.read_text().splitlines(), ["no", "no"])
+
+    def test_lost_event_does_not_skip_output_check(self):
+        with self.assertRaises(ValueError):
+            self.measure("lost", "print('unexpected')")
+
+    def test_count_only_the_warmup(self):
+        self.assertEqual(self.measure("enabled")["instructions"], 714)
+        self.assertEqual(self.calls.read_text().splitlines(), ["yes", "no"])
+
+    def test_counter_cannot_hide_bad_output(self):
+        with self.assertRaises(ValueError):
+            self.measure("enabled", "print('unexpected')")
+
+    def test_counter_cannot_hide_failed_process(self):
+        with self.assertRaises(ValueError):
+            self.measure("enabled", "raise SystemExit(1)")
+
+
+if __name__ == "__main__":
+    unittest.main()

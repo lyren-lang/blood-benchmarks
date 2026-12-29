@@ -164,7 +164,9 @@ For each kernel [run.py](run.py) builds in a fresh folder and then requires:
 Whole processes from start to exit, in alternating order, with the output compared each time.
 After a warmup round come 3 to 10 measured ones: no new round starts once 3 of them have taken
 15 seconds together, and each receipt holds how many there were. On a Mac the warmup launch
-gives the instructions, cycles and peak memory. Compilation is not in any number.
+gives the instructions, cycles and peak memory. On Linux the driver first tries
+`perf stat` on `true`. If it cannot count instructions, every program still gets
+a normal warmup and the receipt omits the count. Compilation is outside the timer.
 
 These runs are **directional**. They hold no lock and are not a result under
 [METHODOLOGY.md](../../../METHODOLOGY.md), which asks for Linux on x86-64, the pinned
