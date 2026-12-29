@@ -45,9 +45,27 @@ pinned one:
 gh workflow run lyren.yml -f candidate=COMMIT
 ```
 
-The tables are in the summary of the run and the samples in its artifacts. After a run of the
-pinned compiler on `main`, the workflow also puts the files into `results/lyren/` and draws the
-chart in the main README from them with [gen_lyren.py](../../../harness/gen_lyren.py).
+Each run has a summary and downloadable samples. Candidate runs leave the published
+results alone. After both hosts finish, a run of the pinned compilers on `main` publishes
+the [tables, charts and samples](https://github.com/ryoppippi/blood-benchmarks/tree/benchmarks)
+on the independent `benchmarks` branch. The README links to its PNG. The
+[interactive report](https://ryoppippi.github.io/blood-benchmarks/) also shows the
+processor, number of rounds and raw observations for each workload.
+
+To check the last publication locally, run these commands from the repository root.
+
+```sh
+git fetch origin benchmarks
+report=$(mktemp -d)
+git archive FETCH_HEAD | tar -x -C "$report"
+python3 -B harness/lyren_results.py "$report" --check
+python3 -B harness/test_lyren_publish.py "$report"
+```
+
+[The generator](../../../harness/lyren_results.py) checks the samples against each
+receipt before writing the HTML, Markdown and SVG. Run it without `--check` to rebuild
+them. Use `nix run .#render -- INPUT.svg OUTPUT.png` for the PNG. The publication test
+uses a disposable local Git repository.
 
 ## The latest Lyren and Blood
 
@@ -60,10 +78,21 @@ Once a day, and on a manual start on `main`, the workflow moves two pins:
 - Lyren, to the newest commit of `ubugeeei-prod/lyren` `main` after the pinned one whose checks
   `check`, `bootstrap` and `native` passed, if there is one.
 
-The run measures with the new pins, and they are committed together with the receipts, after
-every program passed its checks on both hosts. A new version that does not build a program, or
-gives a wrong output, leaves the run red and the old pins and numbers in place. A scheduled run
-with nothing new ends after these questions. The receipts hold the versions that were run.
+The successful run records its source revision, the two repository defaults and both
+measured versions in [pins.json](https://github.com/ryoppippi/blood-benchmarks/blob/benchmarks/pins.json).
+CI carries each measured version forward until its default changes on `main`. Local
+builds use the defaults in the checkout. To reproduce the CI compilers in a clean
+checkout of the measured revision, apply the published pins before running Nix.
+
+```sh
+pins="$report/pins.json"
+bash harness/lyren_ports/apply_pins.sh \
+  "$(jq -r .defaults.blood.version "$pins")" "$(jq -c .measured.blood "$pins")" \
+  "$(jq -r .defaults.lyren "$pins")" "$(jq -r .measured.lyren "$pins")"
+```
+
+A failed build, an output mismatch, a missing job or a late run leaves the previous
+publication in place. A scheduled run with unchanged sources and pins skips measurement.
 
 ## Pins
 

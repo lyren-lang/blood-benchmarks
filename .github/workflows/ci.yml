@@ -123,10 +123,16 @@ jobs:
           sh -n benches/grep/run.sh
           bash benches/lossless/verify.sh
           bash -n harness/lyren_ports/apply_pins.sh
+          bash -n harness/lyren_publish.sh
+          python3 -m py_compile harness/lyren_pins.py harness/lyren_results.py harness/test_lyren_publish.py
           python3 -m py_compile harness/gen_site.py harness/gen_charts.py harness/gen_lyren.py harness/lyren_ports/latest_blood.py harness/lyren_ports/latest_lyren.py harness/validate_receipts.py benches/grep/run_grep.py
 
       - name: Verify chart specs are up to date
         run: |
+          if git ls-files results/lyren 'site/charts/00-lyren-*' | grep .; then
+            echo "::error::Publish generated Lyren results on the benchmarks branch."
+            exit 1
+          fi
           python3 -B harness/gen_charts.py --check
           python3 -B harness/gen_lyren.py --check
 
