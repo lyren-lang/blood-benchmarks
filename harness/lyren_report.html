@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language suites · Lyren benchmarks</title>
+<meta name="description" content="Measured run times on Linux and Apple silicon, with tiers, compiler revisions and raw samples.">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper:#f7f8fa; --ink:#161a29; --muted:#596277; --line:#dee3eb; --panel:white;
+  --tint:#eef0fb; --accent:#4e47bd; --lyren:#6357d6; --blood:#d85b45; --baseline:#949bae; --other:#16817d;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root {
+    --paper:#10121a; --ink:#eceef6; --muted:#a6afc2; --line:#303446; --panel:#191d29;
+    --tint:#2c294d; --accent:#b3abff; --lyren:#a798ff; --blood:#fb8e75; --baseline:#8691aa; --other:#4bc8ba;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a,button,input,select,summary{touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.shell{max-width:1110px;padding:0 32px;margin:auto}
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+nav,.row,.brand,.tabs,.toolbar,.selectors,.refs,.measure{display:flex;align-items:center}
+nav{gap:34px;min-height:68px}
+nav a{text-decoration:none;color:var(--muted);font-weight:540;font-size:14px}
+nav a:hover,nav a[aria-current]{color:var(--accent)}
+nav a[aria-current]{font-weight:680}
+.brand{font-size:19px;letter-spacing:-.6px;color:var(--ink);gap:10px;font-weight:750}
+.brand svg{color:var(--lyren);width:29px;height:29px}
+.repo{margin-left:auto}
+main{padding:40px 0 16px}
+.row,.toolbar{gap:14px;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(30px,4.7vw,49px);line-height:1.06;margin:0 0 10px;letter-spacing:-.046em;font-weight:735}
+h2{font-size:17px;letter-spacing:-.015em;margin:0;overflow-wrap:anywhere}
+p{margin:0}
+#scope,.muted,.meta,footer{color:var(--muted)}
+#scope{font-size:16px;max-width:710px}
+.refs{gap:7px 22px;flex-wrap:wrap;margin:21px 0 27px;font-size:13px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.92em}
+.refs a{font-family:var(--mono);font-size:12px}
+.tabs{background:var(--panel);padding:4px;border:1px solid var(--line);border-radius:10px;gap:3px}
+button,select,input{color:inherit;font:inherit;font-size:14px;cursor:pointer}
+button{background:transparent;border:none;padding:9px 15px;border-radius:7px;font-weight:600}
+button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+select,input{height:43px;padding:0 12px;border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:0}
+input{cursor:text;width:200px}
+input::placeholder{color:var(--muted)}
+select{max-width:218px}
+.selectors{gap:10px}
+.meta{font-size:13px;line-height:1.5}
+#context{margin-top:14px}
+#reading{border-bottom:1px solid var(--line);padding:9px 0 20px}
+#reading summary{color:var(--accent);cursor:pointer;width:fit-content}
+#reading p{max-width:790px;margin:8px 0 4px}
+.section{margin:24px 0 33px}
+.section>.row{margin-bottom:10px;gap:6px}
+.section>.row .muted{font-size:12px}
+.results{background:var(--panel);border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.case+.case{border-top:1px solid var(--line)}
+.case>summary{list-style:none;display:grid;grid-template-columns:minmax(164px,26%) minmax(0,1fr) 14px;align-items:center;gap:22px;padding:17px 20px;cursor:pointer}
+.case>summary::-webkit-details-marker{display:none}
+.case>summary:hover,.case[open]>summary{background:color-mix(in srgb,var(--tint) 48%,transparent)}
+.name{min-width:0}
+.name b,.name small{display:block;overflow-wrap:anywhere}
+.name b{font:600 14px/1.45 var(--mono)}
+.name small{font-size:12px;margin-top:5px;color:var(--muted)}
+.measure{gap:14px;min-height:24px;font-size:12.5px}
+.label{flex:0 0 102px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.measure:first-child .label{color:var(--ink);font-weight:675}
+.track{flex:1;min-width:25px}
+.fill{display:block;min-width:1px;height:8px;border-radius:2px;background:var(--other)}
+.lyren{background:var(--lyren)}
+.blood{background:var(--blood)}
+.baseline{background:var(--baseline)}
+.time{flex:0 0 101px;text-align:right;font-family:var(--mono)}
+.mad{flex:0 0 82px;text-align:right;font-family:var(--mono);color:var(--muted)}
+.chevron{color:var(--muted);font-size:20px;justify-self:end}
+.case[open] .chevron{transform:rotate(90deg)}
+.extra{margin:0 20px 18px;padding:15px 0 0 0;font-size:13px;overflow-wrap:anywhere;line-height:1.65}
+.extra p+p{margin-top:5px}
+.extra a{display:inline-block;margin:8px 14px 0 0}
+#none{padding:35px 0}
+footer{border-top:1px solid var(--line);margin:4px 0 36px;padding:18px 0;display:flex;gap:12px 22px;flex-wrap:wrap;font-size:13px}
+footer a{white-space:nowrap}
+@media(max-width:830px){
+  .shell{padding:0 20px}
+  nav{gap:22px}
+  main{padding-top:30px}
+  .case>summary{gap:14px;padding:16px;grid-template-columns:minmax(136px,24%) minmax(0,1fr) 10px}
+  .measure{gap:9px;font-size:12px}
+  .label{flex-basis:80px}.time{flex-basis:88px}.mad{flex-basis:70px}
+}
+@media(max-width:650px){
+  .shell{padding:0 15px}
+  nav{gap:13px;min-height:60px}nav a{font-size:12px}
+  .brand{font-size:17px;gap:5px}.brand svg{width:22px}
+  main{padding-top:25px}
+  #scope{font-size:14px}
+  .refs{margin:17px 0 20px;gap:5px 12px;font-size:12px}
+  .tabs,.selectors{width:100%;gap:6px}
+  .tabs button{flex:1;padding:8px 5px;font-size:13px}
+  input,select{flex:1;width:50%;max-width:none;height:39px;font-size:13px;padding:0 8px}
+  .toolbar{gap:9px}
+  .meta{font-size:12px}
+  .section{margin:19px 0 27px}
+  .case>summary{padding:15px 13px;grid-template-columns:1fr 16px;gap:8px}
+  .chevron{grid-column:2;grid-row:1}
+  .series{grid-column:1/-1}
+  .name b{font-size:13px}.name small{margin-top:2px}
+  .measure{gap:6px;font-size:11px;min-height:23px}
+  .label{flex-basis:73px}.time{flex-basis:77px}.mad{flex-basis:62px}
+  .extra{margin:0 13px 13px;font-size:12px}
+}
+@media(max-width:380px){.brand span{display:none}.mad{display:none}.label{flex-basis:70px}}
+</style>
+</head>
+<body>
+<header><div class="shell"><nav aria-label="Benchmarks">
+<a class="brand" href="https://github.com/ubugeeei-prod/lyren"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M3 2h6v19h16l-3 5H3zM12 2h6v11h8l-3 5H12z"/></svg><span>Lyren</span></a>
+<a id="apps" href="https://x-ryoppippi.github.io/lyren-apps/">CLI apps</a>
+<a id="suites" href="https://ryoppippi.github.io/blood-benchmarks/">Language suites</a>
+<a class="repo" href="@@REPO@@">GitHub ↗</a>
+</nav></div></header>
+<div class="shell">
+<main>
+<h1>Language suites</h1>
+<p id="scope">Compare Lyren with Blood, C, Rust and Go on shared CI runners. Results are directional. Each row keeps the implementations on the same processor.</p>
+<div id="refs" class="refs"></div>
+<noscript><a href="@@REPO@@/tree/benchmarks">View the latest verified benchmark reports</a></noscript>
+<div class="toolbar">
+<div class="tabs" role="group" aria-label="Platform"><button type="button" data-os="linux">Linux x86-64</button><button type="button" data-os="macos">macOS arm64</button></div>
+<div class="selectors"><select aria-label="Suite" id="group"><option value="">All suites</option></select><input type="search" id="search" placeholder="Find a workload" aria-label="Find a workload"></div>
+</div>
+<p class="meta" id="context" aria-live="polite"></p>
+<details class="meta" id="reading"><summary>How to read these results</summary>
+<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload. The ± value is the median absolute deviation (MAD). Open a row for the processor, run count, source data and comparison notes.</p>
+<p>An expanded row shows each median divided by the Lyren median. A ratio above 1 means Lyren took less time. ≈ marks medians within their combined deviations. † marks a difference in design. The baseline uses the earlier compiler and ports together. Where it did not build, its bar is absent. <a href="@@REPO@@/tree/benchmarks">Tables and methodology ↗</a></p>
+</details>
+<div id="results"></div>
+<p id="none" hidden>No matching workloads. Try another name or suite.</p>
+</main>
+<footer><a href="@@REPO@@/tree/benchmarks">Latest reports ↗</a><a href="@@REPO@@/commits/benchmarks">Report history ↗</a><a href="site/charts/00-lyren-rivals.svg">Comparison chart ↗</a><span id="snapshot"></span></footer>
+</div>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('data').textContent);
+const byId = id => document.getElementById(id);
+const buttons = Array.from(document.querySelectorAll('[data-os]'));
+const filter = byId('group'), search = byId('search');
+const url = new URL(location.href);
+let os = url.searchParams.get('os') === 'macos' ? 'macos' : 'linux';
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function link(name, path) {
+  const a = el('a', '', name);
+  a.href = path;
+  return a;
+}
+function ref(label, value, path) {
+  const box = el('span', '', label + ' ');
+  box.append(path ? link(value, path) : el('code', '', value));
+  byId('refs').append(box);
+}
+function format(value) {
+  return value.toFixed(value < 1 ? 3 : 2);
+}
+function draw(row) {
+  const item = el('details','case');
+  const line = el('summary'), name = el('span','name'), series = el('span','series');
+  name.append(el('b','',row.name), el('small','',row.scope));
+  const extra = el('div','extra');
+  extra.append(el('p','',row.cpu + ' · ' + row.runs + ' timed runs · ' + row.warmups + ' warm-up(s)'));
+  const max = Math.max(...row.values.map(v => v.ms));
+  for (const value of row.values) {
+    const measure = el('span','measure');
+    const label = el('span','label',value.name + (value.note ? ' †' : ''));
+    label.title = value.name;
+    const track = el('span','track'), fill = el('span','fill ' + value.kind);
+    fill.style.width = (100 * value.ms / max) + '%';
+    track.append(fill);
+    measure.append(label,track,el('span','time',format(value.ms)+' ms'),el('span','mad','± '+format(value.mad)));
+    series.append(measure);
+    const details = [value.name + ' · ' + value.ms.toFixed(3) + ' ± ' + value.mad.toFixed(3) + ' ms'];
+    if (value.ratio) details.push(value.ratio + ' the Lyren time');
+    if (value.instructions != null) details.push(value.instructions.toLocaleString('en-GB') + ' instructions');
+    if (value.note) details.push('† ' + value.note);
+    extra.append(el('p','muted',details.join(' · ')));
+  }
+  extra.append(el('p','muted',row.note));
+  extra.append(link('Receipt ↗', row.raw), link('All samples ↗', row.raw + 'l'));
+  const arrow = el('span','chevron','›'); arrow.setAttribute('aria-hidden','true');
+  line.append(name, series, arrow);
+  item.append(line,extra);
+  return item;
+}
+function render() {
+  const report = data.reports[os];
+  buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.os === os));
+  byId('refs').replaceChildren();
+  ref('Measured',report.date);
+  ref('Lyren',data.compiler.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.compiler);
+  ref('Blood', data.blood, 'https://github.com/anomalyco/blood/releases/tag/v' + data.blood);
+  ref('Run', '#' + data.run, data.repo + '/actions/runs/' + data.run);
+  if (data.source) ref('Source',data.source.slice(0,9),data.repo+'/commit/'+data.source);
+  if (data.baseline) ref('Baseline',data.baseline.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.baseline);
+  const query = search.value.toLowerCase().trim();
+  const rows = report.rows.filter(r => (!filter.value || filter.value === r.group) &&
+    [r.group,r.name,r.scope,...r.values.map(v=>v.name)].join(' ').toLowerCase().includes(query));
+  const groups = new Map();
+  for (const row of rows) {
+    if (!groups.has(row.group)) groups.set(row.group,[]);
+    groups.get(row.group).push(row);
+  }
+  const results = byId('results');
+  results.replaceChildren();
+  for (const [title,entries] of groups) {
+    const area = el('section','section'), head = el('div','row'), list = el('div','results');
+    head.append(el('h2','',title),el('span','muted',entries.length + (entries.length === 1 ? ' workload' : ' workloads')));
+    entries.forEach(r=>list.append(draw(r)));
+    area.append(head,list); results.append(area);
+  }
+  byId('context').textContent = rows.length + ' of ' + report.rows.length + ' workloads · Median ± MAD in ms · Shorter bars are faster';
+  byId('none').hidden = rows.length !== 0;
+  if (location.protocol === 'https:') {
+    url.searchParams.set('os',os);
+    if (filter.value) url.searchParams.set('group',filter.value); else url.searchParams.delete('group');
+    if (search.value) url.searchParams.set('q',search.value); else url.searchParams.delete('q');
+    history.replaceState(null,'',url);
+  }
+}
+byId(data.section).setAttribute('aria-current','page');
+byId('snapshot').textContent = 'Report revision ' + data.snapshot.slice(0,10);
+for (const group of new Set(data.reports[os].rows.map(r=>r.group))) filter.add(new Option(group,group));
+filter.value = url.searchParams.get('group') || '';
+if (filter.selectedIndex < 0) filter.selectedIndex = 0;
+search.value = url.searchParams.get('q') || '';
+for (const button of buttons) button.onclick = () => {os = button.dataset.os; render()};
+filter.onchange = render;
+search.oninput = render;
+render();
+async function checkLatest() {
+  if (document.hidden || location.protocol !== 'https:') return;
+  try {
+    const response = await fetch('version.json?minute='+Math.floor(Date.now()/60000), {cache:'no-store'});
+    if (!response.ok) return;
+    const next = (await response.json()).snapshot;
+    if (/^[a-f0-9]{64}$/.test(next) && next !== data.snapshot && next !== url.searchParams.get('report')) {
+      url.searchParams.set('report',next);
+      location.replace(url);
+    }
+  } catch { /* The embedded results remain usable offline. */ }
+}
+document.addEventListener('visibilitychange',checkLatest);
+setInterval(checkLatest,300000);
+checkLatest();
+</script>
+</body>
+</html>

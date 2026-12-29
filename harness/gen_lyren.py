@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Draw the Lyren chart in site/charts/ from the receipts in results/lyren/.
+"""Keep the port guide and render the chart and tables for the benchmarks branch.
 
-    python3 harness/gen_lyren.py            # write the chart and the list of designs
-    python3 harness/gen_lyren.py --check    # exit 1 if a committed one is stale
-    nix run .#render -- SVG PNG             # the picture that the README shows
-    python3 harness/gen_lyren.py --comment URL --run URL --owner LOGIN
-                                            # Markdown of the comment on the measured commit
-
-SVG in a README fails in some GitHub apps. The SVG is the source that --check compares,
-and the PNG is rendered from it.
+    python3 harness/gen_lyren.py          # update the list of designs
+    python3 harness/gen_lyren.py --check  # check the guide without downloading measurements
+    python3 harness/lyren_results.py DIR  # publish the receipts in DIR/results/lyren/
+    python3 harness/gen_lyren.py --root DIR --comment URL --run URL --owner LOGIN
 
 Every ratio is the median time of the rival over the median time of Lyren, so a longer bar
 means that Lyren takes less time. The chart has a row for each CLBG kernel and each program
@@ -476,22 +472,21 @@ def progress(found: dict[str, list[tuple[str, list[Row]]]]) -> list[str]:
             *table(header, 2, rows), ""]
 
 
-def readme_lines(root: pathlib.Path) -> list[str]:
-    hosts = load(root)
-    ports = load_ports(root, hosts)
-    revision = hosts[HOSTS[0]][KERNELS[0]]["tools"]["lyren"]
-    sources = ("[CLBG kernels](benches/clbg-kernels/lyren/)" if ports is None
-               else "[CLBG kernels](benches/clbg-kernels/lyren/) and the [ports of "
-                    "compile-time, smhasher3-hash, csv, bvr41 and float-url]"
-                    "(harness/lyren_ports/)")
-    return [f"![{TITLE}]({picture(CHART)})", "",
-            f"Lyren at {lyren_link(revision)} on the {sources}, measured on shared CI "
-            "runners. These numbers are directional and not a result under "
-            "[METHODOLOGY.md](METHODOLOGY.md). Lyren and Blood follow their latest versions "
-            "every day, and the receipts hold the exact ones. Raw samples: [`results/lyren/`]"
-            "(results/lyren/).", "",
-            *progress({host: row_groups(hosts[host], None if ports is None else ports[host])
-                       for host in HOSTS})]
+REPOSITORY = "https://github.com/ryoppippi/blood-benchmarks"
+REPORT = "https://ryoppippi.github.io/blood-benchmarks/"
+
+
+def readme_lines() -> list[str]:
+    raw = "https://raw.githubusercontent.com/ryoppippi/blood-benchmarks/benchmarks"
+    published = f"{REPOSITORY}/tree/benchmarks"
+    return [f"[![{TITLE}]({raw}/{picture(CHART)})]({REPORT})", "",
+            f"[Interactive results]({REPORT}) · [Tables and compiler revisions]({published}) "
+            f"· [Raw samples]({published}/results/lyren) · [SVG]({raw}/{CHART})", "",
+            "The latest successful Linux and macOS measurements run on shared CI hosts. "
+            "These comparisons are directional. They do not establish a win under "
+            "[METHODOLOGY.md](METHODOLOGY.md). "
+            "Run the [CLBG kernels](benches/clbg-kernels/lyren/) or "
+            "[the other ports](harness/lyren_ports/) with Nix.", ""]
 
 
 def table(header: list[str], labels: int, rows: list[list[str]]) -> list[str]:
@@ -520,24 +515,18 @@ def columns(rivals: list[tuple[str, str, str | None]], blood: str) -> list[str]:
             *(f"{name} ÷ Lyren" for name in names)]
 
 
-def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
-    """The comment on the measured commit. base is the URL of the files of the commit that
-    holds the receipts, so that the picture stays that of this run."""
+def report(root: pathlib.Path, image: str, intro: list[str]) -> str:
     hosts = load(root)
     ports = load_ports(root, hosts)
     first = hosts[HOSTS[0]][KERNELS[0]]
     blood = blood_name(hosts, ports)
-    out = ["> [!NOTE]",
-           f"> 🤖 **GitHub Actions responding on behalf of {owner}**", "",
-           f"Generated automatically by this [`lyren.yml` run]({run}). Every number comes "
-           "from its receipts.", "",
-           f"### {TITLE}", "",
-           f"Directional: shared runners, no lock. Lyren {lyren_link(first['tools']['lyren'])}. "
+    out = [*intro, f"Directional measurements on shared runners without a lock. "
+           f"Lyren {lyren_link(first['tools']['lyren'])}. "
            "Medians of whole processes; above 1.00×, Lyren takes less time than the rival. "
            "Each program does its work on one thread; the runtime of Go may collect "
            "garbage on others. – means that nothing was measured: the suite has no version "
            f"in that language, or the runner cannot build it, see `{RUNNER_README}`.", "",
-           f"![{TITLE}]({base}/{picture(CHART)})"]
+           f"![{TITLE}]({image})"]
     measured: set[tuple[str, str]] = set()
     for host in HOSTS:
         docs = hosts[host]
@@ -573,33 +562,18 @@ def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def generated(root: pathlib.Path) -> dict[str, str]:
-    return {CHART: charts(root), RUNNER_README: designs(root)}
-
-
-def check(root: pathlib.Path) -> int:
-    stale = 0
-    for name, content in generated(root).items():
-        if not (root / name).is_file() or (root / name).read_text() != content:
-            print(f"{name} is stale: run python3 harness/gen_lyren.py", file=sys.stderr)
-            stale = 1
-        else:
-            print(f"OK: {name} matches its sources.")
-    if not (root / picture(CHART)).is_file():
-        print(f"{picture(CHART)} is missing: run nix run .#render -- {CHART} "
-              f"{picture(CHART)}", file=sys.stderr)
-        stale = 1
-    for other in sorted((root / CHART).parent.glob("00-lyren-*")):
-        if other not in (root / CHART, root / picture(CHART)):
-            print(f"{other.name} is no chart of this script: remove it", file=sys.stderr)
-            stale = 1
-    return stale
+def comment(root: pathlib.Path, base: str, run: str, owner: str) -> str:
+    """Keep the picture tied to the published commit, even as the branch advances."""
+    intro = ["> [!NOTE]", f"> 🤖 **GitHub Actions responding on behalf of {owner}**", "",
+             f"Generated automatically by this [`lyren.yml` run]({run}). Every number comes "
+             "from its receipts.", "", f"### {TITLE}", ""]
+    return report(root, f"{base}/{picture(CHART)}", intro)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=pathlib.Path, default=ROOT)
-    parser.add_argument("--check", action="store_true", help="fail if a chart is stale")
+    parser.add_argument("--check", action="store_true", help="fail if the design table is stale")
     parser.add_argument("--comment", metavar="URL",
                         help="print the commit comment; URL holds the published files")
     parser.add_argument("--run", metavar="URL", help="the workflow run of the comment")
@@ -610,11 +584,13 @@ def main() -> int:
             parser.error("--comment needs --run and --owner")
         print(comment(opts.root, opts.comment, opts.run, opts.owner), end="")
         return 0
+    path = opts.root / RUNNER_README
+    content = designs(opts.root)
     if opts.check:
-        return check(opts.root)
-    for name, content in generated(opts.root).items():
-        (opts.root / name).write_text(content)
-        print(f"wrote {name}")
+        if path.read_text() != content:
+            sys.exit(f"{RUNNER_README} is stale. Run python3 harness/gen_lyren.py")
+    else:
+        path.write_text(content)
     return 0
 
 

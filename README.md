@@ -11,7 +11,13 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 ## Scoreboard
 
 <!-- bench:begin -->
-![6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png)
+[![The Lyren ports against C, Rust, Go and Blood](https://raw.githubusercontent.com/ryoppippi/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.png)](https://ryoppippi.github.io/blood-benchmarks/)
+
+[Interactive results](https://ryoppippi.github.io/blood-benchmarks/) · [Tables and compiler revisions](https://github.com/ryoppippi/blood-benchmarks/tree/benchmarks) · [Raw samples](https://github.com/ryoppippi/blood-benchmarks/tree/benchmarks/results/lyren) · [SVG](https://raw.githubusercontent.com/ryoppippi/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.svg)
+
+The latest successful Linux and macOS measurements run on shared CI hosts. These comparisons are directional. They do not establish a win under [METHODOLOGY.md](METHODOLOGY.md). Run the [CLBG kernels](benches/clbg-kernels/lyren/) or [the other ports](harness/lyren_ports/) with Nix.
+
+Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
 ### Highlights
 

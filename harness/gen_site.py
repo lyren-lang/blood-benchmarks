@@ -5290,7 +5290,7 @@ def render_readme_block(
 ) -> str:
     lines: list[str] = []
     hero = specs["01-scoreboard"]
-    lines += gen_lyren.readme_lines(REPO_ROOT)
+    lines += gen_lyren.readme_lines()
     lines.append(f"Blood against its rivals: [{plain(hero['title'])}](site/charts/01-scoreboard.png).")
     lines.append("")
     lines.append("### Highlights")
