@@ -79,7 +79,7 @@ class Suite:
         for path in paths:
             self.sources[str(path.relative_to(ROOT))] = clbg.digest(path.read_bytes())
 
-    def lyren(self, program, source, extra=(), *, variant=None):
+    def lyren(self, program, source, extra=(), *, modules=None, variant=None):
         built = {}
         drivers = clbg.lyren_drivers(self.opts)
         if variant:
@@ -98,7 +98,10 @@ class Suite:
 
             if clbg.build_lyren(label, f"{self.name} {program}", build):
                 built[label] = (exe, ["build", "--dialect", "full", *extra])
-        self.uses(*sorted(source.parent.glob("*.lyr")))
+        if modules is None:
+            self.uses(*sorted(source.parent.glob("*.lyr")))
+        else:
+            self.uses(source, *modules)
         return built
 
     def c(self, program, source, flags):
@@ -208,9 +211,12 @@ def compile_time(suite):
     for program in names:
         suite.sources = {}
         source = suite.folder / "lyren" / f"{program}.lyr"
-        built = suite.lyren(program, source)
+        # Several independent entry points share this directory.
+        modules = (source.with_name("primes.lyr"),) if program == "sieve" else ()
+        built = suite.lyren(program, source, modules=modules)
         if suite.opts.sieve_trial:
-            built.update(suite.lyren(program, source.with_name("sieve_odd.lyr"), variant="odd"))
+            built.update(suite.lyren(program, source.with_name("sieve_odd.lyr"),
+                                     modules=modules, variant="odd"))
         # mandelbrot prints a digest of every pixel, which a fused multiply-add changes.
         # clang and Go fuse unless they are told not to.
         exact = program == "mandelbrot"
