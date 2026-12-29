@@ -8,6 +8,7 @@ timed. rustc, go, clang and clang++ are those on PATH.
 import argparse
 import importlib.util
 import json
+from math import isqrt
 import os
 from pathlib import Path
 import platform
@@ -78,9 +79,14 @@ class Suite:
         for path in paths:
             self.sources[str(path.relative_to(ROOT))] = clbg.digest(path.read_bytes())
 
-    def lyren(self, program, source, extra=()):
+    def lyren(self, program, source, extra=(), *, modules=None, variant=None):
         built = {}
-        for label, driver in clbg.lyren_drivers(self.opts).items():
+        drivers = clbg.lyren_drivers(self.opts)
+        if variant:
+            # Previous sources only promise the standard port.
+            drivers = {f"{key}-{variant}": driver for key, driver in drivers.items()
+                       if key in ("lyren", "lyren-candidate")}
+        for label, driver in drivers.items():
             exe = self.out(program, label)
 
             of = clbg.lyren_source(label, self.opts, source, source.relative_to(ROOT))
@@ -92,7 +98,10 @@ class Suite:
 
             if clbg.build_lyren(label, f"{self.name} {program}", build):
                 built[label] = (exe, ["build", "--dialect", "full", *extra])
-        self.uses(*sorted(source.parent.glob("*.lyr")))
+        if modules is None:
+            self.uses(*sorted(source.parent.glob("*.lyr")))
+        else:
+            self.uses(source, *modules)
         return built
 
     def c(self, program, source, flags):
@@ -163,14 +172,51 @@ def agree(built, args, expected=None, canon=None):
     return expected
 
 
+def check_sieves(suite):
+    """Check both entry points against trial division at square and group boundaries."""
+    limits = (*range(18), 24, 25, 26, 48, 49, 50, 63, 64, 65, 120, 121, 122, 255, 256,
+              257, 1023, 1024, 2047, 2048, 4095, 4096, 4097, 65535, 65537)
+    primes = [i for i in range(2, max(limits) + 1)
+              if all(i % d for d in range(2, isqrt(i) + 1))]
+    folder = suite.folder / "lyren"
+    scratch = suite.work / "sieve-controls"
+    scratch.mkdir()
+    shutil.copyfile(folder / "primes.lyr", scratch / "primes.lyr")
+    for name in ("sieve", "sieve_odd"):
+        template = (folder / f"{name}.lyr").read_text()
+        if template.count("10000001") != 2:
+            raise ValueError(f"cannot resize the array and slice in {name}")
+        source = scratch / f"{name}.lyr"
+        exe = scratch / name
+        for n in limits:
+            subset = [p for p in primes if p <= n]
+            expected = f"{len(subset)} {sum(subset)}\n".encode()
+            source.write_text(template.replace("10000001", str(n + 1)))
+            for driver in (suite.opts.lyr, suite.opts.compare_lyr):
+                if driver:
+                    clbg.command([driver, "build", "--dialect", "full", source, "--out", exe],
+                                 cwd=scratch)
+                    clbg.checked(exe, [], expected)
+    return [f"trial division through {n}" for n in limits]
+
+
 def compile_time(suite):
     golden = {w["name"]: w["golden_stdout"] for w in suite.manifest["workload"]}
     c_flags = native(suite.manifest["rivals"]["clang"]["release_flags"])
     rust_flags = native(suite.manifest["rivals"]["rustc"]["release_flags"])
     langs = suite.folder / "langs"
-    for program in ("heapsort", "sieve", "mandelbrot", "nbody"):
+    controls = check_sieves(suite) if suite.opts.sieve_trial else ()
+    names = (("sieve",) if suite.opts.sieve_trial else
+             ("heapsort", "sieve", "mandelbrot", "nbody"))
+    for program in names:
         suite.sources = {}
-        built = suite.lyren(program, suite.folder / "lyren" / f"{program}.lyr")
+        source = suite.folder / "lyren" / f"{program}.lyr"
+        # Several independent entry points share this directory.
+        modules = (source.with_name("primes.lyr"),) if program == "sieve" else ()
+        built = suite.lyren(program, source, modules=modules)
+        if suite.opts.sieve_trial:
+            built.update(suite.lyren(program, source.with_name("sieve_odd.lyr"),
+                                     modules=modules, variant="odd"))
         # mandelbrot prints a digest of every pixel, which a fused multiply-add changes.
         # clang and Go fuse unless they are told not to.
         exact = program == "mandelbrot"
@@ -182,7 +228,7 @@ def compile_time(suite):
                                ["-gcflags=-d=fmahash=n"] if exact else [])
         built[BLOOD] = suite.blood(program, langs / "blood" / program, f"{program}.main")
         expected = agree(built, [], f"{golden[program]}\n".encode())
-        yield suite.case(program, built, [], expected)
+        yield suite.case(program, built, [], expected, controls)
 
 
 def smhasher(suite):
@@ -366,6 +412,8 @@ def main():
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     clbg.add_baseline(parser)
+    parser.add_argument("--sieve-trial", action="store_true",
+                        help="compare the standard and odd-only sieves in compile-time")
     parser.add_argument("--runs", type=clbg.positive, default=10, help="most measured rounds")
     parser.add_argument("--budget", type=clbg.positive, default=15,
                         help="seconds of measured time after which "
@@ -388,6 +436,8 @@ def main():
         opts.compare_lyr = opts.compare_lyr.resolve(strict=True)
     clbg.take_baseline(parser, opts)
     names = opts.suites or list(SUITES)
+    if opts.sieve_trial and names != ["compile-time"]:
+        parser.error("--sieve-trial requires exactly the compile-time suite")
     if "image" in names and not re.fullmatch("[0-9a-f]{40}", opts.blood_source_revision or ""):
         parser.error("supply the image source commit with --blood-source-revision")
     if set(names) - set(SUITES) or len(set(names)) != len(names):

@@ -35,7 +35,7 @@ on:
       trial:
         description: Measure one suite without publishing
         type: choice
-        options: [all, clbg, tuned, simd, compile-time, bvr41, smhasher3-hash, csv, float-url, image, toml]
+        options: [all, clbg, tuned, simd, sieve, compile-time, bvr41, smhasher3-hash, csv, float-url, image, toml]
         default: all
       previous_ports:
         description: Compare a previous benchmark commit with the same compiler (requires a trial)
@@ -83,7 +83,7 @@ jobs:
         run: |
           case "$TRIAL" in
             all) [[ -z $BASE ]] ;;
-            clbg|tuned|simd|compile-time|bvr41|smhasher3-hash|csv|float-url|image|toml)
+            clbg|tuned|simd|sieve|compile-time|bvr41|smhasher3-hash|csv|float-url|image|toml)
               [[ $SIZES != true && ( -z $BASE || $BASE =~ ^[0-9a-f]{40}$ ) ]] ;;
             *) exit 1 ;;
           esac
@@ -91,6 +91,7 @@ jobs:
         run: |
           python3 -B benches/clbg-kernels/lyren/test_run.py
           python3 -B harness/lyren_ports/test_toml_suite.py
+          python3 -B harness/lyren_ports/test_sieve.py
       - id: pins
         env:
           GH_TOKEN: ${{ github.token }}
@@ -225,6 +226,7 @@ jobs:
               app=bench
               out="$PWD/results-ci"
               if [[ $GROUP != clbg ]]; then extra+=(--variant "$GROUP"); fi ;;
+            sieve) extra+=(--sieve-trial compile-time) ;;
             compile-bvr41) extra+=(compile-time bvr41) ;;
             hash-csv-float) extra+=(smhasher3-hash csv float-url) ;;
             toml-image) extra+=(image toml) ;;
