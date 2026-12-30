@@ -7,11 +7,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "a6a08f6a5f8f058ec4b6af569c556b842f1d0859fc9afcd1a6b132939a99f8d9",
+    "lyren": "578f06b4624975722b611fa46ccc88b012ccea7e853e34155321e84d0f4781f6",
     "lyren_sha256": {
-      "lyr": "24ec13903f3400713917d31a0726447de86ae31e711df248285eb0942d73a885",
-      "next_coda": "8ec5d7578ed2793169accbacf3e758414af90c04e5b5b708e9cef3a1aae18a49",
-      "x64_linux": "e906d4b6a3554f48b9e4c7ce72635061353f6febe6c73eb6b39f7da16f9ecfc8"
+      "lyr": "9e54bee4325b5419e9d8bb8bf567d89a086ed0855f2b9532efbbb12a4e3dec04",
+      "next_coda": "155a36346af184b58065bc74d7e1b805db2046f922e3510ff16f06797d35a7ef",
+      "x64_linux": "7d4d76169a435cb9a20a4c7ba0e159784b7831f6e5fa7dbdd4e2c7cc3351d5ed"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -110,9 +110,9 @@
       ]
     },
     "lyren": {
-      "bytes": 15637,
-      "stripped_bytes": 15637,
-      "sha256": "70a36bc0d1bca67764cb58ac0ed10b85ffb19930ec9dfca400df6621e61bd339",
+      "bytes": 15477,
+      "stripped_bytes": 15477,
+      "sha256": "d0b6b326eeaf2759450f8822a30061c079e116c0c9d5dff58625d48b21efb0b9",
       "flags": [
         "build",
         "--dialect",
@@ -132,7 +132,7 @@
     "lyren-tuned": {
       "bytes": 17325,
       "stripped_bytes": 17325,
-      "sha256": "fbc4304992e059ad02a3bde567ca23261e520728ed3a3597ab8b39b6024779d7",
+      "sha256": "a0bbc12b398b8400327a29e653330d93b8b7b5c5ed513644650f5ddae43693cb",
       "flags": [
         "build",
         "--dialect",
@@ -142,7 +142,7 @@
     "lyren-simd": {
       "bytes": 20205,
       "stripped_bytes": 20205,
-      "sha256": "e38c4333eddf8844e54cca86f2371bc98d9b8dd1de382d1318e7cd0dca66da65",
+      "sha256": "8852181ff3c89152d11e670d4997873421b77f31ff6db9ce308de43e4486e089",
       "flags": [
         "build",
         "--dialect",
@@ -168,7 +168,7 @@
       }
     }
   },
-  "started": "2026-12-30T08:47:32.558852+00:00",
+  "started": "2026-12-30T09:07:08.201607+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -176,40 +176,40 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 226.67322000000001,
-      "mad_ms": 1.501043999999979,
-      "minimum_ms": 224.120832,
-      "maximum_ms": 231.821136
+      "median_ms": 220.397965,
+      "mad_ms": 0.6002325000000042,
+      "minimum_ms": 219.757647,
+      "maximum_ms": 223.222172
     },
     "blood-0.0.27": {
-      "median_ms": 210.77356250000003,
-      "mad_ms": 2.676412500000012,
-      "minimum_ms": 206.934186,
-      "maximum_ms": 215.453959
+      "median_ms": 204.46104,
+      "mad_ms": 0.1155054999999976,
+      "minimum_ms": 204.147318,
+      "maximum_ms": 205.006923
     },
     "lyren": {
-      "median_ms": 210.31207799999999,
-      "mad_ms": 1.048765000000003,
-      "minimum_ms": 208.139485,
-      "maximum_ms": 216.795468
+      "median_ms": 204.84095200000002,
+      "mad_ms": 0.2880870000000044,
+      "minimum_ms": 203.443175,
+      "maximum_ms": 205.296934
     },
     "lyren-baseline": {
-      "median_ms": 553.262481,
-      "mad_ms": 3.780432000000019,
-      "minimum_ms": 540.508297,
-      "maximum_ms": 562.619978
+      "median_ms": 535.8264839999999,
+      "mad_ms": 0.93527899999998,
+      "minimum_ms": 534.294333,
+      "maximum_ms": 541.425073
     },
     "lyren-tuned": {
-      "median_ms": 212.0235225,
-      "mad_ms": 2.1378079999999926,
-      "minimum_ms": 208.048836,
-      "maximum_ms": 215.044069
+      "median_ms": 204.9597925,
+      "mad_ms": 0.17472000000000776,
+      "minimum_ms": 204.399999,
+      "maximum_ms": 205.202073
     },
     "lyren-simd": {
-      "median_ms": 106.2766555,
-      "mad_ms": 0.34445449999999767,
-      "minimum_ms": 105.693822,
-      "maximum_ms": 108.528189
+      "median_ms": 103.309494,
+      "mad_ms": 0.4713624999999979,
+      "minimum_ms": 102.424691,
+      "maximum_ms": 103.846588
     }
   },
   "runs": 10
