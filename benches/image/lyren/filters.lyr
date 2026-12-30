@@ -1,250 +1,242 @@
-// Use offsets into the two whole buffers so the loads and stores of each
-// four-byte RGBA pixel stay aligned relative to the start of its row.
+// Use offsets into the two whole buffers so loads and stores of four-byte RGBA pixels
+// stay coalesced. Keep hot loops free of / fail bounds so Coda gathers full words.
 let env.core.(
   array.(slice),
   effect.(diverge, fail, state),
   failure.(bounds),
   mem.(mut),
-  num.(u8, u32),
+  num.(u8, u32, u64),
 )
 
 let added : u32 -> u32 -> u32 :=
   | x y -> ((x & 0x7f7f7f7f) + (y & 0x7f7f7f7f)) ^ ((x ^ y) & 0x80808080)
 
-let copy_loop :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
+let added64 : u64 -> u64 -> u64 :=
+  | x y ->
+    ((x & 0x7f7f7f7f7f7f7f7f) + (y & 0x7f7f7f7f7f7f7f7f))
+      ^ ((x ^ y) & 0x8080808080808080)
+
+// Exact byte-wise floor((a + b) / 2) in parallel across 4 bytes without splitting lanes.
+let avg4 : u32 -> u32 -> u32 :=
+  | a b -> (a & b) + (((a ^ b) >> 1) & 0x7f7f7f7f)
+
+let load4 : slice u8 -> u32 -> u32 :=
+  | s p when 3 < slice.len s ∧ p < slice.len s - 3 -> (
+    u32 s[p] | (u32 s[p + 1] << 8) | (u32 s[p + 2] << 16) | (u32 s[p + 3] << 24)
+  )
+  | _ _ -> 0
+
+let load4m : mut (slice u8) -> u32 -> u32 / state :=
+  | s p when 3 < slice.len s ∧ p < slice.len s - 3 -> (
+    u32 s[p] | (u32 s[p + 1] << 8) | (u32 s[p + 2] << 16) | (u32 s[p + 3] << 24)
+  )
+  | _ _ -> 0
+
+let store4 : mut (slice u8) -> u32 -> u32 -> () / state :=
+  | out q v when 3 < slice.len out ∧ q < slice.len out - 3 -> (
+    out[q] := u8 (v & 255);
+    out[q + 1] := u8 ((v >> 8) & 255);
+    out[q + 2] := u8 ((v >> 16) & 255);
+    out[q + 3] := u8 (v >> 24);
+  )
+  | _ _ _ -> ()
+
+let load8 : slice u8 -> u32 -> u64 :=
+  | s p when 7 < slice.len s ∧ p < slice.len s - 7 -> (
+    let lo := u32 s[
+      p
+    ] | (u32 s[p + 1] << 8) | (u32 s[p + 2] << 16) | (u32 s[p + 3] << 24);
+    let hi := u32 s[
+      p + 4
+    ] | (u32 s[p + 5] << 8) | (u32 s[p + 6] << 16) | (u32 s[p + 7] << 24);
+    u64 lo | (u64 hi << 32)
+  )
+  | _ _ -> 0
+
+let load8m : mut (slice u8) -> u32 -> u64 / state :=
+  | s p when 7 < slice.len s ∧ p < slice.len s - 7 -> (
+    let lo := u32 s[
+      p
+    ] | (u32 s[p + 1] << 8) | (u32 s[p + 2] << 16) | (u32 s[p + 3] << 24);
+    let hi := u32 s[
+      p + 4
+    ] | (u32 s[p + 5] << 8) | (u32 s[p + 6] << 16) | (u32 s[p + 7] << 24);
+    u64 lo | (u64 hi << 32)
+  )
+  | _ _ -> 0
+
+let store8 : mut (slice u8) -> u32 -> u64 -> () / state :=
+  | out q v when 7 < slice.len out ∧ q < slice.len out - 7 -> (
+    let lo := u32 (v & 0xffffffff);
+    let hi := u32 (v >> 32);
+    out[q] := u8 (lo & 255);
+    out[q + 1] := u8 ((lo >> 8) & 255);
+    out[q + 2] := u8 ((lo >> 16) & 255);
+    out[q + 3] := u8 (lo >> 24);
+    out[q + 4] := u8 (hi & 255);
+    out[q + 5] := u8 ((hi >> 8) & 255);
+    out[q + 6] := u8 ((hi >> 16) & 255);
+    out[q + 7] := u8 (hi >> 24);
+  )
+  | _ _ _ -> ()
+
+let copy_loop16 :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
+  | raw out p q left _
+    when 0 < left
+      ∧ 15 < slice.len raw
+      ∧ p < slice.len raw - 15
+      ∧ 15 < slice.len out
+      ∧ q < slice.len out - 15 -> (
+        store8 out q (load8 raw p);
+        store8 out (q + 8) (load8 raw (p + 8));
+        copy_loop16 raw out (p + 16) (q + 16) (left - 1) 0
+      )
+  | _ _ _ _ _ _ -> ()
+
+let copy_tail :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
   | raw out src dst i n when i < n -> (
-    let p := src + i * 4;
-    let q := dst + i * 4;
-    match 0 with
-      | _
-        when 3 < slice.len raw
-          ∧ p < slice.len raw - 3
-          ∧ 3 < slice.len out
-          ∧ q < slice.len out - 3 -> (
-            let a := u32 raw[
-              p
-            ] | (u32 raw[p + 1] << 8) | (u32 raw[p + 2] << 16) | (u32 raw[p + 3] << 24);
-            out[q] := u8 (a & 255);
-            out[q + 1] := u8 ((a >> 8) & 255);
-            out[q + 2] := u8 ((a >> 16) & 255);
-            out[q + 3] := u8 (a >> 24);
-            copy_loop raw out src dst (i + 1) n
-          )
-      | _ -> ()
+    store4 out (dst + i * 4) (load4 raw (src + i * 4));
+    copy_tail raw out src dst (i + 1) n
   )
   | _ _ _ _ _ _ -> ()
 
-// Keep red and blue separate from green and alpha. The spare bits in each
-// 16-bit lane contain the carry from adding the pixel on the left.
-let left_step : u32 -> u32 -> u32 -> (u32, u32) :=
-  | h lrb lga -> (
-    let r := (lrb + (h & 0x00ff00ff)) & 0x00ff00ff;
-    let g := (lga + ((h >> 8) & 0x00ff00ff)) & 0x00ff00ff;
-    (r, g)
+let copy_loop :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
+  | raw out src dst _ n -> (
+    let quads := n >> 2;
+    copy_loop16 raw out src dst quads 0;
+    copy_tail raw out src dst (quads << 2) n
   )
+
+let left_loop4 :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 / state, diverge :=
+  | raw out p q left prev
+    when 0 < left
+      ∧ 15 < slice.len raw
+      ∧ p < slice.len raw - 15
+      ∧ 15 < slice.len out
+      ∧ q < slice.len out - 15 -> (
+        let p0 := added (load4 raw p) prev;
+        let p1 := added (load4 raw (p + 4))  p0;
+        let p2 := added (load4 raw (p + 8))  p1;
+        let p3 := added (load4 raw (p + 12)) p2;
+        store8 out q (u64 p0 | (u64 p1 << 32));
+        store8 out (q + 8) (u64 p2 | (u64 p3 << 32));
+        left_loop4 raw out (p + 16) (q + 16) (left - 1) p3
+      )
+  | _ _ _ _ _ prev -> prev
+
+let left_tail :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    () / state, diverge :=
+  | raw out src dst i n prev when i < n -> (
+    let pix := added (load4 raw (src + i * 4)) prev;
+    store4 out (dst + i * 4) pix;
+    left_tail raw out src dst (i + 1) n pix
+  )
+  | _ _ _ _ _ _ _ -> ()
 
 let left_loop :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out src dst i n lrb lga when i < n -> (
-    let p := src + i * 4;
-    let q := dst + i * 4;
-    match 0 with
-      | _
-        when 3 < slice.len raw
-          ∧ p < slice.len raw - 3
-          ∧ 3 < slice.len out
-          ∧ q < slice.len out - 3 -> (
-            let h := u32 raw[
-              p
-            ] | (u32 raw[p + 1] << 8) | (u32 raw[p + 2] << 16) | (u32 raw[p + 3] << 24);
-            let (r, g) := left_step h lrb lga;
-            let pix := r | (g << 8);
-            out[q] := u8 (pix & 255);
-            out[q + 1] := u8 ((pix >> 8) & 255);
-            out[q + 2] := u8 ((pix >> 16) & 255);
-            out[q + 3] := u8 (pix >> 24);
-            left_loop raw out src dst (i + 1) n r g
-          )
-      | _ -> ()
+    () / state, diverge :=
+  | raw out src dst _ n _ _ -> (
+    let quads := n >> 2;
+    let prev  := left_loop4 raw out src dst quads 0;
+    left_tail raw out src dst (quads << 2) n prev
   )
-  | _ _ _ _ _ _ _ _ -> ()
+
+// 16 bytes (4 RGBA pixels = 2 x u64 SWAR) per iteration.
+let up_loop16 :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
+  | raw out p a q left
+    when 0 < left
+      ∧ 15 < slice.len raw
+      ∧ p < slice.len raw - 15
+      ∧ 15 < slice.len out
+      ∧ a < slice.len out - 15
+      ∧ q < slice.len out - 15 -> (
+        let w0 := added64 (load8 raw p) (load8m out a);
+        let w1 := added64 (load8 raw (p + 8)) (load8m out (a + 8));
+        store8 out q w0;
+        store8 out (q + 8) w1;
+        up_loop16 raw out (p + 16) (a + 16) (q + 16) (left - 1)
+      )
+  | _ _ _ _ _ _ -> ()
+
+let up_tail :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+    () / state, diverge :=
+  | raw out src prev dst i n when i < n -> (
+    let k := i * 4;
+    let u := load4m out (prev + k);
+    store4 out (dst + k) (added (load4 raw (src + k)) u);
+    up_tail raw out src prev dst (i + 1) n
+  )
+  | _ _ _ _ _ _ _ -> ()
 
 let up_loop :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | raw out src prev dst i n when i < n -> (
-    let k := i * 4;
-    let p := src + k;
-    let a := prev + k;
-    let q := dst + k;
-    match 0 with
-      | _
-        when 3 < slice.len raw
-          ∧ p < slice.len raw - 3
-          ∧ 3 < slice.len out
-          ∧ a < slice.len out - 3
-          ∧ q < slice.len out - 3 -> (
-            let h := u32 raw[
-              p
-            ] | (u32 raw[p + 1] << 8) | (u32 raw[p + 2] << 16) | (u32 raw[p + 3] << 24);
-            let up := u32 out[
-              a
-            ] | (u32 out[a + 1] << 8) | (u32 out[a + 2] << 16) | (u32 out[a + 3] << 24);
-            let pix := added h up;
-            out[q] := u8 (pix & 255);
-            out[q + 1] := u8 ((pix >> 8) & 255);
-            out[q + 2] := u8 ((pix >> 16) & 255);
-            out[q + 3] := u8 (pix >> 24);
-            up_loop raw out src prev dst (i + 1) n
-          )
-      | _ -> ()
-  )
-  | _ _ _ _ _ _ _ -> ()
-
-// Average needs the ninth bit of each sum before division by two.
-let mean_step : u32 -> u32 -> u32 -> u32 -> (u32, u32) :=
-  | h a lrb lga -> (
-    let arb := a & 0x00ff00ff;
-    let aga := (a >> 8) & 0x00ff00ff;
-    let r   := ((h & 0x00ff00ff) + ((lrb + arb) >> 1)) & 0x00ff00ff;
-    let g   := (((h >> 8) & 0x00ff00ff) + ((lga + aga) >> 1)) & 0x00ff00ff;
-    (r, g)
+    () / state, diverge :=
+  | raw out src prev dst _ n -> (
+    let quads := n >> 2;
+    up_loop16 raw out src prev dst quads;
+    up_tail raw out src prev dst (quads << 2) n
   )
 
-let mean_loop2 :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    (u32, u32) / state, fail bounds, diverge :=
-  | line out stride i n lrb lga when i < n -> (
-    let p := i * 8;
-    let q := stride + p;
-    match 0 with
-      | _
-        when 7 < slice.len line
-          ∧ p < slice.len line - 7
-          ∧ 7 < slice.len out
-          ∧ p < slice.len out - 7
-          ∧ q < slice.len out - 7 -> (
-            let h0 := u32 line[
-              p
-            ] | (
-              u32 line[p + 1] << 8
-            ) | (u32 line[p + 2] << 16) | (u32 line[p + 3] << 24);
-            let u0 := u32 out[
-              p
-            ] | (u32 out[p + 1] << 8) | (u32 out[p + 2] << 16) | (u32 out[p + 3] << 24);
-            let h1 := u32 line[
-              p + 4
-            ] | (
-              u32 line[p + 5] << 8
-            ) | (u32 line[p + 6] << 16) | (u32 line[p + 7] << 24);
-            let u1 := u32 out[
-              p + 4
-            ] | (u32 out[p + 5] << 8) | (u32 out[p + 6] << 16) | (u32 out[p + 7] << 24);
-            let r0 := ((h0 & 0x00ff00ff) + ((lrb + (u0 & 0x00ff00ff)) >> 1))
-              & 0x00ff00ff;
-            let g0 := (
-              ((h0 >> 8) & 0x00ff00ff) + ((lga + ((u0 >> 8) & 0x00ff00ff)) >> 1)
-            ) & 0x00ff00ff;
-            let p0 := r0 | (g0 << 8);
-            let r1 := ((h1 & 0x00ff00ff) + ((r0 + (u1 & 0x00ff00ff)) >> 1))
-              & 0x00ff00ff;
-            let g1 := (
-              ((h1 >> 8) & 0x00ff00ff) + ((g0 + ((u1 >> 8) & 0x00ff00ff)) >> 1)
-            ) & 0x00ff00ff;
-            let p1 := r1 | (g1 << 8);
-            out[q] := u8 (p0 & 255);
-            out[q + 1] := u8 ((p0 >> 8) & 255);
-            out[q + 2] := u8 ((p0 >> 16) & 255);
-            out[q + 3] := u8 (p0 >> 24);
-            out[q + 4] := u8 (p1 & 255);
-            out[q + 5] := u8 ((p1 >> 8) & 255);
-            out[q + 6] := u8 ((p1 >> 16) & 255);
-            out[q + 7] := u8 (p1 >> 24);
-            mean_loop2 line out stride (i + 1) n r1 g1
-          )
-      | _ -> (lrb, lga)
-  )
-  | _ _ _ _ _ lrb lga -> (lrb, lga)
+// 4 pixels (16 bytes) per turn using branchless 4-byte SWAR avg4 + added.
+let mean_loop4 :
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 / state, diverge :=
+  | line out p q left prev
+    when 0 < left
+      ∧ 15 < slice.len line
+      ∧ p < slice.len line - 15
+      ∧ 15 < slice.len out
+      ∧ p < slice.len out - 15
+      ∧ q < slice.len out - 15 -> (
+        let h01 := load8 line p;
+        let u01 := load8m out p;
+        let p0  := added (u32 (h01 & 0xffffffff)) (avg4 prev (u32 (u01 & 0xffffffff)));
+        let p1  := added (u32 (h01 >> 32)) (avg4 p0 (u32 (u01 >> 32)));
+        let h23 := load8 line (p + 8);
+        let u23 := load8m out (p + 8);
+        let p2  := added (u32 (h23 & 0xffffffff)) (avg4 p1 (u32 (u23 & 0xffffffff)));
+        let p3  := added (u32 (h23 >> 32)) (avg4 p2 (u32 (u23 >> 32)));
+        store8 out q (u64 p0 | (u64 p1 << 32));
+        store8 out (q + 8) (u64 p2 | (u64 p3 << 32));
+        mean_loop4 line out (p + 16) (q + 16) (left - 1) p3
+      )
+  | _ _ _ _ _ prev -> prev
 
 let mean_tail :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | line out stride i n lrb lga when i < n -> (
-    let p := i * 4;
-    let q := stride + p;
-    match 0 with
-      | _
-        when 3 < slice.len line
-          ∧ p < slice.len line - 3
-          ∧ 3 < slice.len out
-          ∧ p < slice.len out - 3
-          ∧ q < slice.len out - 3 -> (
-            let h := u32 line[
-              p
-            ] | (
-              u32 line[p + 1] << 8
-            ) | (u32 line[p + 2] << 16) | (u32 line[p + 3] << 24);
-            let up := u32 out[
-              p
-            ] | (u32 out[p + 1] << 8) | (u32 out[p + 2] << 16) | (u32 out[p + 3] << 24);
-            let (r, g) := mean_step h up lrb lga;
-            let pix := r | (g << 8);
-            out[q] := u8 (pix & 255);
-            out[q + 1] := u8 ((pix >> 8) & 255);
-            out[q + 2] := u8 ((pix >> 16) & 255);
-            out[q + 3] := u8 (pix >> 24);
-            mean_tail line out stride (i + 1) n r g
-          )
-      | _ -> ()
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
+  | line out stride i n prev when i < n -> (
+    let p   := i * 4;
+    let pix := added (load4 line p) (avg4 prev (load4m out p));
+    store4 out (stride + p) pix;
+    mean_tail line out stride (i + 1) n pix
   )
-  | _ _ _ _ _ _ _ -> ()
+  | _ _ _ _ _ _ -> ()
 
 let mean_loop :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | line out stride _ n lrb lga -> (
-    let pairs := n >> 1;
-    let (r, g) := mean_loop2 line out stride 0 pairs lrb lga;
-    mean_tail line out stride (pairs << 1) n r g
-  )
-
-let half_step : u32 -> u32 -> u32 -> (u32, u32) :=
-  | h lrb lga -> (
-    let r := ((h & 0x00ff00ff) + (lrb >> 1)) & 0x00ff00ff;
-    let g := (((h >> 8) & 0x00ff00ff) + (lga >> 1)) & 0x00ff00ff;
-    (r, g)
+    () / state, diverge :=
+  | line out stride _ n _ _ -> (
+    let quads := n >> 2;
+    let prev  := mean_loop4 line out 0 stride quads 0;
+    mean_tail line out stride (quads << 2) n prev
   )
 
 let half_loop :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
-  | line out i n lrb lga when i < n -> (
-    let p := i * 4;
-    match 0 with
-      | _
-        when 3 < slice.len line
-          ∧ p < slice.len line - 3
-          ∧ 3 < slice.len out
-          ∧ p < slice.len out - 3 -> (
-            let h := u32 line[
-              p
-            ] | (
-              u32 line[p + 1] << 8
-            ) | (u32 line[p + 2] << 16) | (u32 line[p + 3] << 24);
-            let (r, g) := half_step h lrb lga;
-            let pix := r | (g << 8);
-            out[p] := u8 (pix & 255);
-            out[p + 1] := u8 ((pix >> 8) & 255);
-            out[p + 2] := u8 ((pix >> 16) & 255);
-            out[p + 3] := u8 (pix >> 24);
-            half_loop line out (i + 1) n r g
-          )
-      | _ -> ()
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
+  | line out i n prev when i < n -> (
+    let p   := i * 4;
+    let pix := added (load4 line p) ((prev >> 1) & 0x7f7f7f7f);
+    store4 out p pix;
+    half_loop line out (i + 1) n pix
   )
-  | _ _ _ _ _ _ -> ()
+  | _ _ _ _ _ -> ()
 
 // The Paeth predictor compares distances independently in each 16-bit lane.
 let abs_diff2 : u32 -> u32 -> u32 :=
@@ -256,24 +248,7 @@ let abs_diff2 : u32 -> u32 -> u32 :=
     ((t ^ m) + n) & 0x0fff0fff
   )
 
-let paeth2_rb : u32 -> u32 -> u32 -> u32 :=
-  | a b c -> (
-    let hi : u32 := 0x80008000;
-    let pa     := abs_diff2 b c;
-    let pb     := abs_diff2 a c;
-    let pc     := abs_diff2 (a + b) (c << 1);
-    let cmp_ab := (pb | hi) - pa;
-    let cmp_ac := (pc | hi) - pa;
-    let ua_bit := ((cmp_ab & cmp_ac) & hi) >> 15;
-    let cmp_bc := (pc | hi) - pb;
-    let ub_bit := ((cmp_bc & hi) >> 15) & (ua_bit ^ 0x00010001);
-    let ua     := (ua_bit << 8) - ua_bit;
-    let ub     := (ub_bit << 8) - ub_bit;
-    let uc     := (ua | ub) ^ 0x00ff00ff;
-    (a & ua) | (b & ub) | (c & uc)
-  )
-
-let paeth2_ga : u32 -> u32 -> u32 -> u32 :=
+let paeth2 : u32 -> u32 -> u32 -> u32 :=
   | a b c -> (
     let hi : u32 := 0x80008000;
     let pa     := abs_diff2 b c;
@@ -294,12 +269,12 @@ let paeth_step : u32 -> u32 -> u32 -> u32 -> u32 :=
   | here above left corner -> (
     let rb := (
       (here & 0x00ff00ff)
-        + paeth2_rb (left & 0x00ff00ff) (above & 0x00ff00ff) (corner & 0x00ff00ff)
+        + paeth2 (left & 0x00ff00ff) (above & 0x00ff00ff) (corner & 0x00ff00ff)
     ) & 0x00ff00ff;
     let ga := (
       (
         (here >> 8) & 0x00ff00ff
-      ) + paeth2_ga ((left >> 8) & 0x00ff00ff) ((above >> 8) & 0x00ff00ff) (
+      ) + paeth2 ((left >> 8) & 0x00ff00ff) ((above >> 8) & 0x00ff00ff) (
         (corner >> 8) & 0x00ff00ff
       )
     ) & 0x00ff00ff;
@@ -308,33 +283,14 @@ let paeth_step : u32 -> u32 -> u32 -> u32 -> u32 :=
 
 let paeth_loop :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
+    () / state, diverge :=
   | line out stride i n left corner when i < n -> (
-    let p := i * 4;
-    let q := stride + p;
-    match 0 with
-      | _
-        when 3 < slice.len line
-          ∧ p < slice.len line - 3
-          ∧ 3 < slice.len out
-          ∧ p < slice.len out - 3
-          ∧ q < slice.len out - 3 -> (
-            let here := u32 line[
-              p
-            ] | (
-              u32 line[p + 1] << 8
-            ) | (u32 line[p + 2] << 16) | (u32 line[p + 3] << 24);
-            let above := u32 out[
-              p
-            ] | (u32 out[p + 1] << 8) | (u32 out[p + 2] << 16) | (u32 out[p + 3] << 24);
-            let pixel := paeth_step here above left corner;
-            out[q] := u8 (pixel & 255);
-            out[q + 1] := u8 ((pixel >> 8) & 255);
-            out[q + 2] := u8 ((pixel >> 16) & 255);
-            out[q + 3] := u8 (pixel >> 24);
-            paeth_loop line out stride (i + 1) n pixel above
-          )
-      | _ -> ()
+    let p     := i * 4;
+    let here  := load4 line p;
+    let above := load4m out p;
+    let pixel := paeth_step here above left corner;
+    store4 out (stride + p) pixel;
+    paeth_loop line out stride (i + 1) n pixel above
   )
   | _ _ _ _ _ _ _ -> ()
 
@@ -361,5 +317,5 @@ let {pub} first_row :
   | raw out filter width -> match filter with
     | 0 -> copy_loop raw out 1 0 0 width
     | 2 -> copy_loop raw out 1 0 0 width
-    | 3 -> half_loop raw[1..1 + width * 4] out[0..width * 4] 0 width 0 0
+    | 3 -> half_loop raw[1..1 + width * 4] out[0..width * 4] 0 width 0
     | _ -> left_loop raw out 1 0 0 width 0 0

@@ -1,84 +1,78 @@
 // LZ77 copies read their own output when the length exceeds the distance.
 let env.core.(
   array.(slice),
-  effect.(diverge, fail, state),
-  failure.(bounds),
+  effect.(diverge, state),
   mem.(mut),
-  num.(u8, u32),
+  num.(u8, u32, u64),
   text.(bytes),
 )
 
-// A distance of at least 16 leaves a whole group of four words ready to read.
-let copy_words :
-  mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | out fr to i n when i < n -> (
-    let p := fr + i * 4;
-    let q := to + i * 4;
-    match 0 with
-      | _ when 3 < slice.len out ∧ p < slice.len out - 3 ∧ q < slice.len out - 3 -> (
-        let w := u32 out[
-          p
-        ] | (u32 out[p + 1] << 8) | (u32 out[p + 2] << 16) | (u32 out[p + 3] << 24);
-        out[q] := u8 (w & 255);
-        out[q + 1] := u8 ((w >> 8) & 255);
-        out[q + 2] := u8 ((w >> 16) & 255);
-        out[q + 3] := u8 (w >> 24);
-        copy_words out fr to (i + 1) n
-      )
-      | _                                                                        -> ()
+let load8m : mut (slice u8) -> u32 -> u64 / state :=
+  | s p when 7 < slice.len s ∧ p < slice.len s - 7 -> (
+    let lo := u32 s[
+      p
+    ] | (u32 s[p + 1] << 8) | (u32 s[p + 2] << 16) | (u32 s[p + 3] << 24);
+    let hi := u32 s[
+      p + 4
+    ] | (u32 s[p + 5] << 8) | (u32 s[p + 6] << 16) | (u32 s[p + 7] << 24);
+    u64 lo | (u64 hi << 32)
   )
-  | _ _ _ _ _ -> ()
+  | _ _ -> 0
 
-// At distances of eight to fifteen, copy at most eight bytes per turn.
-let copy8 : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+let store8 : mut (slice u8) -> u32 -> u64 -> () / state :=
+  | out q v when 7 < slice.len out ∧ q < slice.len out - 7 -> (
+    let lo := u32 (v & 0xffffffff);
+    let hi := u32 (v >> 32);
+    out[q] := u8 (lo & 255);
+    out[q + 1] := u8 ((lo >> 8) & 255);
+    out[q + 2] := u8 ((lo >> 16) & 255);
+    out[q + 3] := u8 (lo >> 24);
+    out[q + 4] := u8 (hi & 255);
+    out[q + 5] := u8 ((hi >> 8) & 255);
+    out[q + 6] := u8 ((hi >> 16) & 255);
+    out[q + 7] := u8 (hi >> 24);
+  )
+  | _ _ _ -> ()
+
+// A distance of at least 16 leaves a whole 16-byte block ready to read.
+let copy16 : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
+  | out from to stop
+    when to < stop
+      ∧ 15 < slice.len out
+      ∧ from < slice.len out - 15
+      ∧ to < slice.len out - 15 -> (
+        let w0 := load8m out from;
+        let w1 := load8m out (from + 8);
+        store8 out to w0;
+        store8 out (to + 8) w1;
+        copy16 out (from + 16) (to + 16) stop
+      )
+  | _ _ _ _ -> ()
+
+// At distances of eight to fifteen, copy eight bytes per turn.
+let copy8 : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
   | out from to stop
     when to < stop
       ∧ 7 < slice.len out
       ∧ from < slice.len out - 7
       ∧ to < slice.len out - 7 -> (
-        let a := u32 out[
-          from
-        ] | (
-          u32 out[from + 1] << 8
-        ) | (u32 out[from + 2] << 16) | (u32 out[from + 3] << 24);
-        let b := u32 out[
-          from + 4
-        ] | (
-          u32 out[from + 5] << 8
-        ) | (u32 out[from + 6] << 16) | (u32 out[from + 7] << 24);
-        out[to] := u8 (a & 255);
-        out[to + 1] := u8 ((a >> 8) & 255);
-        out[to + 2] := u8 ((a >> 16) & 255);
-        out[to + 3] := u8 (a >> 24);
-        out[to + 4] := u8 (b & 255);
-        out[to + 5] := u8 ((b >> 8) & 255);
-        out[to + 6] := u8 ((b >> 16) & 255);
-        out[to + 7] := u8 (b >> 24);
+        let w := load8m out from;
+        store8 out to w;
         copy8 out (from + 8) (to + 8) stop
       )
   | _ _ _ _ -> ()
 
-// Distances one, two and four repeat the same four-byte pattern.
-let fill_words :
-  mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
-  | out to i n w when i < n -> (
-    let p := to + i * 4;
-    match 0 with
-      | _ when 3 < slice.len out ∧ p < slice.len out - 3 -> (
-        out[p] := u8 (w & 255);
-        out[p + 1] := u8 ((w >> 8) & 255);
-        out[p + 2] := u8 ((w >> 16) & 255);
-        out[p + 3] := u8 (w >> 24);
-        fill_words out to (i + 1) n w
-      )
-      | _                                                -> ()
+// Distances one, two and four repeat the same eight-byte pattern 16 bytes at a time.
+let fill16 : mut (slice u8) -> u32 -> u32 -> u64 -> () / state, diverge :=
+  | out to stop w when to < stop ∧ 15 < slice.len out ∧ to < slice.len out - 15 -> (
+    store8 out to w;
+    store8 out (to + 8) w;
+    fill16 out (to + 16) stop w
   )
-  | _ _ _ _ _ -> ()
+  | _ _ _ _ -> ()
 
 // Three words are a whole number of periods at distance three.
-let fill12 :
-  mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
+let fill12 : mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
   | out to stop w0 w1 w2
     when to < stop ∧ 11 < slice.len out ∧ to < slice.len out - 11 -> (
       out[to] := u8 (w0 & 255);
@@ -97,8 +91,7 @@ let fill12 :
     )
   | _ _ _ _ _ _ -> ()
 
-let copy4_loop :
-  mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+let copy4_loop : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
   | out from to stop
     when to < stop
       ∧ 3 < slice.len out
@@ -119,23 +112,24 @@ let copy4_loop :
 
 // With at least 16 bytes of spare output the last group can run past stop.
 let {pub} copied_more :
-  mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
   | out fr op to back -> match back with
-    | _ when 15 < back ∧ op < to -> copy_words out fr op 0 ((to - op + 3) >> 2)
-    | _ when 7 < back            -> copy8 out fr op to
-    | 1 when fr < slice.len out ∧ op < to -> (
-      let b := u32 out[fr];
-      fill_words out op 0 ((to - op + 3) >> 2) (b * 0x01010101)
+    | _ when 15 < back -> copy16 out fr op to
+    | _ when 7 < back  -> copy8 out fr op to
+    | 1 when fr < slice.len out -> (
+      let w := u64 out[fr] * 0x0101010101010101;
+      fill16 out op to w
     )
-    | 4 when 3 < slice.len out ∧ fr < slice.len out - 3 ∧ op < to -> (
-      let w := u32 out[
+    | 4 when 3 < slice.len out ∧ fr < slice.len out - 3 -> (
+      let w32 := u32 out[
         fr
       ] | (u32 out[fr + 1] << 8) | (u32 out[fr + 2] << 16) | (u32 out[fr + 3] << 24);
-      fill_words out op 0 ((to - op + 3) >> 2) w
+      fill16 out op to (u64 w32 | (u64 w32 << 32))
     )
-    | 2 when 1 < slice.len out ∧ fr < slice.len out - 1 ∧ op < to -> (
-      let p := u32 out[fr] | (u32 out[fr + 1] << 8);
-      fill_words out op 0 ((to - op + 3) >> 2) (p | (p << 16))
+    | 2 when 1 < slice.len out ∧ fr < slice.len out - 1 -> (
+      let p   := u32 out[fr] | (u32 out[fr + 1] << 8);
+      let w32 := p | (p << 16);
+      fill16 out op to (u64 w32 | (u64 w32 << 32))
     )
     | 3 when 2 < slice.len out ∧ fr < slice.len out - 2 -> (
       let b0 := u32 out[fr];
@@ -149,8 +143,7 @@ let {pub} copied_more :
     | _                                                 -> copy4_loop out fr op to
 
 // Near the end of the output each copy must stop at the exact length.
-let {pub} octets :
-  mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+let {pub} octets : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
   | out from to stop when to < stop ∧ from < slice.len out ∧ to < slice.len out -> (
     out[to] := out[from];
     octets out (from + 1) (to + 1) stop
@@ -158,8 +151,7 @@ let {pub} octets :
   | _ _ _ _ -> ()
 
 let {pub} raw_words :
-  bytes -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 ->
-    () / state, fail bounds, diverge :=
+  bytes -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
   | data out pos op i n when i < n -> (
     let p := pos + i * 4;
     let q := op + i * 4;
@@ -185,7 +177,7 @@ let {pub} raw_words :
   | _ _ _ _ _ _ -> ()
 
 let {pub} raw_bytes :
-  bytes -> mut (slice u8) -> u32 -> u32 -> u32 -> () / state, fail bounds, diverge :=
+  bytes -> mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
   | data out pos op n when 0 < n ∧ pos < slice.len data ∧ op < slice.len out -> (
     out[op] := data[pos];
     raw_bytes data out (pos + 1) (op + 1) (n - 1)
