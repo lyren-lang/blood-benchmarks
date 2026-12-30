@@ -1,7 +1,7 @@
 {
   description = "Lyren against Blood, C, Rust and Go on the ported benchmarks";
 
-  inputs.lyren.url = "tarball+https://github.com/lyren-lang/lyren/archive/a7da8d340b6caf60d96a522d78a64f66f2f4cd7d58f786e79a93938923159077.tar.gz";
+  inputs.lyren.url = "tarball+https://github.com/lyren-lang/lyren/archive/8b50c4dc7fb81e97bb944921c5d669444052bdfc19a5f4433c586dd7809be300.tar.gz";
 
   # The revision that every run measures next to the pinned one, in the same job, so that
   # progress shows on one processor. It is fixed; this form of the address also keeps
