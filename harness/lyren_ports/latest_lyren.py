@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 
-REPOSITORY = "ubugeeei-prod/lyren"
+REPOSITORY = "lyren-lang/lyren"
 CHECKS = ("check", "bootstrap", "native")
 
 

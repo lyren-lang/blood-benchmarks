@@ -1,7 +1,7 @@
 # Lyren on float parsing
 
 [`float.lyr`](float.lyr) is a port of the Blood program of `float-parse` in
-[`float-url`](../bench.toml) to [Lyren](https://github.com/ubugeeei-prod/lyren), with the same
+[`float-url`](../bench.toml) to [Lyren](https://github.com/lyren-lang/lyren), with the same
 input, arguments and output. `url-parse` has no port.
 
 Like the Blood program, it takes the parser of its standard library, `env.std.num.f64.parse`.

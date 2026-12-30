@@ -27,7 +27,7 @@ receipts hold the exact version.
 
 ## Run
 
-Use [Blacksmith CI](../../BENCHMARKS.md) for development measurements.
+Use [GitHub Actions](../../BENCHMARKS.md) for development measurements.
 To check outputs or reproduce a run with Nix, start from the repository root.
 
 ```sh
@@ -62,7 +62,7 @@ The separate `lyren-odd` experiment counts two once and skips even candidates.
 It uses the same storage and never marks an even byte. Run
 `nix run .#verify-ports -- --sieve-trial compile-time` to check both entry
 points against trial division at small bounds and against the full reference
-output. To measure them, choose `trial=sieve` in Blacksmith CI. A previous
+output. To measure them, choose `trial=sieve` in GitHub Actions. A previous
 revision supplies the standard port only. The ordinary suite and the published
 charts include only the standard port.
 

@@ -74,9 +74,16 @@ class Sources(unittest.TestCase):
                     clbg.take_baseline(parser, parser.parse_args([flag, "invalid"]))
 
     def test_runner_metadata(self):
-        label = "blacksmith-8vcpu-ubuntu-2404"
-        with patch.dict(os.environ, BENCHMARK_RUNNER=label), patch("os.cpu_count", return_value=8):
-            self.assertEqual(clbg.runner_info(), {"runner": label, "logical_cpus": 8})
+        for label, system, machine in (("ubuntu-24.04", "Linux", "x86_64"),
+                                       ("macos-15", "Darwin", "arm64")):
+            with (self.subTest(label=label), patch.dict(os.environ, BENCHMARK_RUNNER=label),
+                  patch("platform.system", return_value=system),
+                  patch("platform.machine", return_value=machine), patch("os.cpu_count", return_value=4)):
+                self.assertEqual(clbg.runner_info(), {"runner": label, "logical_cpus": 4})
+                with patch("platform.machine", return_value="other"), self.assertRaises(ValueError):
+                    clbg.runner_info()
+                with patch("platform.system", return_value="other"), self.assertRaises(ValueError):
+                    clbg.runner_info()
         with patch.dict(os.environ, BENCHMARK_RUNNER=""):
             self.assertEqual(clbg.runner_info(), {})
         with patch.dict(os.environ, BENCHMARK_RUNNER="a host name"):

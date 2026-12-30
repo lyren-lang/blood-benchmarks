@@ -171,7 +171,6 @@ in
 (command "verify").overrideAttrs (previous: {
   passthru = (previous.passthru or { }) // {
     inherit compiler blood;
-    blacksmith = pkgs.callPackage ./nix/blacksmith.nix { };
     corpora-ports = corpora.all;
     # What lyren.yml keeps between runs.
     kept = pkgs.linkFarm "lyren-kept" [

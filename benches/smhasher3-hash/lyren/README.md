@@ -1,7 +1,7 @@
 # Lyren on rapidhash V3
 
 [`main.lyr`](main.lyr) is a port of the Blood program of
-[`smhasher3-hash`](../bench.toml) to [Lyren](https://github.com/ubugeeei-prod/lyren), with the
+[`smhasher3-hash`](../bench.toml) to [Lyren](https://github.com/lyren-lang/lyren), with the
 same algorithm, modes, arguments and output.
 
 ## Run

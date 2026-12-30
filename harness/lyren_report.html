@@ -152,9 +152,9 @@ footer a{white-space:nowrap}
 </head>
 <body>
 <header><div class="shell"><nav aria-label="Benchmarks">
-<a class="brand" href="https://github.com/ubugeeei-prod/lyren"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M3 2h6v19h16l-3 5H3zM12 2h6v11h8l-3 5H12z"/></svg><span>Lyren</span></a>
-<a id="apps" href="https://ubugeeei-prod.github.io/lyren-apps/">CLI apps</a>
-<a id="suites" href="https://ubugeeei-prod.github.io/blood-benchmarks/">Language suites</a>
+<a class="brand" href="https://github.com/lyren-lang/lyren"><svg viewBox="0 0 28 28" aria-hidden="true"><path fill="currentColor" d="M3 2h6v19h16l-3 5H3zM12 2h6v11h8l-3 5H12z"/></svg><span>Lyren</span></a>
+<a id="apps" href="https://lyren-lang.github.io/lyren-apps/">CLI apps</a>
+<a id="suites" href="https://lyren-lang.github.io/blood-benchmarks/">Language suites</a>
 <a class="repo" href="@@REPO@@">GitHub ↗</a>
 </nav></div></header>
 <div class="shell">
@@ -283,7 +283,7 @@ function render() {
   outcomes.forEach(b => b.setAttribute('aria-pressed', b.dataset.outcome === outcome));
   byId('refs').replaceChildren();
   ref('Measured',report.date);
-  ref('Lyren',data.compiler.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.compiler);
+  ref('Lyren',data.compiler.slice(0,10),'https://github.com/lyren-lang/lyren/commit/'+data.compiler);
   ref('Blood', data.blood, 'https://github.com/anomalyco/blood/releases/tag/v' + data.blood);
   ref('Run', '#' + data.run, data.repo + '/actions/runs/' + data.run);
   if (data.reproduction && data.reproduction !== data.source) {
@@ -292,7 +292,7 @@ function render() {
   } else {
     ref('Source',data.source.slice(0,9),data.repo+'/tree/'+data.source);
   }
-  if (data.baseline) ref('Baseline',data.baseline.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.baseline);
+  if (data.baseline) ref('Baseline',data.baseline.slice(0,10),'https://github.com/lyren-lang/lyren/commit/'+data.baseline);
   const query = search.value.toLowerCase().trim();
   const rows = report.rows.filter(r => (!filter.value || filter.value === r.group) &&
     matchesOutcome(r) &&

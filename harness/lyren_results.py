@@ -20,6 +20,7 @@ from lyren_pins import validate
 TEMPLATE = Path(__file__).with_name("lyren_report.html")
 PRIVATE = re.compile(Path(__file__).with_name("private-metadata.txt").read_text().strip())
 SYSTEMS = {"linux-x86_64": ("Linux", "x86_64"), "macos-arm64": ("Darwin", "arm64")}
+HOSTED = {"linux-x86_64": "ubuntu-24.04", "macos-arm64": "macos-15"}
 MANIFEST = chart.ROOT / "benches/clbg-kernels/bench.toml"
 CLBG = {row["name"]: row for row in tomllib.loads(MANIFEST.read_text())["kernel"]}
 # Requiring the same files on both hosts alone would accept a missing job on both.
@@ -101,11 +102,11 @@ def check_families(doc):
             raise ValueError(f"{name}: inconsistent {family} source or scope")
 
 
-def receipts(root, pins, *, comparing=False):
+def receipts(root, pins, *, require_hosted=False):
     base = root / "results" / "lyren"
     seen = set()
     baselines = set()
-    candidates = set()
+    runners = {}
     editions = set()
     for host, system in SYSTEMS.items():
         found = Counter()
@@ -113,12 +114,13 @@ def receipts(root, pins, *, comparing=False):
         for path in sorted((base / host).rglob("*.json")):
             doc = public_record(path, load_strict(path))
             tools = doc["tools"]
-            candidate = tools.get("candidate")
-            if ((candidate is not None) != ("lyren-candidate" in doc["programs"])
-                    or ("candidate" in tools and (not comparing or not re.fullmatch(
-                        r"(?:[0-9a-f]{40}|[0-9a-f]{64})", candidate or "")))):
+            if "candidate" in tools or "lyren-candidate" in doc["programs"]:
                 raise ValueError(f"{path}: unexpected candidate compiler")
-            candidates.add(candidate)
+            label = doc.get("runner")
+            cpus = doc.get("logical_cpus")
+            if (runners.setdefault(host, label) != label
+                    or (label is not None and (type(cpus) is not int or cpus < 1))):
+                raise ValueError(f"{path}: inconsistent runner metadata")
             if (doc["mode"] != "bench" or doc["locked"] is not False
                     or doc["publishable"] is not False or (doc["system"], doc["machine"]) != system
                     or tools["lyren"] != pins["measured"]["lyren"]
@@ -149,8 +151,9 @@ def receipts(root, pins, *, comparing=False):
         raise ValueError("the jobs measured different CLBG families")
     if len(baselines) != 1:
         raise ValueError("the jobs used different baselines")
-    if len(candidates) != 1:
-        raise ValueError("the jobs used different candidate compilers")
+    # Pages may rebuild an older snapshot. Never mix it with a hosted run.
+    if (require_hosted or any(label in HOSTED.values() for label in runners.values())) and runners != HOSTED:
+        raise ValueError("unexpected runner for this platform")
     if {path for path in base.rglob("*") if path.is_file()} != seen:
         raise ValueError(f"{base}: unexpected files")
     return baselines.pop()
@@ -207,7 +210,7 @@ def website(root, pins, baseline):
     return {"index.html": page, "version.json": json.dumps({"snapshot": version}) + "\n"}
 
 
-def generate(root):
+def generate(root, *, require_hosted=False):
     path = root / "pins.json"
     pins = public_record(path, load_strict(path))
     source = pins["source"]
@@ -219,7 +222,7 @@ def generate(root):
             or type(pins["run"]) is not int
             or pins["run"] <= 0 or type(pins["attempt"]) is not int or pins["attempt"] <= 0):
         raise ValueError("invalid source or run")
-    baseline, _ = receipts(root, pins)
+    baseline, _ = receipts(root, pins, require_hosted=require_hosted)
     run = f"{chart.REPOSITORY}/actions/runs/{pins['run']}"
     link = f"[Source]({chart.REPOSITORY}/tree/{source})"
     if revision != source:
@@ -237,13 +240,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--require-hosted", action="store_true",
+                        help="require current GitHub runner labels for new measurements")
     args = parser.parse_args()
     root = args.directory.resolve()
     if (root / ".git").exists() or root == chart.ROOT:
         parser.error("use a separate directory for the published files")
     if any(p.is_symlink() for p in root.rglob("*")):
         parser.error("only regular files may be published")
-    generated = generate(root)
+    generated = generate(root, require_hosted=args.require_hosted)
     for name, content in generated.items():
         path = root / name
         if args.check:

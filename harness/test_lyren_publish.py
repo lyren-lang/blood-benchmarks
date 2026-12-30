@@ -1,6 +1,6 @@
 """Exercise the publication transaction against a disposable bare repository."""
 
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -11,7 +11,6 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import gen_lyren as chart
-from compare_runners import compare, pairs
 from lyren_pins import defaults, select, validate
 from lyren_ports import latest_blood
 from lyren_results import CLBG, check_families, generate, workload
@@ -112,7 +111,6 @@ def check_editions():
                     tools=dict(doc["tools"], candidate="a" * 64),
                     summary={**values, **dict.fromkeys(added, values["lyren"])})
         check_families(both)
-        assert {r[0] for r in pairs(both, both)} == {"lyren", *variants, *added}
         rejected_family(dict(both, tools=doc["tools"]))
         for key in added:
             rejected_family(dict(both, programs={k: v for k, v in both["programs"].items()
@@ -147,49 +145,7 @@ def check_editions():
     assert [len(rows) for _, rows in chart.kernel_groups(docs)] == [1, 2, 2]
 
 
-def check_comparison(snapshot, root):
-    pins = json.loads((snapshot / "pins.json").read_text())
-    for size, linux, mac in (("standard", 32, 12), ("compact", 8, 6)):
-        target = root / size / "results"
-        shutil.copytree(snapshot / "results", target)
-        for path in target.rglob("*.json"):
-            data = json.loads(path.read_text())
-            cpus, os_name = (linux, "ubuntu-2404") if data["system"] == "Linux" else (mac, "macos-15")
-            data.update(runner=f"blacksmith-{cpus}vcpu-{os_name}", logical_cpus=cpus)
-            path.write_text(json.dumps(data))
-    table = "\n".join(compare(root, pins))
-    assert table.count("+0.0%") == sum(
-        1 + len(json.loads(path.read_text()).get("variants", {}))
-        for path in (root / "standard/results").rglob("*.json")
-    )
-    receipt = root / "compact/results/lyren/linux-x86_64/nbody.json"
-    data = json.loads(receipt.read_text())
-    with ExitStack() as missing:
-        for size in ("standard", "compact"):
-            folder = root / size / "results/lyren/linux-x86_64"
-            for suffix in ("json", "jsonl"):
-                missing.enter_context(changed(folder / f"nbody.{suffix}", None))
-        try:
-            list(compare(root, pins))
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("accepted the same missing kernel on both runners")
-    programs = {**data["programs"], "lyren": {**data["programs"]["lyren"], "flags": ["different"]}}
-    for change in ({"n": 1}, {"runner": "blacksmith-32vcpu-ubuntu-2404"},
-                   {"programs": programs}, {"kernel": "different"},
-                   {"stdout_sha256": "0" * 64}):
-        with changed(receipt, json.dumps({**data, **change})):
-            try:
-                list(compare(root, pins))
-            except ValueError:
-                pass
-            else:
-                raise AssertionError(f"compared incompatible receipts after {change}")
-
-
 def exercise(snapshot, folder):
-    check_comparison(snapshot, folder / "comparison")
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_AUTHOR_NAME="Example", GIT_AUTHOR_EMAIL="example@example.org",
                GIT_COMMITTER_NAME="Example", GIT_COMMITTER_EMAIL="example@example.org")
@@ -224,6 +180,16 @@ def exercise(snapshot, folder):
     git("push", "-q", "origin", "main")
     head = git("rev-parse", "HEAD")
     pins = json.loads((report / "pins.json").read_text())
+    receipt = report / "results/lyren/linux-x86_64/nbody.json"
+    data = json.loads(receipt.read_text())
+    for change in ({"runner": "macos-15"}, {"runner": "other"}, {"logical_cpus": 0}):
+        with changed(receipt, json.dumps({**data, **change})):
+            try:
+                generate(report)
+            except ValueError as error:
+                assert "runner" in str(error)
+            else:
+                raise AssertionError(f"accepted inconsistent runner metadata: {change}")
     original = pins["source"]
     (report / "pins.json").write_text(json.dumps(dict(pins, reproduction=head)))
     copied = generate(report)

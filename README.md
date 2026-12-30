@@ -11,11 +11,11 @@ Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and R
 ## Scoreboard
 
 <!-- bench:begin -->
-[![The Lyren ports against C, Rust, Go and Blood](https://raw.githubusercontent.com/ubugeeei-prod/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.png)](https://ubugeeei-prod.github.io/blood-benchmarks/)
+[![The Lyren ports against C, Rust, Go and Blood](https://raw.githubusercontent.com/lyren-lang/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.png)](https://lyren-lang.github.io/blood-benchmarks/)
 
-[Interactive results](https://ubugeeei-prod.github.io/blood-benchmarks/) · [Tables and compiler revisions](https://github.com/ubugeeei-prod/blood-benchmarks/tree/benchmarks) · [Raw samples](https://github.com/ubugeeei-prod/blood-benchmarks/tree/benchmarks/results/lyren) · [SVG](https://raw.githubusercontent.com/ubugeeei-prod/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.svg)
+[Interactive results](https://lyren-lang.github.io/blood-benchmarks/) · [Tables and compiler revisions](https://github.com/lyren-lang/blood-benchmarks/tree/benchmarks) · [Raw samples](https://github.com/lyren-lang/blood-benchmarks/tree/benchmarks/results/lyren) · [SVG](https://raw.githubusercontent.com/lyren-lang/blood-benchmarks/benchmarks/site/charts/00-lyren-rivals.svg)
 
-The latest successful Linux and macOS measurements run on shared CI hosts. These comparisons are directional. They do not establish a win under [METHODOLOGY.md](METHODOLOGY.md). Use [Blacksmith CI](BENCHMARKS.md) for development measurements. Run the [CLBG kernels](benches/clbg-kernels/lyren/) or [the other ports](harness/lyren_ports/) with Nix.
+The latest successful Linux and macOS measurements run on shared CI hosts. These comparisons are directional. They do not establish a win under [METHODOLOGY.md](METHODOLOGY.md). Use [GitHub Actions](BENCHMARKS.md) for development measurements. Run the [CLBG kernels](benches/clbg-kernels/lyren/) or [the other ports](harness/lyren_ports/) with Nix.
 
 Blood against its rivals: [6 measured suites: 1 qualified, 1 dir-consistent, 2 inconclusive, 2 provisional](site/charts/01-scoreboard.png).
 
