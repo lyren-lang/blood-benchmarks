@@ -115,9 +115,12 @@ SANS = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 LEFT, RIGHT = 56, 1224
 BACK = "#0a0b0f"
-# A row has the name first and then one column for each rival: the bar, and behind it the
-# value, where neither the baseline nor the line for Lyren reaches.
-NAMES, COLUMN, BAR, ROW = 240, 220, 140, 20
+WINNER_INK = "#0a0b0f"
+LYREN = ("lyren", "Lyren", "#a798ff")
+# A row has a compact winner pill beside the name and then one column for each rival: the
+# bar, and behind it the value, where neither the baseline nor the line for Lyren reaches.
+NAMES, COLUMN, BAR, ROW = 300, 210, 140, 20
+PILL_X, NAME_X = LEFT + 12, LEFT + 90
 # A longer bar is cut and marked, so that one program does not flatten all the others.
 CAP = 4.0
 
@@ -247,6 +250,18 @@ def bar(x: float, y: float, width: float, height: float, fill: str) -> str:
             f'fill="{fill}"/>')
 
 
+def pill_width(label: str) -> float:
+    return 18.0 + 6.8 * len(label)
+
+
+def winner_pill(x: float, y: float, label: str, colour: str) -> list[str]:
+    width = pill_width(label)
+    return [f'<rect x="{x:g}" y="{y:g}" width="{width:.1f}" height="17" rx="8.5" '
+            f'fill="{colour}"/>',
+            text(x + width / 2, y + 13, label, 11, WINNER_INK, font_weight="700",
+                 text_anchor="middle")]
+
+
 def system_name(doc: dict[str, Any]) -> str:
     return "macOS arm64" if doc["system"] == "Darwin" else "Linux x86-64"
 
@@ -279,6 +294,28 @@ def processors(groups: list[tuple[str, list[Row]]]) -> str:
 Row = tuple[str, str, str, dict[str, Any]]  # suite, name, note on the tier, receipt
 
 
+def winner_of(doc: dict[str, Any]) -> tuple[str, str, str]:
+    """The fastest implementation of a row: Lyren or one of its rivals."""
+    found = doc["summary"]
+    candidates = [LYREN, *((label, "Blood" if label == BLOOD_LABEL else name, colour)
+                           for label, name, colour in RIVALS if label in found)]
+    return min((item for item in candidates if item[0] in found),
+               key=lambda item: found[item[0]]["median_ms"])
+
+
+def winner_tally(groups: list[tuple[str, list[Row]]]) -> list[tuple[str, str, int]]:
+    """The #1 wins of a host, most frequent first."""
+    order = [LYREN[0], *(label for label, _, _ in RIVALS)]
+    counts: dict[str, tuple[str, str, int]] = {}
+    for _, rows in groups:
+        for *_, doc in rows:
+            label, name, colour = winner_of(doc)
+            _, _, count = counts.get(label, (name, colour, 0))
+            counts[label] = (name, colour, count + 1)
+    ranked = sorted(counts.items(), key=lambda item: (-item[1][2], order.index(item[0])))
+    return [(name, colour, count) for _, (name, colour, count) in ranked]
+
+
 def row_groups(kernels: Docs, ports: Docs | None) -> list[tuple[str, list[Row]]]:
     """The programs by suite, each suite with its tier: tiers stay apart."""
     rows = [(KERNEL_SUITE, name, kernels[name]["scope"].removeprefix("strict-1to1")
@@ -308,7 +345,14 @@ def panel(heading: str, tools: str, blood: str, groups: list[tuple[str, list[Row
     scale = BAR / domain
     out = [text(LEFT, top, heading, 18, "#f4f4f5", font_weight="600"),
            text(LEFT + NAMES, top, tools, 13, "#a1a1aa")]
-    y = top + 30
+    out.append(text(LEFT, top + 20, "#1 wins", 12, "#a1a1aa"))
+    x = LEFT + 64
+    for name, colour, count in winner_tally(groups):
+        label = f"★ {name} {count}"
+        width = pill_width(label)
+        out.extend(winner_pill(x, top + 7.5, label, colour))
+        x += width + 8
+    y = top + 44
     for index, (label, name, colour) in enumerate(RIVALS):
         x = column(index)
         name = blood if label == BLOOD_LABEL else name
@@ -324,7 +368,9 @@ def panel(heading: str, tools: str, blood: str, groups: list[tuple[str, list[Row
         y += 22
         start = y
         for suite, name, note, doc in rows:
-            out.append(text(LEFT + 12, y + 14, name, 14, "#e4e4e7"))
+            _, winner_name, winner_colour = winner_of(doc)
+            out.extend(winner_pill(PILL_X, y + 1.5, f"★ {winner_name}", winner_colour))
+            out.append(text(NAME_X, y + 14, name, 14, "#e4e4e7"))
             if note:
                 out.append(text(LEFT + NAMES - 14, y + 14, note, 11, "#a1a1aa",
                                 text_anchor="end"))
@@ -379,8 +425,10 @@ def draw(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
                 f"number compares more than the two languages: see {RUNNER_README}.", 15,
                 "#d4d4d8"),
            text(LEFT, 202, "≈ The two medians differ by no more than their spreads "
-                "together: neither leads.", 15, "#d4d4d8")]
-    top = 246.0
+                "together: neither leads.", 15, "#d4d4d8"),
+           text(LEFT, 224, "★ Beside a row, it names the fastest implementation (#1); "
+                "each panel header counts them.", 15, "#d4d4d8")]
+    top = 268.0
     for host in HOSTS:
         docs = list((hosts[host] if ports is None else ports[host]).values())
         elements, bottom = panel(system_name(hosts[host][KERNELS[0]]), compilers(docs),

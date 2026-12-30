@@ -10,14 +10,15 @@
   color-scheme: light dark;
   --paper:#f7f8fa; --ink:#161a29; --muted:#596277; --line:#dee3eb; --panel:white;
   --tint:#eef0fb; --accent:#4e47bd; --lyren:#6357d6; --blood:#d85b45; --baseline:#949bae; --other:#16817d;
+  --lyren-pill-ink:#fff; --blood-pill-ink:#10121a; --other-pill-ink:#fff;
   --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
 }
 @media (prefers-color-scheme:dark){
   :root {
     --paper:#10121a; --ink:#eceef6; --muted:#a6afc2; --line:#303446; --panel:#191d29;
     --tint:#2c294d; --accent:#b3abff; --lyren:#a798ff; --blood:#fb8e75; --baseline:#8691aa; --other:#4bc8ba;
+    --lyren-pill-ink:#10121a; --blood-pill-ink:#10121a; --other-pill-ink:#10121a;
   }
-  .rank{color:#10121a}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -53,7 +54,9 @@ select,input{height:43px;padding:0 12px;border:1px solid var(--line);background:
 input{cursor:text;width:200px}
 input::placeholder{color:var(--muted)}
 select{max-width:218px}
-.selectors{gap:10px}
+.selectors{gap:10px;flex-wrap:wrap}
+.outcomes{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.outcomes button{padding:6px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap}
 .meta{font-size:13px;line-height:1.5}
 #context{margin-top:14px}
 .tally{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px}
@@ -86,10 +89,11 @@ select{max-width:218px}
 .measure.winner.lyren-row{background:color-mix(in srgb,var(--lyren) 11%,transparent)}
 .measure.winner.blood-row{background:color-mix(in srgb,var(--blood) 11%,transparent)}
 .label{flex:0 0 116px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;display:inline-flex;align-items:center;gap:5px}
-.rank{display:inline-block;padding:0 5px;border-radius:4px;font:700 10.5px/1.55 var(--mono);background:var(--other);color:#fff;flex:0 0 auto}
-.rank.lyren{background:var(--lyren)}
-.rank.blood{background:var(--blood)}
-.measure.winner .label,.measure.winner .time{color:var(--ink);font-weight:700}
+.measure.winner .label{padding:2px 9px;border-radius:999px;justify-content:flex-start;font-weight:700;letter-spacing:.01em}
+.measure.winner.lyren-row .label{background:var(--lyren);color:var(--lyren-pill-ink)}
+.measure.winner.blood-row .label{background:var(--blood);color:var(--blood-pill-ink)}
+.measure.winner.other-row .label{background:var(--other);color:var(--other-pill-ink)}
+.measure.winner .time{color:var(--ink);font-weight:700}
 .track{flex:1;min-width:25px}
 .fill{display:block;min-width:1px;height:8px;border-radius:2px;background:var(--other);opacity:.55}
 .measure.winner .fill{height:10px;opacity:1}
@@ -97,6 +101,7 @@ select{max-width:218px}
 .fill.blood{background:var(--blood)}
 .fill.baseline{background:var(--baseline)}
 .time{flex:0 0 101px;text-align:right;font-family:var(--mono)}
+.slow{flex:0 0 48px;text-align:left;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .mad{flex:0 0 82px;text-align:right;font-family:var(--mono);color:var(--muted)}
 .chevron{color:var(--muted);font-size:20px;justify-self:end}
 .case[open] .chevron{transform:rotate(90deg)}
@@ -112,7 +117,7 @@ footer a{white-space:nowrap}
   main{padding-top:30px}
   .case>summary{gap:14px;padding:16px;grid-template-columns:minmax(136px,24%) minmax(0,1fr) 10px}
   .measure{gap:9px;font-size:12px}
-  .label{flex-basis:94px}.time{flex-basis:88px}.mad{flex-basis:70px}
+  .label{flex-basis:94px}.time{flex-basis:88px}.slow{flex-basis:42px;font-size:10.5px}.mad{flex-basis:70px}
 }
 @media(max-width:650px){
   .shell{padding:0 15px}
@@ -123,6 +128,12 @@ footer a{white-space:nowrap}
   .refs{margin:17px 0 20px;gap:5px 12px;font-size:12px}
   .tabs,.selectors{width:100%;gap:6px}
   .tabs button{flex:1;padding:8px 5px;font-size:13px}
+  .selectors{display:grid;grid-template-columns:1fr 1fr}
+  .selectors select,.selectors input{width:100%}
+  #group{grid-column:1;grid-row:1}
+  #search{grid-column:2;grid-row:1}
+  .outcomes{grid-column:1/-1;grid-row:2;width:auto}
+  .outcomes button{flex:1;padding:6px 5px;font-size:12px}
   input,select{flex:1;width:50%;max-width:none;height:39px;font-size:13px;padding:0 8px}
   .toolbar{gap:9px}
   .meta{font-size:12px}
@@ -132,7 +143,7 @@ footer a{white-space:nowrap}
   .series{grid-column:1/-1}
   .name b{font-size:13px}.name small{margin-top:2px}
   .measure{gap:6px;font-size:11px;min-height:24px}
-  .label{flex-basis:88px}.time{flex-basis:77px}.mad{flex-basis:62px}
+  .label{flex-basis:88px}.time{flex-basis:77px}.slow{flex-basis:38px;font-size:10px}.mad{flex-basis:62px}
   .extra{margin:0 13px 13px;font-size:12px}
 }
 @media(max-width:380px){.brand span{display:none}.mad{display:none}.label{flex-basis:82px}}
@@ -153,16 +164,16 @@ footer a{white-space:nowrap}
 <noscript><a href="@@REPO@@/tree/benchmarks">View the latest verified benchmark reports</a></noscript>
 <div class="toolbar">
 <div class="tabs" role="group" aria-label="Platform"><button type="button" data-os="linux">Linux x86-64</button><button type="button" data-os="macos">macOS arm64</button></div>
-<div class="selectors"><select aria-label="Suite" id="group"><option value="">All suites</option></select><input type="search" id="search" placeholder="Find a workload" aria-label="Find a workload"></div>
+<div class="selectors"><select aria-label="Suite" id="group"><option value="">All suites</option></select><div class="outcomes" role="group" aria-label="Outcome filter"><button type="button" data-outcome="all" aria-pressed="true">All</button><button type="button" data-outcome="lyren">Lyren #1</button><button type="button" data-outcome="rival">Rival #1</button></div><input type="search" id="search" placeholder="Find a workload" aria-label="Find a workload"></div>
 </div>
 <p class="meta" id="context" aria-live="polite"></p>
 <div class="tally" id="tally" aria-label="Fastest counts"></div>
 <details class="meta" id="reading"><summary>How to read these results</summary>
-<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload. <strong>#1</strong> marks the lowest median among current implementations (excluding the historical baseline); <strong>≈</strong> beside the badge means the runner-up is within their combined MADs. The ± value is the median absolute deviation (MAD). Open a row for the processor, run count, source data and comparison notes.</p>
+<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload, and implementations stay in the same order on every row. The fastest current implementation (excluding the historical baseline) gets a colored <strong>★</strong> label pill and a full-height bar; slower implementations are dimmed and show their slowdown multiple relative to #1. <strong>≈</strong> beside a workload badge means the runner-up is within their combined MADs. The ± value is the median absolute deviation (MAD). Open a row for the processor, run count, source data and comparison notes.</p>
 <p>An expanded row shows each median divided by the Lyren median. A ratio above 1 means Lyren took less time. ≈ marks medians within their combined deviations. † marks a difference in design. The baseline uses the earlier compiler and ports together. Where it did not build, its bar is absent. <a href="@@REPO@@/tree/benchmarks">Tables and methodology ↗</a></p>
 </details>
 <div id="results"></div>
-<p id="none" hidden>No matching workloads. Try another name or suite.</p>
+<p id="none" hidden>No matching workloads. Try another name, suite, or outcome filter.</p>
 </main>
 <footer><a href="@@REPO@@/tree/benchmarks">Latest reports ↗</a><a href="@@REPO@@/commits/benchmarks">Report history ↗</a><a href="site/charts/00-lyren-rivals.svg">Comparison chart ↗</a><span id="snapshot"></span></footer>
 </div>
@@ -172,9 +183,12 @@ footer a{white-space:nowrap}
 const data = JSON.parse(document.getElementById('data').textContent);
 const byId = id => document.getElementById(id);
 const buttons = Array.from(document.querySelectorAll('[data-os]'));
+const outcomes = Array.from(document.querySelectorAll('[data-outcome]'));
 const filter = byId('group'), search = byId('search');
 const url = new URL(location.href);
 let os = url.searchParams.get('os') === 'macos' ? 'macos' : 'linux';
+let outcome = url.searchParams.get('outcome') || 'all';
+if (!['all', 'lyren', 'rival'].includes(outcome)) outcome = 'all';
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -202,6 +216,18 @@ function bestOf(row) {
   const close = sorted.length > 1 && (sorted[1].ms - best.ms) <= (best.mad + sorted[1].mad);
   return {best, bestMs: best.ms, close};
 }
+const ORDER = ['Lyren', 'Blood', 'C', 'C++', 'Rust', 'Go', 'Rust owned', 'Baseline'];
+function ordered(values) {
+  return [...values].sort((a, b) => {
+    const ia = ORDER.indexOf(a.name), ib = ORDER.indexOf(b.name);
+    return (ia < 0 ? ORDER.length : ia) - (ib < 0 ? ORDER.length : ib);
+  });
+}
+function matchesOutcome(row) {
+  if (outcome === 'all') return true;
+  const {best} = bestOf(row);
+  return !!best && (outcome === 'lyren' ? best.kind === 'lyren' : best.kind !== 'lyren');
+}
 function draw(row) {
   const item = el('details','case');
   const line = el('summary'), name = el('span','name'), series = el('span','series');
@@ -216,22 +242,26 @@ function draw(row) {
   name.append(head, el('small','',row.scope));
   const extra = el('div','extra');
   extra.append(el('p','',row.cpu + ' · ' + row.runs + ' timed runs · ' + row.warmups + ' warm-up(s)'));
-  const max = Math.max(...row.values.map(v => v.ms));
-  for (const value of row.values) {
+  const values = ordered(row.values);
+  const max = Math.max(...values.map(v => v.ms));
+  for (const value of values) {
     const isWin = value.kind !== 'baseline' && value.ms === bestMs;
     const rowCls = isWin ? 'measure winner ' + value.kind + '-row' : 'measure';
     const measure = el('span', rowCls);
     const label = el('span','label');
-    if (isWin) label.append(el('span','rank ' + value.kind,'#1'));
-    const text = value.name + (value.note ? ' †' : '');
+    const text = (isWin ? '★ ' : '') + value.name + (value.note ? ' †' : '');
     label.append(document.createTextNode(text));
     label.title = isWin ? '#1 fastest · ' + value.name : value.name;
     const track = el('span','track'), fill = el('span','fill ' + value.kind);
     fill.style.width = (100 * value.ms / max) + '%';
     track.append(fill);
-    measure.append(label,track,el('span','time',format(value.ms)+' ms'),el('span','mad','± '+format(value.mad)));
+    const slow = best && value.kind !== 'baseline' && !isWin ? value.ms / bestMs : null;
+    const slowEl = el('span','slow',slow === null ? '' : slow.toFixed(2)+'×');
+    if (slow !== null) slowEl.title = slow.toFixed(2) + '× slower than #1';
+    measure.append(label,track,el('span','time',format(value.ms)+' ms'),slowEl,el('span','mad','± '+format(value.mad)));
     series.append(measure);
     const details = [(isWin ? '#1 ' : '') + value.name + ' · ' + value.ms.toFixed(3) + ' ± ' + value.mad.toFixed(3) + ' ms'];
+    if (slow !== null) details.push(slow.toFixed(2) + '× slower than #1');
     if (value.ratio) details.push(value.ratio + ' the Lyren time');
     if (value.instructions != null) details.push(value.instructions.toLocaleString('en-GB') + ' instructions');
     if (value.note) details.push('† ' + value.note);
@@ -247,6 +277,7 @@ function draw(row) {
 function render() {
   const report = data.reports[os];
   buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.os === os));
+  outcomes.forEach(b => b.setAttribute('aria-pressed', b.dataset.outcome === outcome));
   byId('refs').replaceChildren();
   ref('Measured',report.date);
   ref('Lyren',data.compiler.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.compiler);
@@ -261,6 +292,7 @@ function render() {
   if (data.baseline) ref('Baseline',data.baseline.slice(0,10),'https://github.com/ubugeeei-prod/lyren/commit/'+data.baseline);
   const query = search.value.toLowerCase().trim();
   const rows = report.rows.filter(r => (!filter.value || filter.value === r.group) &&
+    matchesOutcome(r) &&
     [r.group,r.name,r.scope,...r.values.map(v=>v.name)].join(' ').toLowerCase().includes(query));
   const groups = new Map();
   for (const row of rows) {
@@ -299,6 +331,7 @@ function render() {
   if (location.protocol === 'https:') {
     url.searchParams.set('os',os);
     if (filter.value) url.searchParams.set('group',filter.value); else url.searchParams.delete('group');
+    if (outcome !== 'all') url.searchParams.set('outcome',outcome); else url.searchParams.delete('outcome');
     if (search.value) url.searchParams.set('q',search.value); else url.searchParams.delete('q');
     history.replaceState(null,'',url);
   }
@@ -310,6 +343,7 @@ filter.value = url.searchParams.get('group') || '';
 if (filter.selectedIndex < 0) filter.selectedIndex = 0;
 search.value = url.searchParams.get('q') || '';
 for (const button of buttons) button.onclick = () => {os = button.dataset.os; render()};
+for (const button of outcomes) button.onclick = () => {outcome = button.dataset.outcome; render()};
 filter.onchange = render;
 search.oninput = render;
 render();
