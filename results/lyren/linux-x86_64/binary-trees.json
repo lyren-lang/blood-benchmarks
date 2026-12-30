@@ -7,11 +7,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "578f06b4624975722b611fa46ccc88b012ccea7e853e34155321e84d0f4781f6",
+    "lyren": "8b14ffd94daff9574b0fb014f6307aa80cded63cfa8111490624da59d3aa825b",
     "lyren_sha256": {
       "lyr": "9e54bee4325b5419e9d8bb8bf567d89a086ed0855f2b9532efbbb12a4e3dec04",
-      "next_coda": "155a36346af184b58065bc74d7e1b805db2046f922e3510ff16f06797d35a7ef",
-      "x64_linux": "7d4d76169a435cb9a20a4c7ba0e159784b7831f6e5fa7dbdd4e2c7cc3351d5ed"
+      "next_coda": "7f3c0e3f4c973ab9d2b9e3235b193f810ace84e1abbc0cb2e006cfae2b4b991a",
+      "x64_linux": "c0e4bd815c86f4fd50aa193474adc851eecc2f79a878e47ace3c5b5f2302cf85"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -104,7 +104,7 @@
     }
   },
   "variants": {},
-  "started": "2026-12-30T09:07:47.621181+00:00",
+  "started": "2026-12-30T09:19:58.732585+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -112,28 +112,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 170.46707700000002,
-      "mad_ms": 0.6550074999999822,
-      "minimum_ms": 167.890898,
-      "maximum_ms": 174.398082
+      "median_ms": 172.2120265,
+      "mad_ms": 0.6949670000000054,
+      "minimum_ms": 170.66857,
+      "maximum_ms": 174.18294
     },
     "blood-0.0.27": {
-      "median_ms": 80.88436200000001,
-      "mad_ms": 0.1883009999999885,
-      "minimum_ms": 78.922475,
-      "maximum_ms": 82.516738
+      "median_ms": 80.049777,
+      "mad_ms": 0.4737404999999981,
+      "minimum_ms": 79.339895,
+      "maximum_ms": 80.637143
     },
     "lyren": {
-      "median_ms": 78.2515525,
-      "mad_ms": 0.3799915000000027,
-      "minimum_ms": 77.803781,
-      "maximum_ms": 81.890806
+      "median_ms": 78.250955,
+      "mad_ms": 0.20862900000000195,
+      "minimum_ms": 77.335568,
+      "maximum_ms": 79.259335
     },
     "lyren-baseline": {
-      "median_ms": 95.761138,
-      "mad_ms": 0.11280050000000585,
-      "minimum_ms": 94.914624,
-      "maximum_ms": 96.324281
+      "median_ms": 96.21708050000001,
+      "mad_ms": 0.11012549999999521,
+      "minimum_ms": 95.986566,
+      "maximum_ms": 97.218398
     }
   },
   "runs": 10

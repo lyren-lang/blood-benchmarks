@@ -7,11 +7,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "578f06b4624975722b611fa46ccc88b012ccea7e853e34155321e84d0f4781f6",
+    "lyren": "8b14ffd94daff9574b0fb014f6307aa80cded63cfa8111490624da59d3aa825b",
     "lyren_sha256": {
       "lyr": "9e54bee4325b5419e9d8bb8bf567d89a086ed0855f2b9532efbbb12a4e3dec04",
-      "next_coda": "155a36346af184b58065bc74d7e1b805db2046f922e3510ff16f06797d35a7ef",
-      "x64_linux": "7d4d76169a435cb9a20a4c7ba0e159784b7831f6e5fa7dbdd4e2c7cc3351d5ed"
+      "next_coda": "7f3c0e3f4c973ab9d2b9e3235b193f810ace84e1abbc0cb2e006cfae2b4b991a",
+      "x64_linux": "c0e4bd815c86f4fd50aa193474adc851eecc2f79a878e47ace3c5b5f2302cf85"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "8ba7cd2a86120cda7f19e35776381161ae31883cf611b03ea087c59a4429062f",
+      "sha256": "b0c5a871e8fe5d8cb96028219a06cc9fe0641bd667bc3175cd86051870e873e4",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-30T09:07:33.231039+00:00",
+  "started": "2026-12-30T09:19:37.991736+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 11.0112735,
-      "mad_ms": 0.12578449999999997,
-      "minimum_ms": 10.773454,
-      "maximum_ms": 12.454219
+      "median_ms": 9.963923000000001,
+      "mad_ms": 0.08124300000000151,
+      "minimum_ms": 9.864966,
+      "maximum_ms": 10.167677
     },
     "lyren-baseline": {
-      "median_ms": 20.6947795,
-      "mad_ms": 0.06519350000000124,
-      "minimum_ms": 20.383623,
-      "maximum_ms": 20.885013
+      "median_ms": 18.753864,
+      "mad_ms": 0.07117399999999918,
+      "minimum_ms": 18.533679,
+      "maximum_ms": 18.967657
     },
     "rust": {
-      "median_ms": 31.185674,
-      "mad_ms": 0.2596899999999991,
-      "minimum_ms": 30.834305,
-      "maximum_ms": 31.709468
+      "median_ms": 28.715503,
+      "mad_ms": 0.16936400000000162,
+      "minimum_ms": 28.445634,
+      "maximum_ms": 28.992806
     },
     "rust-owned": {
-      "median_ms": 41.5050905,
-      "mad_ms": 0.353844500000001,
-      "minimum_ms": 40.750916,
-      "maximum_ms": 42.372238
+      "median_ms": 37.5031555,
+      "mad_ms": 0.1433599999999977,
+      "minimum_ms": 37.133874,
+      "maximum_ms": 37.93843
     },
     "go": {
-      "median_ms": 109.3997085,
-      "mad_ms": 1.460666500000002,
-      "minimum_ms": 101.762841,
-      "maximum_ms": 112.236123
+      "median_ms": 83.395992,
+      "mad_ms": 0.3916924999999978,
+      "minimum_ms": 82.771281,
+      "maximum_ms": 91.320479
     }
   },
   "runs": 10
