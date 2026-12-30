@@ -126,6 +126,47 @@ let adler_inner32 :
     )
   | _ _ _ ae ao sa -> (ae, ao, sa)
 
+let adler_inner64 :
+  bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> (u64, u64, u64) / diverge :=
+  | data p stop ae ao sa
+    when p < stop ∧ 63 < slice.len data ∧ p < slice.len data - 63 -> (
+      let mask : u64 := 0x00ff00ff00ff00ff;
+      let w0  := read64 data p;
+      let sa1 := sa + ae + ao;
+      let ae1 := ae + (w0 & mask);
+      let ao1 := ao + ((w0 >> 8) & mask);
+      let w1  := read64 data (p + 8);
+      let sa2 := sa1 + ae1 + ao1;
+      let ae2 := ae1 + (w1 & mask);
+      let ao2 := ao1 + ((w1 >> 8) & mask);
+      let w2  := read64 data (p + 16);
+      let sa3 := sa2 + ae2 + ao2;
+      let ae3 := ae2 + (w2 & mask);
+      let ao3 := ao2 + ((w2 >> 8) & mask);
+      let w3  := read64 data (p + 24);
+      let sa4 := sa3 + ae3 + ao3;
+      let ae4 := ae3 + (w3 & mask);
+      let ao4 := ao3 + ((w3 >> 8) & mask);
+      let w4  := read64 data (p + 32);
+      let sa5 := sa4 + ae4 + ao4;
+      let ae5 := ae4 + (w4 & mask);
+      let ao5 := ao4 + ((w4 >> 8) & mask);
+      let w5  := read64 data (p + 40);
+      let sa6 := sa5 + ae5 + ao5;
+      let ae6 := ae5 + (w5 & mask);
+      let ao6 := ao5 + ((w5 >> 8) & mask);
+      let w6  := read64 data (p + 48);
+      let sa7 := sa6 + ae6 + ao6;
+      let ae7 := ae6 + (w6 & mask);
+      let ao7 := ao6 + ((w6 >> 8) & mask);
+      let w7  := read64 data (p + 56);
+      let sa8 := sa7 + ae7 + ao7;
+      let ae8 := ae7 + (w7 & mask);
+      let ao8 := ao7 + ((w7 >> 8) & mask);
+      adler_inner64 data (p + 64) stop ae8 ao8 sa8
+    )
+  | _ _ _ ae ao sa -> (ae, ao, sa)
+
 let adler_inner8 :
   bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> (u64, u64, u64) / diverge :=
   | data p stop ae ao sa
@@ -172,7 +213,7 @@ let adler_bytes : bytes -> u32 -> u32 -> u32 -> u32 -> (u32, u32) / diverge :=
 
 let adler_chunk : bytes -> u32 -> u32 -> u32 -> u32 -> (u32, u32) / diverge :=
   | data at stop s1 s2 when 127 < stop ∧ at ≤ stop - 128 -> (
-    let (ae, ao, sa) := adler_inner32 data at (at + 128) 0 0 0;
+    let (ae, ao, sa) := adler_inner64 data at (at + 128) 0 0 0;
     let (n1, n2) := adler_reduce s1 s2 16 ae ao sa;
     adler_chunk data (at + 128) stop n1 n2
   )
