@@ -191,34 +191,43 @@ let expand : u32 -> u64 :=
 let compact : u64 -> u32 :=
   | x -> (u32 (x & 0x00ff00ff) | (u32 (x >> 32) << 8))
 
-let mean_pixel : u32 -> u32 -> u64 -> u64 :=
-  | here above left -> (
-    let mask : u64 := 0x00ff00ff00ff00ff;
-    let avg := ((left + expand above) >> 1) & mask;
-    (expand here + avg) & mask
-  )
-
-let mean_loop4 :
+let mean_loop8 :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u64 -> u32 / state, diverge :=
   | line out p q left prev
     when 0 < left
-      ∧ 15 < slice.len line
-      ∧ p < slice.len line - 15
-      ∧ 15 < slice.len out
-      ∧ p < slice.len out - 15
-      ∧ q < slice.len out - 15 -> (
-        let p0 := mean_pixel (load4 line p) (load4m out p) prev;
-        let p1 := mean_pixel (load4 line (p + 4)) (load4m out (p + 4)) p0;
-        let p2 := mean_pixel (load4 line (p + 8)) (load4m out (p + 8)) p1;
-        let p3 := mean_pixel (load4 line (p + 12)) (load4m out (p + 12)) p2;
-        store4 out q (compact p0);
+      ∧ 31 < slice.len line
+      ∧ p < slice.len line - 31
+      ∧ 31 < slice.len out
+      ∧ p < slice.len out - 31
+      ∧ q < slice.len out - 31 -> (
+        let mask : u64 := 0x00ff00ff00ff00ff;
+        let t0 := expand (load4m out (p + 0)) + (expand (load4 line (p + 0)) << 1);
+        let t1 := expand (load4m out (p + 4)) + (expand (load4 line (p + 4)) << 1);
+        let t2 := expand (load4m out (p + 8)) + (expand (load4 line (p + 8)) << 1);
+        let t3 := expand (load4m out (p + 12)) + (expand (load4 line (p + 12)) << 1);
+        let t4 := expand (load4m out (p + 16)) + (expand (load4 line (p + 16)) << 1);
+        let t5 := expand (load4m out (p + 20)) + (expand (load4 line (p + 20)) << 1);
+        let t6 := expand (load4m out (p + 24)) + (expand (load4 line (p + 24)) << 1);
+        let t7 := expand (load4m out (p + 28)) + (expand (load4 line (p + 28)) << 1);
+        let p0 := ((prev + t0) >> 1) & mask;
+        let p1 := ((p0 + t1) >> 1) & mask;
+        let p2 := ((p1 + t2) >> 1) & mask;
+        let p3 := ((p2 + t3) >> 1) & mask;
+        let p4 := ((p3 + t4) >> 1) & mask;
+        let p5 := ((p4 + t5) >> 1) & mask;
+        let p6 := ((p5 + t6) >> 1) & mask;
+        let p7 := ((p6 + t7) >> 1) & mask;
+        store4 out (q + 0) (compact p0);
         store4 out (q + 4) (compact p1);
         store4 out (q + 8) (compact p2);
         store4 out (q + 12) (compact p3);
-        mean_loop4 line out (p + 16) (q + 16) (left - 1) p3
+        store4 out (q + 16) (compact p4);
+        store4 out (q + 20) (compact p5);
+        store4 out (q + 24) (compact p6);
+        store4 out (q + 28) (compact p7);
+        mean_loop8 line out (p + 32) (q + 32) (left - 1) p7
       )
   | _ _ _ _ _ prev -> compact prev
-
 let mean_tail :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
   | line out stride i n prev when i < n -> (
@@ -233,9 +242,9 @@ let mean_loop :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
     () / state, diverge :=
   | line out stride _ n _ _ -> (
-    let quads := n >> 2;
-    let prev  := mean_loop4 line out 0 stride quads 0;
-    mean_tail line out stride (quads << 2) n prev
+    let quads := n >> 3;
+    let prev  := mean_loop8 line out 0 stride quads 0;
+    mean_tail line out stride (quads << 3) n prev
   )
 
 let half_loop :
