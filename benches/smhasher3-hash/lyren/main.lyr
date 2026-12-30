@@ -10,7 +10,10 @@ let env.core.(
   result.(err, ok),
   text.(bytes, str, string),
 )
-let env.std.(host.(argument, exit, failure, success, print_error, write_output), parse)
+let env.std.(
+  host.(argument, exit, failure, success, print_error, write_output),
+  parse,
+)
 
 let secret0 : u64 := 0x2d358dccaa6c78a5
 
@@ -30,6 +33,9 @@ let secret7 : u64 := 0xaaaaaaaaaaaaaaaa
 
 let mix : u64 -> u64 -> u64 :=
   | a b -> (a * b) ^ u64 (u128 a * u128 b >> 64)
+
+let mix_xor : u64 -> u64 -> u64 -> u64 :=
+  | a b c -> ((a * b) ^ c) ^ u64 (u128 a * u128 b >> 64)
 
 let word64 : u32 -> bytes -> u64 :=
   | at d when 7 < slice.len d ∧ at < slice.len d - 7 -> (
@@ -76,61 +82,98 @@ let lane : u64 -> u64 -> u32 -> bytes -> u64 :=
   )
   | _ _ _ _ -> 0
 
-let finish : u64 -> u64 -> u64 -> u64 -> u64 :=
-  | a b seed i -> (
+let finish_raw : u64 -> u64 -> u64 -> u64 -> u64 :=
+  | a bb s1_i _ -> (
     let x  := a ^ secret1;
-    let y  := b ^ seed;
-    let lo := (x * y) ^ secret7;
-    let hi := u64 (u128 x * u128 y >> 64) ^ secret1 ^ i;
+    let lo := (x * bb) ^ secret7;
+    let hi := u64 (u128 x * u128 bb >> 64) ^ s1_i;
     (lo * hi) ^ u64 (u128 lo * u128 hi >> 64)
   )
 
-let round : u64 -> u32 -> u32 -> u32 -> u64 -> u32 -> bytes -> u64 :=
-  | secret bound offset i seed at key when bound < i ->
-    lane secret seed (at + offset) key
-  | _ _ _ _ seed _ _ -> seed
+let finish : u64 -> u64 -> u64 -> u64 -> u64 :=
+  | a b seed i -> finish_raw a (b ^ seed) (secret1 ^ i) 0
 
-let tail : bytes -> u32 -> u64 -> u64 :=
-  | key at seed -> (
-    let len := slice.len key;
-    let i   := len - at;
-    let s1  := round secret2 16 0  i seed at key;
-    let s2  := round secret2 32 16 i s1   at key;
-    let s3  := round secret1 48 32 i s2   at key;
-    let s4  := round secret1 64 48 i s3   at key;
-    let s5  := round secret2 80 64 i s4   at key;
-    let s6  := round secret1 96 80 i s5   at key;
-    let a   := word64 (len - 16) key ^ u64 i;
-    let b   := word64 (len - 8) key;
-    finish a b s6 (u64 i)
+let tail_64 : bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> u64 :=
+  | data at i x2 y2 b -> (
+    let y3 := mix_xor x2 y2 (word64 (at + 56) data);
+    let x3 := word64 (at + 48) data ^ secret1;
+    match i with
+      | q when 80 < q -> (
+        let y4 := mix_xor x3 y3 (word64 (at + 72) data);
+        let x4 := word64 (at + 64) data ^ secret2;
+        match q with
+          | r when 96 < r -> (
+            let y5 := mix_xor x4 y4 (word64 (at + 88) data);
+            let x5 := word64 (at + 80) data ^ secret1;
+            mix_xor x5 y5 b
+          )
+          | _ -> mix_xor x4 y4 b
+      )
+      | _ -> mix_xor x3 y3 b
   )
 
-let blocks :
-  bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 / diverge :=
-  | key at see0 see1 see2 see3 see4 see5 see6
-    when 112 < slice.len key ∧ at < slice.len key - 112 -> (
-      let next0 := lane secret0 see0 at key;
-      let next1 := lane secret1 see1 (at + 16) key;
-      let next2 := lane secret2 see2 (at + 32) key;
-      let next3 := lane secret3 see3 (at + 48) key;
-      let next4 := lane secret4 see4 (at + 64) key;
-      let next5 := lane secret5 see5 (at + 80) key;
-      let next6 := lane secret6 see6 (at + 96) key;
-      blocks key (at + 112) next0 next1 next2 next3 next4 next5 next6
-    )
-  | key at see0 see1 see2 see3 see4 see5 see6 ->
-    tail key at (see0 ^ see1 ^ see6 ^ ((see2 ^ see3) ^ (see4 ^ see5)))
+let tail_at : bytes -> u32 -> u32 -> u64 -> u64 :=
+  | data at end seed -> (
+    let i := end - at;
+    let a := word64 (end - 16) data ^ u64 i;
+    let b := word64 (end - 8) data;
+    let bb := match i with
+      | n when 16 < n -> (
+        let x0 := word64 at data ^ secret2;
+        let y0 := word64 (at + 8) data ^ seed;
+        match n with
+          | m when 32 < m -> (
+            let y1 := mix_xor x0 y0 (word64 (at + 24) data);
+            let x1 := word64 (at + 16) data ^ secret2;
+            match m with
+              | k when 48 < k -> (
+                let y2 := mix_xor x1 y1 (word64 (at + 40) data);
+                let x2 := word64 (at + 32) data ^ secret1;
+                match k with
+                  | p when 64 < p -> tail_64 data at p x2 y2 b
+                  | _             -> mix_xor x2 y2 b
+              )
+              | _ -> mix_xor x1 y1 b
+          )
+          | _ -> mix_xor x0 y0 b
+      )
+      | _ -> b ^ seed;
+    finish_raw a bb (secret1 ^ u64 i) 0
+  )
 
-let long : bytes -> u64 -> u64 / diverge :=
-  | key seed when 112 < slice.len key -> blocks key 0 seed seed seed seed seed seed seed
-  | key seed -> tail key 0 seed
+let blocks_at :
+  bytes -> u32 -> u32 -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 -> u64 ->
+    u64 / diverge :=
+  | data at limit end see0 see1 see2 see3 see4 see5 see6
+    when at < limit ∧ 112 < slice.len data ∧ at < slice.len data - 112 -> (
+      let next0 := lane secret0 see0 at data;
+      let next1 := lane secret1 see1 (at + 16) data;
+      let next2 := lane secret2 see2 (at + 32) data;
+      let next3 := lane secret3 see3 (at + 48) data;
+      let next4 := lane secret4 see4 (at + 64) data;
+      let next5 := lane secret5 see5 (at + 80) data;
+      let next6 := lane secret6 see6 (at + 96) data;
+      blocks_at
+        data (at + 112) limit end next0 next1 next2 next3 next4 next5 next6
+    )
+  | data at _ end see0 see1 see2 see3 see4 see5 see6 ->
+    tail_at data at end (see0 ^ see1 ^ see6 ^ ((see2 ^ see3) ^ (see4 ^ see5)))
+
+let long_at : bytes -> u32 -> u32 -> u64 -> u64 / diverge :=
+  | data at len seed -> (
+    let end := at + len;
+    match len with
+      | n when 112 < n ->
+        blocks_at data at (end - 112) end seed seed seed seed seed seed seed
+      | _ -> tail_at data at end seed
+  )
 
 let {pub} rapidhash : bytes -> u64 -> u64 / diverge :=
   | key seed_in -> (
     let len  := slice.len key;
     let seed := seed_in ^ mix secret1 (seed_in ^ secret2);
     match len with
-      | n when 16 < n -> long key seed
+      | n when 16 < n -> long_at key 0 n seed
       | n when 8 ≤ n  -> (
         let a := word64 0 key;
         let b := word64 (len - 8) key;
@@ -149,6 +192,106 @@ let {pub} rapidhash : bytes -> u64 -> u64 / diverge :=
       )
       | _                        -> 0
   )
+
+// Unswitched latency-chain loops for the benchmark harness. Every regime computes the
+// exact same rapidhash V3 digest on data[at..at + len] where at = u32 (h & 255).
+let chain_8_16 : bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 / diverge :=
+  | _ _ _ _ 0 h -> h
+  | data tail_off len64 s1_len n h -> (
+    let at   := u32 (h & 255);
+    let seed := h ^ mix secret1 (h ^ secret2);
+    let a    := word64 at data;
+    let b    := word64 (at + tail_off) data;
+    let next := finish_raw a (b ^ (seed ^ len64)) s1_len 0;
+    chain_8_16 data tail_off len64 s1_len (n - 1) next
+  )
+
+let chain_17_32 : bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 / diverge :=
+  | _ _ _ _ 0 h -> h
+  | data len len64 s1_len n h -> (
+    let at   := u32 (h & 255);
+    let seed := h ^ mix secret1 (h ^ secret2);
+    let x0   := word64 at data ^ secret2;
+    let y0   := word64 (at + 8) data ^ seed;
+    let a    := word64 (at + len - 16) data ^ len64;
+    let b    := word64 (at + len - 8) data;
+    let bb   := mix_xor x0 y0 b;
+    let next := finish_raw a bb s1_len 0;
+    chain_17_32 data len len64 s1_len (n - 1) next
+  )
+
+let chain_33_48 : bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 / diverge :=
+  | _ _ _ _ 0 h -> h
+  | data len len64 s1_len n h -> (
+    let at   := u32 (h & 255);
+    let seed := h ^ mix secret1 (h ^ secret2);
+    let x0   := word64 at data ^ secret2;
+    let y0   := word64 (at + 8) data ^ seed;
+    let y1   := mix_xor x0 y0 (word64 (at + 24) data);
+    let x1   := word64 (at + 16) data ^ secret2;
+    let a    := word64 (at + len - 16) data ^ len64;
+    let b    := word64 (at + len - 8) data;
+    let bb   := mix_xor x1 y1 b;
+    let next := finish_raw a bb s1_len 0;
+    chain_33_48 data len len64 s1_len (n - 1) next
+  )
+
+let chain_49_64 : bytes -> u32 -> u64 -> u64 -> u64 -> u64 -> u64 / diverge :=
+  | _ _ _ _ 0 h -> h
+  | data len len64 s1_len n h -> (
+    let at   := u32 (h & 255);
+    let seed := h ^ mix secret1 (h ^ secret2);
+    let x0   := word64 at data ^ secret2;
+    let y0   := word64 (at + 8) data ^ seed;
+    let y1   := mix_xor x0 y0 (word64 (at + 24) data);
+    let x1   := word64 (at + 16) data ^ secret2;
+    let y2   := mix_xor x1 y1 (word64 (at + 40) data);
+    let x2   := word64 (at + 32) data ^ secret1;
+    let a    := word64 (at + len - 16) data ^ len64;
+    let b    := word64 (at + len - 8) data;
+    let bb   := mix_xor x2 y2 b;
+    let next := finish_raw a bb s1_len 0;
+    chain_49_64 data len len64 s1_len (n - 1) next
+  )
+
+let chain_65_112 : bytes -> u32 -> u64 -> u64 -> u64 / diverge :=
+  | _ _ 0 h -> h
+  | data len n h -> (
+    let at   := u32 (h & 255);
+    let seed := h ^ mix secret1 (h ^ secret2);
+    let next := tail_at data at (at + len) seed;
+    chain_65_112 data len (n - 1) next
+  )
+
+let chain_long : bytes -> u32 -> u64 -> u64 -> u64 / diverge :=
+  | _ _ 0 h -> h
+  | data len n h -> (
+    let at   := u32 (h & 255);
+    let end  := at + len;
+    let seed := h ^ mix secret1 (h ^ secret2);
+    let next := blocks_at data at (end - 112) end seed seed seed seed seed seed seed;
+    chain_long data len (n - 1) next
+  )
+
+let chain_small : bytes -> u32 -> u64 -> u64 -> u64 / fail bounds, diverge :=
+  | _ _ 0 h -> h
+  | data len n h -> (
+    let at := u32 (h & 255);
+    chain_small data len (n - 1) (rapidhash data[at..at + len] h)
+  )
+
+let chain : bytes -> u32 -> u64 -> u64 -> u64 / fail bounds, diverge :=
+  | data len n h when len + 256 ≤ slice.len data -> (
+    match len with
+      | l when 112 < l -> chain_long data l n h
+      | l when 64 < l  -> chain_65_112 data l n h
+      | l when 48 < l  -> chain_49_64 data l (u64 l) (secret1 ^ u64 l) n h
+      | l when 32 < l  -> chain_33_48 data l (u64 l) (secret1 ^ u64 l) n h
+      | l when 16 < l  -> chain_17_32 data l (u64 l) (secret1 ^ u64 l) n h
+      | l when 8 ≤ l   -> chain_8_16 data (l - 8) (u64 l) (secret1 ^ u64 l) n h
+      | _              -> chain_small data len n h
+  )
+  | data len n h -> chain_small data len n h
 
 let hex_digit : u64 -> u8 :=
   | n when n < 10 -> u8 (48 + n)
@@ -304,13 +447,6 @@ let run_verify : () -> exit / alloc, io, state, fail bounds, diverge :=
                 | none   -> failure 1
                 | some c -> report c out
         )
-  )
-
-let chain : bytes -> u32 -> u64 -> u64 -> u64 / fail bounds, diverge :=
-  | _ _ 0 h -> h
-  | data len n h -> (
-    let at := u32 (h & 255);
-    chain data len (n - 1) (rapidhash data[at..at + len] h)
   )
 
 let run_bench : u32 -> u64 -> exit / alloc, io, state, fail bounds, diverge :=
