@@ -55,8 +55,9 @@ let {pub} tables := (
 
 let {pub} pushed : mut (vec u32) -> u32 -> () / alloc, state, fail oom, diverge :=
   | v n when 0 < n -> (
-    vec.push (u32 0) v;
-    pushed v (n - 1)
+    match vec.push (u32 0) v with
+      | ok _  -> pushed v (n - 1)
+      | err _ -> fail (oom ())
   )
   | _ _            -> ()
 

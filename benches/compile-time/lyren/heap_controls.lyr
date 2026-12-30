@@ -31,8 +31,9 @@ let fill : u32 -> mut (vec u64) -> bool / io, state, diverge, alloc, fail oom :=
     | some text -> match parse.natural 18446744073709551615 (string.view text) with
       | err _ -> false
       | ok n  -> (
-        vec.push n a;
-        fill (i + 1) a
+        match vec.push n a with
+          | ok _  -> fill (i + 1) a
+          | err _ -> false
       )
 
 let emit : u32 -> ref (slice u64) -> exit / io, diverge, alloc, fail oom, fail bounds :=
