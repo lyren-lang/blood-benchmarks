@@ -70,8 +70,20 @@ let copy8 : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
       )
   | _ _ _ _ -> ()
 
-// Distances one, two and four repeat the same eight-byte pattern 16 bytes at a time.
+// Distances one, two and four repeat the same eight-byte pattern, 64 bytes at a
+// time while there is room, then 16 bytes at a time.
 let fill16 : mut (slice u8) -> u32 -> u32 -> u64 -> () / state, diverge :=
+  | out to stop w when to < stop ∧ 63 < slice.len out ∧ to < slice.len out - 63 -> (
+    store8 out to w;
+    store8 out (to + 8) w;
+    store8 out (to + 16) w;
+    store8 out (to + 24) w;
+    store8 out (to + 32) w;
+    store8 out (to + 40) w;
+    store8 out (to + 48) w;
+    store8 out (to + 56) w;
+    fill16 out (to + 64) stop w
+  )
   | out to stop w when to < stop ∧ 15 < slice.len out ∧ to < slice.len out - 15 -> (
     store8 out to w;
     store8 out (to + 8) w;
