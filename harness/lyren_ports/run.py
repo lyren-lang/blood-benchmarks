@@ -80,7 +80,8 @@ class Suite:
         for path in paths:
             self.sources[str(path.relative_to(ROOT))] = clbg.digest(path.read_bytes())
 
-    def lyren(self, program, source, extra=(), *, modules=None, variant=None):
+    def lyren(self, program, source, extra=(), *, modules=None, variant=None,
+              baseline_extra=()):
         built = {}
         drivers = clbg.lyren_drivers(self.opts)
         if variant:
@@ -91,14 +92,15 @@ class Suite:
             exe = self.out(program, label)
 
             of = clbg.lyren_source(label, self.opts, source, source.relative_to(ROOT))
+            flags = (*extra, *(baseline_extra if label == "lyren-baseline" else ()))
 
-            def build(driver=driver, exe=exe, of=of):
+            def build(driver=driver, exe=exe, of=of, flags=flags):
                 clbg.command([driver, "check", "--dialect", "full", of], cwd=self.work)
-                clbg.command([driver, "build", "--dialect", "full", *extra, of,
+                clbg.command([driver, "build", "--dialect", "full", *flags, of,
                               "--out", exe], cwd=self.work)
 
             if clbg.build_lyren(label, f"{self.name} {program}", build):
-                built[label] = (exe, ["build", "--dialect", "full", *extra])
+                built[label] = (exe, ["build", "--dialect", "full", *flags])
         if modules is None:
             self.uses(*sorted(source.parent.glob("*.lyr")))
         else:
@@ -254,7 +256,8 @@ def compile_time(suite):
 def smhasher(suite):
     folder = suite.folder
     flags = native(suite.manifest["environment"]["c_flags"].split())
-    built = suite.lyren("rapidhash", folder / "lyren" / "main.lyr", ["--memory", "512"])
+    built = suite.lyren("rapidhash", folder / "lyren" / "main.lyr",
+                        baseline_extra=["--memory", "512"])
     built["c"] = suite.c("rapidhash", folder / "c" / "main.c", flags)
     suite.uses(folder / "c" / "rapidhash.h")
     built[BLOOD] = suite.blood("rapidhash", folder / "blood", "smhasher3_hash.main")
