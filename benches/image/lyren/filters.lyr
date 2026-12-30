@@ -283,14 +283,17 @@ let paeth_step : u32 -> u32 -> u32 -> u32 -> u32 :=
   )
 
 let paeth_loop :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 ->
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u64 -> u64 ->
     () / state, diverge :=
   | line out stride i n left corner when i < n -> (
-    let p     := i * 4;
-    let here  := load4 line p;
-    let above := load4m out p;
-    let pixel := paeth_step here above left corner;
-    store4 out (stride + p) pixel;
+    let p      := i * 4;
+    let here   := expand (load4 line p);
+    let above  := expand (load4m out p);
+    let pred   := paeth4 left above corner;
+    let pixel  := (here + pred) & 0x00ff00ff00ff00ff;
+    store4 out (stride + p) (
+      u32 (pixel & 0x00ff00ff) | (u32 (pixel >> 32) << 8)
+    );
     paeth_loop line out stride (i + 1) n pixel above
   )
   | _ _ _ _ _ _ _ -> ()
