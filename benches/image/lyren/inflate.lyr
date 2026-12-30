@@ -53,7 +53,10 @@ let {pub} tables := (
 )
 
 let {pub} pushed : mut (vec u32) -> u32 -> () / alloc, state, fail oom, diverge :=
-  | v n when 0 < n -> vec.fill (u32 0) n v
+  | v n when 0 < n -> (
+    vec.push (u32 0) v;
+    pushed v (n - 1)
+  )
   | _ _            -> ()
 
 let {pub} power : u32 -> u32 :=
@@ -85,7 +88,7 @@ let refill : bytes -> u32 -> u32 -> u32 -> (u32, u32, u32) / fail bounds, diverg
     refill data (pos + 1) (buf | shl (u32 data[pos]) cnt) (cnt + 8)
   | _ pos buf cnt -> (pos, buf, cnt)
 
-let read64 : bytes -> u32 -> u64 / fail bounds :=
+let read64 : bytes -> u32 -> u64 :=
   | data pos when 7 < slice.len data ∧ pos < slice.len data - 7 -> (
     let lo := u32 data[
       pos
@@ -101,27 +104,19 @@ let read64 : bytes -> u32 -> u64 / fail bounds :=
   )
   | _ _ -> 0
 
-// Each position has a fixed offset so the compiler can inline the four-byte
-// copy. A match at distance eight needs the first eight bytes before the rest.
-let copy_lo4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+let copy8_at : mut (slice u8) -> u32 -> u32 -> () / state :=
   | out fr op
-    when 3 < slice.len out ∧ fr < slice.len out - 3 ∧ op < slice.len out - 3 -> (
+    when 7 < slice.len out ∧ fr < slice.len out - 7 ∧ op < slice.len out - 7 -> (
       let a := u32 out[
         fr
       ] | (u32 out[fr + 1] << 8) | (u32 out[fr + 2] << 16) | (u32 out[fr + 3] << 24);
+      let b := u32 out[
+        fr + 4
+      ] | (u32 out[fr + 5] << 8) | (u32 out[fr + 6] << 16) | (u32 out[fr + 7] << 24);
       out[op] := u8 (a & 255);
       out[op + 1] := u8 ((a >> 8) & 255);
       out[op + 2] := u8 ((a >> 16) & 255);
       out[op + 3] := u8 (a >> 24);
-    )
-  | _ _ _ -> ()
-
-let copy_hi4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
-  | out fr op
-    when 7 < slice.len out ∧ fr < slice.len out - 7 ∧ op < slice.len out - 7 -> (
-      let b := u32 out[
-        fr + 4
-      ] | (u32 out[fr + 5] << 8) | (u32 out[fr + 6] << 16) | (u32 out[fr + 7] << 24);
       out[op + 4] := u8 (b & 255);
       out[op + 5] := u8 ((b >> 8) & 255);
       out[op + 6] := u8 ((b >> 16) & 255);
@@ -129,42 +124,7 @@ let copy_hi4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
     )
   | _ _ _ -> ()
 
-let copy_mid4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
-  | out fr op
-    when 11 < slice.len out ∧ fr < slice.len out - 11 ∧ op < slice.len out - 11 -> (
-      let a := u32 out[
-        fr + 8
-      ] | (u32 out[fr + 9] << 8) | (u32 out[fr + 10] << 16) | (u32 out[fr + 11] << 24);
-      out[op + 8] := u8 (a & 255);
-      out[op + 9] := u8 ((a >> 8) & 255);
-      out[op + 10] := u8 ((a >> 16) & 255);
-      out[op + 11] := u8 (a >> 24);
-    )
-  | _ _ _ -> ()
-
-let copy_top4 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
-  | out fr op
-    when 15 < slice.len out ∧ fr < slice.len out - 15 ∧ op < slice.len out - 15 -> (
-      let b := u32 out[
-        fr + 12
-      ] | (u32 out[fr + 13] << 8) | (u32 out[fr + 14] << 16) | (u32 out[fr + 15] << 24);
-      out[op + 12] := u8 (b & 255);
-      out[op + 13] := u8 ((b >> 8) & 255);
-      out[op + 14] := u8 ((b >> 16) & 255);
-      out[op + 15] := u8 (b >> 24);
-    )
-  | _ _ _ -> ()
-
-let store4_0 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
-  | out p v when 3 < slice.len out ∧ p < slice.len out - 3 -> (
-    out[p] := u8 (v & 255);
-    out[p + 1] := u8 ((v >> 8) & 255);
-    out[p + 2] := u8 ((v >> 16) & 255);
-    out[p + 3] := u8 (v >> 24);
-  )
-  | _ _ _ -> ()
-
-let store4_1 : mut (slice u8) -> u32 -> u32 -> () / state, fail bounds :=
+let store4 : mut (slice u8) -> u32 -> u32 -> () / state :=
   | out p v when 3 < slice.len out ∧ p < slice.len out - 3 -> (
     out[p] := u8 (v & 255);
     out[p + 1] := u8 ((v >> 8) & 255);
@@ -184,8 +144,8 @@ let tag_fused : u32 := 0x60000000
 
 let run_match :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 -> u32 ->
-    (u32, u32, u32, u32) / state, fail bounds, diverge :=
-  | data table out next bits had op e0 -> (
+    (u32, u32, u32, u32) / state, diverge :=
+  | data table out next bits had op e0 when dist_base_idx + 512 ≤ slice.len table -> (
     let lbits  := e0 & 15;
     let lextra := (e0 >> 4) & 15;
     let alit   := bits >> lbits;
@@ -206,12 +166,13 @@ let run_match :
       )
       | _                                          -> rewind_out next bits had op
   )
+  | _ _ _ next bits had op _ -> rewind_out next bits had op
 
 // Fused match+dist fast path: length (3..16), dbase, dextra, and ltot+dbits are
 // already resolved in e0 — zero distance-table lookup.
 let run_fused :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 -> u32 ->
-    (u32, u32, u32, u32) / state, fail bounds, diverge :=
+    (u32, u32, u32, u32) / state, diverge :=
   | data table out next bits had op e0 -> (
     let tot    := e0 & 15;
     let dextra := (e0 >> 4) & 15;
@@ -223,24 +184,52 @@ let run_fused :
     match 0 with
       | _ when 7 < back ∧ back ≤ op -> (
         let fr := op - back;
-        copy_lo4 out fr op;
-        copy_hi4 out fr op;
+        copy8_at out fr op;
         match length ≤ 8 with
           | true  -> run data table out next ad2 had2 (op + length)
           | false -> (
-            copy_mid4 out fr op;
-            copy_top4 out fr op;
+            copy8_at out (fr + 8) (op + 8);
             run data table out next ad2 had2 (op + length)
           )
       )
       | _                           -> rewind_out next bits had op
   )
 
-// A refill gives 56 to 63 bits. A 11-bit fused literal (1..3 bytes) followed by
-// a fused match+dist needs at most 11 + 11 + 13 = 35 <= 56 bits.
+// A refill gives 56 to 63 bits. Decode up to 4 fused literal entries (max 40 bits) per
+// refill, chaining straight into run_fused/run_match while enough bits remain and
+// looping back to refill otherwise without rewinding.
+let run_tail :
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 ->
+    (u32, u32, u32, u32) / state, diverge :=
+  | data table out next b2 c2 op2 when table_size ≤ slice.len table -> (
+    let e2 := table[u32 (b2 & 1023)];
+    match tag_lit ≤ e2 with
+      | true  -> (
+        store4 out op2 (e2 >> 4);
+        let op3 := op2 + ((e2 >> 28) & 3);
+        let l2  := e2 & 15;
+        let b3  := b2 >> l2;
+        let c3  := c2 - l2;
+        let e3  := table[u32 (b3 & 1023)];
+        match tag_lit ≤ e3 with
+          | true  -> (
+            store4 out op3 (e3 >> 4);
+            let l3 := e3 & 15;
+            run data table out next (b3 >> l3) (c3 - l3) (op3 + ((e3 >> 28) & 3))
+          )
+          | false -> match tag_fused ≤ e3 with
+            | true  -> run_fused data table out next b3 c3 op3 e3
+            | false -> run data table out next b3 c3 op3
+      )
+      | false -> match tag_fused ≤ e2 with
+        | true  -> run_fused data table out next b2 c2 op2 e2
+        | false -> run data table out next b2 c2 op2
+  )
+  | _ _ _ next b2 c2 op2 -> rewind_out next b2 c2 op2
+
 let run :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 ->
-    (u32, u32, u32, u32) / state, fail bounds, diverge :=
+    (u32, u32, u32, u32) / state, diverge :=
   | data table out pos buf cnt op
     when 7 < slice.len data
       ∧ pos < slice.len data - 7
@@ -254,7 +243,7 @@ let run :
         let e0   := table[u32 (bits & 1023)];
         match tag_lit ≤ e0 with
           | true  -> (
-            store4_0 out op (e0 >> 4);
+            store4 out op (e0 >> 4);
             let op1 := op + ((e0 >> 28) & 3);
             let l0  := e0 & 15;
             let b1  := bits >> l0;
@@ -262,9 +251,11 @@ let run :
             let e1  := table[u32 (b1 & 1023)];
             match tag_lit ≤ e1 with
               | true  -> (
-                store4_1 out op1 (e1 >> 4);
+                store4 out op1 (e1 >> 4);
                 let l1 := e1 & 15;
-                run data table out next (b1 >> l1) (c1 - l1) (op1 + ((e1 >> 28) & 3))
+                run_tail data table out next (b1 >> l1) (c1 - l1) (
+                  op1 + ((e1 >> 28) & 3)
+                )
               )
               | false -> match 0 with
                 | _ when tag_fused ≤ e1 -> run_fused data table out next b1 c1 op1 e1
