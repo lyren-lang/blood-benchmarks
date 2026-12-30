@@ -220,11 +220,23 @@ let steps_left :
       let avz_1        := avz - simd.shuffle (0, 0) dz_inside dz_inside * change_a;
 
       // Both members of A meet Saturn and then Uranus.
+      // Pair Saturn and Uranus distances so their sqrt, mul, and div stand adjacent
+      // and lower to 256-bit AVX2 instructions.
       let dx_sat    := ax - simd.shuffle (0, 0) bx bx;
       let dy_sat    := ay - simd.shuffle (0, 0) by by;
       let dz_sat    := az - simd.shuffle (0, 0) bz bz;
       let r2_sat    := dx_sat * dx_sat + dy_sat * dy_sat + dz_sat * dz_sat;
-      let scale_sat := step / (r2_sat * simd.sqrt r2_sat);
+      let dx_ura    := ax - simd.shuffle (1, 1) bx bx;
+      let dy_ura    := ay - simd.shuffle (1, 1) by by;
+      let dz_ura    := az - simd.shuffle (1, 1) bz bz;
+      let r2_ura    := dx_ura * dx_ura + dy_ura * dy_ura + dz_ura * dz_ura;
+      let s_sat     := simd.sqrt r2_sat;
+      let s_ura     := simd.sqrt r2_ura;
+      let d_sat     := r2_sat * s_sat;
+      let d_ura     := r2_ura * s_ura;
+      let scale_sat := step / d_sat;
+      let scale_ura := step / d_ura;
+
       let a_on_sat  := m_a * scale_sat;
       let sat_on_a  := simd.shuffle (0, 0) m_b m_b * scale_sat;
       let sat_dvx   := dx_sat * a_on_sat;
@@ -234,11 +246,6 @@ let steps_left :
       let sat_dvz   := dz_sat * a_on_sat;
       let avz_2     := avz_1 - dz_sat * sat_on_a;
 
-      let dx_ura    := ax - simd.shuffle (1, 1) bx bx;
-      let dy_ura    := ay - simd.shuffle (1, 1) by by;
-      let dz_ura    := az - simd.shuffle (1, 1) bz bz;
-      let r2_ura    := dx_ura * dx_ura + dy_ura * dy_ura + dz_ura * dz_ura;
-      let scale_ura := step / (r2_ura * simd.sqrt r2_ura);
       let a_on_ura  := m_a * scale_ura;
       let ura_on_a  := simd.shuffle (1, 1) m_b m_b * scale_ura;
       let ura_dvx   := dx_ura * a_on_ura;
@@ -261,6 +268,7 @@ let steps_left :
       let bvz_3    := bvz_2 - simd.shuffle (1, 1) dz_inside dz_inside * change_b;
 
       // Add each component of Neptune's velocity in the scalar encounter order.
+      // Pair A-Neptune and B-Neptune distances so their sqrt, mul, and div stand adjacent.
       let neptune_x := simd.shuffle (0, 0) nxy nxy;
       let dx_an     := ax - neptune_x;
       let neptune_y := simd.shuffle (1, 1) nxy nxy;
@@ -268,12 +276,16 @@ let steps_left :
       let neptune_z := simd.splat 2 nz;
       let dz_an     := az - neptune_z;
       let r2_an     := dx_an * dx_an + dy_an * dy_an + dz_an * dz_an;
-      let scale_an  := step / (r2_an * simd.sqrt r2_an);
       let dx_bn     := bx - neptune_x;
       let dy_bn     := by - neptune_y;
       let dz_bn     := bz - neptune_z;
       let r2_bn     := dx_bn * dx_bn + dy_bn * dy_bn + dz_bn * dz_bn;
-      let scale_bn  := step / (r2_bn * simd.sqrt r2_bn);
+      let s_an      := simd.sqrt r2_an;
+      let s_bn      := simd.sqrt r2_bn;
+      let d_an      := r2_an * s_an;
+      let d_bn      := r2_bn * s_bn;
+      let scale_an  := step / d_an;
+      let scale_bn  := step / d_bn;
 
       let neptune_on_a := m_neptune * scale_an;
       let a_on_neptune := m_a * scale_an;
@@ -338,11 +350,23 @@ let steps_left_avx2 :
       let avz_1        := avz - simd.shuffle (0, 0) dz_inside dz_inside * change_a;
 
       // Both members of A meet Saturn and then Uranus.
+      // Pair Saturn and Uranus distances so their sqrt, mul, and div stand adjacent
+      // and lower to 256-bit AVX2 instructions.
       let dx_sat    := ax - simd.shuffle (0, 0) bx bx;
       let dy_sat    := ay - simd.shuffle (0, 0) by by;
       let dz_sat    := az - simd.shuffle (0, 0) bz bz;
       let r2_sat    := dx_sat * dx_sat + dy_sat * dy_sat + dz_sat * dz_sat;
-      let scale_sat := step / (r2_sat * simd.sqrt r2_sat);
+      let dx_ura    := ax - simd.shuffle (1, 1) bx bx;
+      let dy_ura    := ay - simd.shuffle (1, 1) by by;
+      let dz_ura    := az - simd.shuffle (1, 1) bz bz;
+      let r2_ura    := dx_ura * dx_ura + dy_ura * dy_ura + dz_ura * dz_ura;
+      let s_sat     := simd.sqrt r2_sat;
+      let s_ura     := simd.sqrt r2_ura;
+      let d_sat     := r2_sat * s_sat;
+      let d_ura     := r2_ura * s_ura;
+      let scale_sat := step / d_sat;
+      let scale_ura := step / d_ura;
+
       let a_on_sat  := m_a * scale_sat;
       let sat_on_a  := simd.shuffle (0, 0) m_b m_b * scale_sat;
       let sat_dvx   := dx_sat * a_on_sat;
@@ -352,11 +376,6 @@ let steps_left_avx2 :
       let sat_dvz   := dz_sat * a_on_sat;
       let avz_2     := avz_1 - dz_sat * sat_on_a;
 
-      let dx_ura    := ax - simd.shuffle (1, 1) bx bx;
-      let dy_ura    := ay - simd.shuffle (1, 1) by by;
-      let dz_ura    := az - simd.shuffle (1, 1) bz bz;
-      let r2_ura    := dx_ura * dx_ura + dy_ura * dy_ura + dz_ura * dz_ura;
-      let scale_ura := step / (r2_ura * simd.sqrt r2_ura);
       let a_on_ura  := m_a * scale_ura;
       let ura_on_a  := simd.shuffle (1, 1) m_b m_b * scale_ura;
       let ura_dvx   := dx_ura * a_on_ura;
@@ -379,6 +398,7 @@ let steps_left_avx2 :
       let bvz_3    := bvz_2 - simd.shuffle (1, 1) dz_inside dz_inside * change_b;
 
       // Add each component of Neptune's velocity in the scalar encounter order.
+      // Pair A-Neptune and B-Neptune distances so their sqrt, mul, and div stand adjacent.
       let neptune_x := simd.shuffle (0, 0) nxy nxy;
       let dx_an     := ax - neptune_x;
       let neptune_y := simd.shuffle (1, 1) nxy nxy;
@@ -386,12 +406,16 @@ let steps_left_avx2 :
       let neptune_z := simd.splat 2 nz;
       let dz_an     := az - neptune_z;
       let r2_an     := dx_an * dx_an + dy_an * dy_an + dz_an * dz_an;
-      let scale_an  := step / (r2_an * simd.sqrt r2_an);
       let dx_bn     := bx - neptune_x;
       let dy_bn     := by - neptune_y;
       let dz_bn     := bz - neptune_z;
       let r2_bn     := dx_bn * dx_bn + dy_bn * dy_bn + dz_bn * dz_bn;
-      let scale_bn  := step / (r2_bn * simd.sqrt r2_bn);
+      let s_an      := simd.sqrt r2_an;
+      let s_bn      := simd.sqrt r2_bn;
+      let d_an      := r2_an * s_an;
+      let d_bn      := r2_bn * s_bn;
+      let scale_an  := step / d_an;
+      let scale_bn  := step / d_bn;
 
       let neptune_on_a := m_neptune * scale_an;
       let a_on_neptune := m_a * scale_an;
