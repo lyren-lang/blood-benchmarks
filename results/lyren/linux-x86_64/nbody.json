@@ -7,11 +7,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "883f0c2d14cf28cd501558ed2278f9643b6062a3209990ad2bfe6f66bf2f419e",
+    "lyren": "4544fcb36023b439b398d3370b682d7e0bfaccff9948657b930813ada8b54325",
     "lyren_sha256": {
-      "lyr": "ed22ed8dcce794be267779aaaf640af053b8d149fc51d3fde215ff5b1cf78401",
-      "next_coda": "8e2a7100aa6ed8925bddaee44b668e1966371716b8d56d6e908a86857dad1a89",
-      "x64_linux": "62a730f02fc84ac5ef8af43b4e66d932afbbde84cc09b9323d792a0d1665fc1a"
+      "lyr": "8e40f0bce82da40caec393f2a493e8b6ef38c556949707d7777c63a0936b4c21",
+      "next_coda": "6cbf375d70a3d1dce27b74daf807b7dc2270661d8df23a50667022eab74ee894",
+      "x64_linux": "9e164201f520d060a4f10ef6cc3a02199f8e54a341e17ae7460c2e0639cf5bd6"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -41,7 +41,7 @@
     "fannkuch_redux.lyr": "792f03a41e5de7e8bf537bf292bda0cc5af96e519eae3caf8187bafd676570fb",
     "mandelbrot.lyr": "3daf0ce34abeebdd2c07e79a8c15b3ec36042aa25e84fda88904226681f24947",
     "nbody.lyr": "72a998a5af3d81e161014eef0e6540c00144e7e29f24f59740e85ef94dfac8d4",
-    "spectral_norm.lyr": "d458c3a0bd38077342ca4f421f9e29216b40896cc2d25c9bab8fe05facc5b9ab"
+    "spectral_norm.lyr": "89bac81a7218c3942a632b11f63fecca429c39862e1eb6e5090fbe1ec0f67169"
   },
   "scope": "strict-1to1-soa",
   "stdout_sha256": "a209785651d3f855b56ffcac6bce1eda49dff67124f34418aedd4ddb91c384c8",
@@ -85,9 +85,9 @@
       ]
     },
     "lyren": {
-      "bytes": 40799,
-      "stripped_bytes": 40799,
-      "sha256": "67ef279e1b5cf1eef291eb8d4d83854ae44625a7fe889cb8b31633491b548628",
+      "bytes": 12269,
+      "stripped_bytes": 12269,
+      "sha256": "076e40f2091f0cc6c9ee55908822ab46f1dd582125b8daff1cd1c0f6dd4af986",
       "flags": [
         "build",
         "--dialect",
@@ -105,9 +105,9 @@
       ]
     },
     "lyren-simd": {
-      "bytes": 20366,
-      "stripped_bytes": 20366,
-      "sha256": "c7eb4911f0f03adb6489c29cc0cad046f520e07d597b89ac6c21e3156f464b2e",
+      "bytes": 19942,
+      "stripped_bytes": 19942,
+      "sha256": "42eac0b8153094f9d10d0e489ab0846626a3939403a93c8f96571b76d88d6970",
       "flags": [
         "build",
         "--dialect",
@@ -125,7 +125,7 @@
       }
     }
   },
-  "started": "2026-12-30T14:24:46.282988+00:00",
+  "started": "2026-12-30T14:50:57.494332+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -133,34 +133,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 117.02124649999999,
-      "mad_ms": 0.08083750000000833,
-      "minimum_ms": 116.636358,
-      "maximum_ms": 117.204708
+      "median_ms": 122.639542,
+      "mad_ms": 0.36308149999999983,
+      "minimum_ms": 121.657408,
+      "maximum_ms": 123.244067
     },
     "blood-0.0.27": {
-      "median_ms": 125.8897635,
-      "mad_ms": 0.14516849999999692,
-      "minimum_ms": 125.707661,
-      "maximum_ms": 126.249119
+      "median_ms": 131.8947885,
+      "mad_ms": 0.18116050000000428,
+      "minimum_ms": 131.324167,
+      "maximum_ms": 132.47069
     },
     "lyren": {
-      "median_ms": 241.834409,
-      "mad_ms": 0.21680800000000033,
-      "minimum_ms": 241.603304,
-      "maximum_ms": 242.880277
+      "median_ms": 235.950846,
+      "mad_ms": 0.5040065000000027,
+      "minimum_ms": 233.465945,
+      "maximum_ms": 237.692491
     },
     "lyren-baseline": {
-      "median_ms": 488.7517695,
-      "mad_ms": 0.43242399999996906,
-      "minimum_ms": 487.631317,
-      "maximum_ms": 490.108397
+      "median_ms": 512.933078,
+      "mad_ms": 1.3917679999999848,
+      "minimum_ms": 510.946929,
+      "maximum_ms": 515.259486
     },
     "lyren-simd": {
-      "median_ms": 119.18573549999999,
-      "mad_ms": 0.08889749999999452,
-      "minimum_ms": 119.052986,
-      "maximum_ms": 119.553167
+      "median_ms": 125.3698385,
+      "mad_ms": 0.47943099999999816,
+      "minimum_ms": 124.168794,
+      "maximum_ms": 126.186702
     }
   },
   "runs": 10

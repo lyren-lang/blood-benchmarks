@@ -7,11 +7,11 @@
   "tools": {
     "python": "3.14.11",
     "clang": "clang version 23.1.7",
-    "lyren": "883f0c2d14cf28cd501558ed2278f9643b6062a3209990ad2bfe6f66bf2f419e",
+    "lyren": "4544fcb36023b439b398d3370b682d7e0bfaccff9948657b930813ada8b54325",
     "lyren_sha256": {
-      "lyr": "ed22ed8dcce794be267779aaaf640af053b8d149fc51d3fde215ff5b1cf78401",
-      "next_coda": "8e2a7100aa6ed8925bddaee44b668e1966371716b8d56d6e908a86857dad1a89",
-      "x64_linux": "62a730f02fc84ac5ef8af43b4e66d932afbbde84cc09b9323d792a0d1665fc1a"
+      "lyr": "8e40f0bce82da40caec393f2a493e8b6ef38c556949707d7777c63a0936b4c21",
+      "next_coda": "6cbf375d70a3d1dce27b74daf807b7dc2270661d8df23a50667022eab74ee894",
+      "x64_linux": "9e164201f520d060a4f10ef6cc3a02199f8e54a341e17ae7460c2e0639cf5bd6"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -41,7 +41,7 @@
     "fannkuch_redux.lyr": "792f03a41e5de7e8bf537bf292bda0cc5af96e519eae3caf8187bafd676570fb",
     "mandelbrot.lyr": "3daf0ce34abeebdd2c07e79a8c15b3ec36042aa25e84fda88904226681f24947",
     "nbody.lyr": "72a998a5af3d81e161014eef0e6540c00144e7e29f24f59740e85ef94dfac8d4",
-    "spectral_norm.lyr": "d458c3a0bd38077342ca4f421f9e29216b40896cc2d25c9bab8fe05facc5b9ab"
+    "spectral_norm.lyr": "89bac81a7218c3942a632b11f63fecca429c39862e1eb6e5090fbe1ec0f67169"
   },
   "scope": "strict-1to1",
   "stdout_sha256": "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8",
@@ -84,9 +84,9 @@
       ]
     },
     "lyren": {
-      "bytes": 12933,
-      "stripped_bytes": 12933,
-      "sha256": "70237b817acf51bc9412968c8a53e6f013ca88d3e64efbd29e602fc6acfe23cf",
+      "bytes": 12221,
+      "stripped_bytes": 12221,
+      "sha256": "b9994dbe0bfdb86f316b9379ffc5910c6d6d10399d3f04d69665aeec3bf32865",
       "flags": [
         "build",
         "--dialect",
@@ -104,9 +104,9 @@
       ]
     },
     "lyren-tuned": {
-      "bytes": 12837,
-      "stripped_bytes": 12837,
-      "sha256": "fb0ccc377a1a77996688f3c49c041cc1bf638ef9ec1e7c43af69948dec574f04",
+      "bytes": 12157,
+      "stripped_bytes": 12157,
+      "sha256": "637e4566719e39dc59c1c240a8252c3f95a5795b19d0d5d59db0eaf5a1043a13",
       "flags": [
         "build",
         "--dialect",
@@ -123,7 +123,7 @@
       }
     }
   },
-  "started": "2026-12-30T14:24:36.403743+00:00",
+  "started": "2026-12-30T14:50:47.145362+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -131,34 +131,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 153.284532,
-      "mad_ms": 0.9718035000000214,
-      "minimum_ms": 151.175473,
-      "maximum_ms": 155.600943
+      "median_ms": 160.91297500000002,
+      "mad_ms": 0.8768815000000245,
+      "minimum_ms": 159.091439,
+      "maximum_ms": 163.848051
     },
     "blood-0.0.27": {
-      "median_ms": 148.9272065,
-      "mad_ms": 0.430499999999995,
-      "minimum_ms": 147.969359,
-      "maximum_ms": 150.736386
+      "median_ms": 156.4417155,
+      "mad_ms": 0.48592299999998545,
+      "minimum_ms": 155.751259,
+      "maximum_ms": 159.266999
     },
     "lyren": {
-      "median_ms": 147.726837,
-      "mad_ms": 0.41474099999999225,
-      "minimum_ms": 146.73204,
-      "maximum_ms": 149.567085
+      "median_ms": 156.3823035,
+      "mad_ms": 0.3092304999999982,
+      "minimum_ms": 155.487183,
+      "maximum_ms": 157.890756
     },
     "lyren-baseline": {
-      "median_ms": 175.993968,
-      "mad_ms": 0.3510755000000074,
-      "minimum_ms": 174.365618,
-      "maximum_ms": 176.52859
+      "median_ms": 185.584359,
+      "mad_ms": 0.5103875000000073,
+      "minimum_ms": 184.360031,
+      "maximum_ms": 186.549592
     },
     "lyren-tuned": {
-      "median_ms": 115.50623049999999,
-      "mad_ms": 0.2368510000000157,
-      "minimum_ms": 114.902444,
-      "maximum_ms": 115.799072
+      "median_ms": 122.0977,
+      "mad_ms": 0.3067504999999997,
+      "minimum_ms": 121.009673,
+      "maximum_ms": 122.549223
     }
   },
   "runs": 10
