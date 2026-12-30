@@ -101,8 +101,9 @@ let energy : ref system -> u32 -> f64 -> f64 / diverge :=
   | _ _ e -> e
 
 let pairs :
-  mut system -> f64 -> u32 -> u32 -> f64 -> f64 -> f64 -> f64 -> () / state, diverge :=
-  | s dt i j xi yi zi mi when i < 5 ∧ j < 5 -> (
+  mut system -> f64 -> u32 -> u32 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> f64 ->
+    () / state, diverge :=
+  | s dt i j xi yi zi mi vxi vyi vzi when i < 5 ∧ j < 5 -> (
     let dx       := xi - s.x[j];
     let dy       := yi - s.y[j];
     let dz       := zi - s.z[j];
@@ -111,15 +112,19 @@ let pairs :
     let mag      := dt / (dsquared * distance);
     let mjm      := s.mass[j] * mag;
     let mim      := mi * mag;
-    s.vx[i] := s.vx[i] - dx * mjm;
-    s.vy[i] := s.vy[i] - dy * mjm;
-    s.vz[i] := s.vz[i] - dz * mjm;
     s.vx[j] := s.vx[j] + dx * mim;
     s.vy[j] := s.vy[j] + dy * mim;
     s.vz[j] := s.vz[j] + dz * mim;
-    pairs s dt i (j + 1) xi yi zi mi
+    pairs s dt i (j + 1) xi yi zi mi (vxi - dx * mjm) (vyi - dy * mjm) (
+      vzi - dz * mjm
+    )
   )
-  | _ _ _ _ _ _ _ _ -> ()
+  | s _ i _ _ _ _ _ vxi vyi vzi when i < 5 -> (
+    s.vx[i] := vxi;
+    s.vy[i] := vyi;
+    s.vz[i] := vzi;
+  )
+  | _ _ _ _ _ _ _ _ _ _ _ -> ()
 
 let velocities : mut system -> f64 -> u32 -> () / state, diverge :=
   | s dt i when i < 5 -> (
@@ -127,7 +132,7 @@ let velocities : mut system -> f64 -> u32 -> () / state, diverge :=
     let yi := s.y[i];
     let zi := s.z[i];
     let mi := s.mass[i];
-    pairs s dt i (i + 1) xi yi zi mi;
+    pairs s dt i (i + 1) xi yi zi mi s.vx[i] s.vy[i] s.vz[i];
     velocities s dt (i + 1)
   )
   | _ _ _ -> ()
