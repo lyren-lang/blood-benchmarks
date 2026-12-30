@@ -1,11 +1,10 @@
 let env.cli.(size, emit)
-let env.core.arith.(bits)
 let env.core.array.(slice, vec)
 let env.core.bool.(bool, false, true)
 let env.core.effect.(diverge, fail, state)
 let env.core.failure.(bounds, out_of_range)
 let env.core.mem.(arena, mut, ref)
-let env.core.num.(f64, i64, u32, u64)
+let env.core.num.(f64, u32, u64)
 let env.core.option.(none, some)
 let env.std.host.(failure)
 let env.decimal.(nine)
@@ -17,11 +16,7 @@ let entry : u64 -> u64 -> f64 / fail out_of_range :=
   | i j -> (
     let s := i + j;
     let d := ((s * (s + 1)) >> 1) + i + 1;
-    // Adding the exponent of 2^52 represents every smaller integer exactly.
-    let denominator := match d with
-      | _ when d < 0x10000000000000 -> bits.f64 (d + 0x4330000000000000) - 0x1p52
-      | _                           -> f64.of_i64 (i64 d);
-    1.0 / denominator
+    1.0 / f64.round d
   )
 
 let row : ref (slice f64) -> u64 -> u32 -> f64 -> f64 / diverge, fail out_of_range :=
