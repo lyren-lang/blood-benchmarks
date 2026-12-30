@@ -254,7 +254,7 @@ def compile_time(suite):
 def smhasher(suite):
     folder = suite.folder
     flags = native(suite.manifest["environment"]["c_flags"].split())
-    built = suite.lyren("rapidhash", folder / "lyren" / "main.lyr")
+    built = suite.lyren("rapidhash", folder / "lyren" / "main.lyr", ["--memory", "512"])
     built["c"] = suite.c("rapidhash", folder / "c" / "main.c", flags)
     suite.uses(folder / "c" / "rapidhash.h")
     built[BLOOD] = suite.blood("rapidhash", folder / "blood", "smhasher3_hash.main")
