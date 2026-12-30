@@ -185,9 +185,21 @@ let up_loop :
     up_tail raw out src prev dst (quads << 2) n
   )
 
-// 4 pixels (16 bytes) per turn using branchless 4-byte SWAR avg4 + added.
+let expand : u32 -> u64 :=
+  | x -> (u64 (x & 0x00ff00ff) | (u64 ((x >> 8) & 0x00ff00ff) << 32))
+
+let compact : u64 -> u32 :=
+  | x -> (u32 (x & 0x00ff00ff) | (u32 (x >> 32) << 8))
+
+let mean_pixel : u32 -> u32 -> u64 -> u64 :=
+  | here above left -> (
+    let mask : u64 := 0x00ff00ff00ff00ff;
+    let avg := ((left + expand above) >> 1) & mask;
+    (expand here + avg) & mask
+  )
+
 let mean_loop4 :
-  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> u32 / state, diverge :=
+  slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u64 -> u32 / state, diverge :=
   | line out p q left prev
     when 0 < left
       ∧ 15 < slice.len line
@@ -195,19 +207,17 @@ let mean_loop4 :
       ∧ 15 < slice.len out
       ∧ p < slice.len out - 15
       ∧ q < slice.len out - 15 -> (
-        let h01 := load8 line p;
-        let u01 := load8m out p;
-        let p0  := added (u32 (h01 & 0xffffffff)) (avg4 prev (u32 (u01 & 0xffffffff)));
-        let p1  := added (u32 (h01 >> 32)) (avg4 p0 (u32 (u01 >> 32)));
-        let h23 := load8 line (p + 8);
-        let u23 := load8m out (p + 8);
-        let p2  := added (u32 (h23 & 0xffffffff)) (avg4 p1 (u32 (u23 & 0xffffffff)));
-        let p3  := added (u32 (h23 >> 32)) (avg4 p2 (u32 (u23 >> 32)));
-        store8 out q (u64 p0 | (u64 p1 << 32));
-        store8 out (q + 8) (u64 p2 | (u64 p3 << 32));
+        let p0 := mean_pixel (load4 line p) (load4m out p) prev;
+        let p1 := mean_pixel (load4 line (p + 4)) (load4m out (p + 4)) p0;
+        let p2 := mean_pixel (load4 line (p + 8)) (load4m out (p + 8)) p1;
+        let p3 := mean_pixel (load4 line (p + 12)) (load4m out (p + 12)) p2;
+        store4 out q (compact p0);
+        store4 out (q + 4) (compact p1);
+        store4 out (q + 8) (compact p2);
+        store4 out (q + 12) (compact p3);
         mean_loop4 line out (p + 16) (q + 16) (left - 1) p3
       )
-  | _ _ _ _ _ prev -> prev
+  | _ _ _ _ _ prev -> compact prev
 
 let mean_tail :
   slice u8 -> mut (slice u8) -> u32 -> u32 -> u32 -> u32 -> () / state, diverge :=
@@ -239,46 +249,37 @@ let half_loop :
   | _ _ _ _ _ -> ()
 
 // The Paeth predictor compares distances independently in each 16-bit lane.
-let abs_diff2 : u32 -> u32 -> u32 :=
+let abs_diff4 : u64 -> u64 -> u64 :=
   | x y -> (
-    let hi : u32 := 0x80008000;
+    let hi : u64 := 0x8000800080008000;
     let t := (x | hi) - y;
     let n := ((t ^ hi) & hi) >> 15;
     let m := (n << 16) - n;
-    ((t ^ m) + n) & 0x0fff0fff
+    ((t ^ m) + n) & 0x0fff0fff0fff0fff
   )
 
-let paeth2 : u32 -> u32 -> u32 -> u32 :=
+let paeth4 : u64 -> u64 -> u64 -> u64 :=
   | a b c -> (
-    let hi : u32 := 0x80008000;
-    let pa     := abs_diff2 b c;
-    let pb     := abs_diff2 a c;
-    let pc     := abs_diff2 (a + b) (c << 1);
+    let hi : u64 := 0x8000800080008000;
+    let pa     := abs_diff4 b c;
+    let pb     := abs_diff4 a c;
+    let pc     := abs_diff4 (a + b) (c << 1);
     let cmp_ab := (pb | hi) - pa;
     let cmp_ac := (pc | hi) - pa;
     let ua_bit := ((cmp_ab & cmp_ac) & hi) >> 15;
     let cmp_bc := (pc | hi) - pb;
-    let ub_bit := ((cmp_bc & hi) >> 15) & (ua_bit ^ 0x00010001);
+    let ub_bit := ((cmp_bc & hi) >> 15) & (ua_bit ^ 0x0001000100010001);
     let ua     := (ua_bit << 8) - ua_bit;
     let ub     := (ub_bit << 8) - ub_bit;
-    let uc     := (ua | ub) ^ 0x00ff00ff;
+    let uc     := (ua | ub) ^ 0x00ff00ff00ff00ff;
     (a & ua) | (b & ub) | (c & uc)
   )
 
 let paeth_step : u32 -> u32 -> u32 -> u32 -> u32 :=
   | here above left corner -> (
-    let rb := (
-      (here & 0x00ff00ff)
-        + paeth2 (left & 0x00ff00ff) (above & 0x00ff00ff) (corner & 0x00ff00ff)
-    ) & 0x00ff00ff;
-    let ga := (
-      (
-        (here >> 8) & 0x00ff00ff
-      ) + paeth2 ((left >> 8) & 0x00ff00ff) ((above >> 8) & 0x00ff00ff) (
-        (corner >> 8) & 0x00ff00ff
-      )
-    ) & 0x00ff00ff;
-    rb | (ga << 8)
+    let pred := paeth4 (expand left) (expand above) (expand corner);
+    let pixel := (expand here + pred) & 0x00ff00ff00ff00ff;
+    u32 (pixel & 0x00ff00ff) | (u32 (pixel >> 32) << 8)
   )
 
 let paeth_loop :

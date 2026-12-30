@@ -34,6 +34,14 @@ let store8 : mut (slice u8) -> u32 -> u64 -> () / state :=
   )
   | _ _ _ -> ()
 
+let {pub} copy8_at : mut (slice u8) -> u32 -> u32 -> () / state :=
+  | out fr op
+    when 7 < slice.len out ∧ fr < slice.len out - 7 ∧ op < slice.len out - 7 -> (
+      let block := load8m out fr;
+      store8 out op block
+    )
+  | _ _ _ -> ()
+
 // A distance of at least 16 leaves a whole 16-byte block ready to read.
 let copy16 : mut (slice u8) -> u32 -> u32 -> u32 -> () / state, diverge :=
   | out from to stop

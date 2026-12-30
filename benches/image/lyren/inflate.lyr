@@ -104,26 +104,6 @@ let read64 : bytes -> u32 -> u64 :=
   )
   | _ _ -> 0
 
-let copy8_at : mut (slice u8) -> u32 -> u32 -> () / state :=
-  | out fr op
-    when 7 < slice.len out ∧ fr < slice.len out - 7 ∧ op < slice.len out - 7 -> (
-      let a := u32 out[
-        fr
-      ] | (u32 out[fr + 1] << 8) | (u32 out[fr + 2] << 16) | (u32 out[fr + 3] << 24);
-      let b := u32 out[
-        fr + 4
-      ] | (u32 out[fr + 5] << 8) | (u32 out[fr + 6] << 16) | (u32 out[fr + 7] << 24);
-      out[op] := u8 (a & 255);
-      out[op + 1] := u8 ((a >> 8) & 255);
-      out[op + 2] := u8 ((a >> 16) & 255);
-      out[op + 3] := u8 (a >> 24);
-      out[op + 4] := u8 (b & 255);
-      out[op + 5] := u8 ((b >> 8) & 255);
-      out[op + 6] := u8 ((b >> 16) & 255);
-      out[op + 7] := u8 (b >> 24);
-    )
-  | _ _ _ -> ()
-
 let store4 : mut (slice u8) -> u32 -> u32 -> () / state :=
   | out p v when 3 < slice.len out ∧ p < slice.len out - 3 -> (
     out[p] := u8 (v & 255);
@@ -184,11 +164,11 @@ let run_fused :
     match 0 with
       | _ when 7 < back ∧ back ≤ op -> (
         let fr := op - back;
-        copy8_at out fr op;
+        lz77.copy8_at out fr op;
         match length ≤ 8 with
           | true  -> run data table out next ad2 had2 (op + length)
           | false -> (
-            copy8_at out (fr + 8) (op + 8);
+            lz77.copy8_at out (fr + 8) (op + 8);
             run data table out next ad2 had2 (op + length)
           )
       )
