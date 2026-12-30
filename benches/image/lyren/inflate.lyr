@@ -243,9 +243,9 @@ let run :
           | _ -> (
             let v0 := table[4096 + i0];
             let u0 := m0 & 31;
-            let word0 := bits >> u0;
             let left0 := had - u0;
             let end0 := emit_step out op bits m0 v0;
+            let word0 := bits >> u0;
             let i1 := u32 (word0 & 1023);
             let m1 := table[3072 + i1];
             match m1 with
@@ -253,9 +253,9 @@ let run :
               | _ -> (
                 let v1 := table[4096 + i1];
                 let u1 := m1 & 31;
-                let word1 := word0 >> u1;
                 let left1 := left0 - u1;
                 let end1 := emit_step out end0 word0 m1 v1;
+                let word1 := word0 >> u1;
                 run data table out next word1 left1 end1
               )
           )
