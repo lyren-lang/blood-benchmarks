@@ -7,12 +7,12 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "893a624db6a71f6f5d44baaac2c15b95cb7bbba38508d66ffb9dd69766cb3361",
+    "lyren": "a7da8d340b6caf60d96a522d78a64f66f2f4cd7d58f786e79a93938923159077",
     "lyren_sha256": {
-      "lyr": "5c59a234099fc85fecc590a0efb84920584915fd44241a82d347247c171565a5",
-      "next_coda": "158faf671ceaa49719b396402f216ecf9418d45c92090ee10aa230ae59130757",
-      "aarch64_macos": "12a544e22543cef9afd2cbeb57ab32b1d9cc751e99673f2091448fc6e6c65734",
-      "x64_linux": "e811edea680fd164014dc5553ddf3d931ab539b44902a1c1934b6a77e9e61d93"
+      "lyr": "79101b99f97a1c57b624e276459b29943f5a4c16fb037c1effedd03bac6c56fc",
+      "next_coda": "bbd37d75258e41743d367e51f10a5a495a6a99f649cab4b75bf5c4b37bd13dec",
+      "aarch64_macos": "d8da450745aa321db628f4c02e6aae5968d2796edfd4126d4b2ff24a5f627068",
+      "x64_linux": "b856c8ca1c0b8511329c8775491eff60a0bb82337bf4139f3f96c2b4f68e3fe1"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -89,7 +89,7 @@
     "lyren": {
       "bytes": 33896,
       "stripped_bytes": 33912,
-      "sha256": "2a410e91c92ed0889af97004780bfe2c6b084d4acd256d872a13bcb29ac31c1e",
+      "sha256": "25ccf07f911996496287444d601821e1dd1770bc878d7c29e31289628f26fdc9",
       "flags": [
         "build",
         "--dialect",
@@ -108,7 +108,7 @@
     }
   },
   "variants": {},
-  "started": "2026-12-30T17:06:13.551755+00:00",
+  "started": "2026-12-30T18:17:28.249189+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -116,31 +116,31 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 134.75266699999997,
-      "mad_ms": 0.7012914999999822,
-      "minimum_ms": 133.897709,
-      "maximum_ms": 142.899083,
+      "median_ms": 139.2215,
+      "mad_ms": 2.0885624999999948,
+      "minimum_ms": 137.075875,
+      "maximum_ms": 148.19425,
       "peak_rss_bytes": 7454720
     },
     "blood-0.0.27": {
-      "median_ms": 67.6002915,
-      "mad_ms": 0.434749999999994,
-      "minimum_ms": 66.287959,
-      "maximum_ms": 68.944458,
+      "median_ms": 68.3959165,
+      "mad_ms": 0.7880830000000003,
+      "minimum_ms": 66.529917,
+      "maximum_ms": 70.915167,
       "peak_rss_bytes": 5832704
     },
     "lyren": {
-      "median_ms": 54.501937,
-      "mad_ms": 1.0252705000000013,
-      "minimum_ms": 51.73025,
-      "maximum_ms": 56.071667,
+      "median_ms": 54.253396,
+      "mad_ms": 0.17624999999999957,
+      "minimum_ms": 53.394,
+      "maximum_ms": 57.391917,
       "peak_rss_bytes": 3407872
     },
     "lyren-baseline": {
-      "median_ms": 105.489292,
-      "mad_ms": 0.7297090000000068,
-      "minimum_ms": 104.208084,
-      "maximum_ms": 106.818167,
+      "median_ms": 107.99335400000001,
+      "mad_ms": 0.7622500000000016,
+      "minimum_ms": 106.466708,
+      "maximum_ms": 115.318791,
       "peak_rss_bytes": 5619712
     }
   },
