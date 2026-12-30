@@ -168,7 +168,7 @@
       }
     }
   },
-  "started": "2026-12-30T15:01:27.301590+00:00",
+  "started": "2026-12-30T16:11:23.707695+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -176,40 +176,40 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 221.97601550000002,
-      "mad_ms": 1.0942059999999998,
-      "minimum_ms": 220.325637,
-      "maximum_ms": 224.203194
+      "median_ms": 229.011063,
+      "mad_ms": 2.077938000000003,
+      "minimum_ms": 226.51397,
+      "maximum_ms": 240.051192
     },
     "blood-0.0.27": {
-      "median_ms": 205.7634285,
-      "mad_ms": 0.22667200000000776,
-      "minimum_ms": 205.293349,
-      "maximum_ms": 206.673112
+      "median_ms": 210.9068355,
+      "mad_ms": 1.6104614999999995,
+      "minimum_ms": 207.740041,
+      "maximum_ms": 223.445376
     },
     "lyren": {
-      "median_ms": 209.29056450000002,
-      "mad_ms": 0.544567999999984,
-      "minimum_ms": 208.005272,
-      "maximum_ms": 210.521475
+      "median_ms": 214.2692685,
+      "mad_ms": 1.0419709999999895,
+      "minimum_ms": 212.667717,
+      "maximum_ms": 226.367649
     },
     "lyren-baseline": {
-      "median_ms": 538.3474185,
-      "mad_ms": 0.9376689999999712,
-      "minimum_ms": 536.979923,
-      "maximum_ms": 539.929812
+      "median_ms": 551.3427335,
+      "mad_ms": 2.247376499999973,
+      "minimum_ms": 547.089365,
+      "maximum_ms": 585.456571
     },
     "lyren-tuned": {
-      "median_ms": 206.2901395,
-      "mad_ms": 0.1940959999999876,
-      "minimum_ms": 205.204552,
-      "maximum_ms": 207.28531
+      "median_ms": 212.229077,
+      "mad_ms": 1.0774959999999965,
+      "minimum_ms": 208.952415,
+      "maximum_ms": 222.143415
     },
     "lyren-simd": {
-      "median_ms": 102.347189,
-      "mad_ms": 0.3099630000000033,
-      "minimum_ms": 101.642855,
-      "maximum_ms": 104.177756
+      "median_ms": 105.6207975,
+      "mad_ms": 1.143475500000001,
+      "minimum_ms": 103.903196,
+      "maximum_ms": 111.248322
     }
   },
   "runs": 10
