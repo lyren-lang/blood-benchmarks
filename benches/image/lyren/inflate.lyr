@@ -2,9 +2,10 @@
 // of Lyren has no inflate module, so the port brings one, with the two-level code
 // tables that zlib and libdeflate use.
 //
-// Unified table layout (3072 entries):
+// Unified table layout (5120 entries):
 //   [0..2048)    literal/length (10-bit root + subtables)
 //   [2048..3072) distance (9-bit root + subtables; also holds 7-bit precode during build)
+//   [3072..5120) paired step metadata and values
 let env.core.(
   array.(slice, vec),
   bool.(bool, false, true),
@@ -207,7 +208,61 @@ let run_tail :
   )
   | _ _ _ next b2 c2 op2 -> rewind_out next b2 c2 op2
 
+// A literal uses a dummy copy beyond its last byte. A match overwrites
+// the speculative literal store and reads at least eight bytes behind it.
+let emit_step : mut (slice u8) -> u32 -> u64 -> u32 -> u32 -> u32 / state :=
+  | out op bits meta value -> (
+    let at := op + ((meta >> 13) & 3);
+    let extra := u32 ((bits >> ((meta >> 5) & 15)) & 8191);
+    let back := (meta >> 15) + (extra & value);
+    store4 out op value;
+    lz77.copy8_at out (at - back) at;
+    op + ((meta >> 9) & 15)
+  )
+
+// Two steps consume at most 46 of the 56 available bits. A complete
+// window covers every distance, including the dummy read for literals.
 let run :
+  bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 ->
+    (u32, u32, u32, u32) / state, diverge :=
+  | data table out pos buf cnt op
+    when 7 < slice.len data
+      ∧ pos < slice.len data - 7
+      ∧ cnt < 64
+      ∧ 275 < slice.len out
+      ∧ op < slice.len out - 275
+      ∧ 32768 ≤ op
+      ∧ 5120 ≤ slice.len table -> (
+        let bits := buf | (read64 data pos << cnt);
+        let next := pos + ((63 - cnt) >> 3);
+        let had  := cnt | 56;
+        let i0 := u32 (bits & 1023);
+        let m0 := table[3072 + i0];
+        match m0 with
+          | 0 -> normal data table out next bits had op
+          | _ -> (
+            let v0 := table[4096 + i0];
+            let u0 := m0 & 31;
+            let word0 := bits >> u0;
+            let left0 := had - u0;
+            let end0 := emit_step out op bits m0 v0;
+            let i1 := u32 (word0 & 1023);
+            let m1 := table[3072 + i1];
+            match m1 with
+              | 0 -> normal data table out next word0 left0 end0
+              | _ -> (
+                let v1 := table[4096 + i1];
+                let u1 := m1 & 31;
+                let word1 := word0 >> u1;
+                let left1 := left0 - u1;
+                let end1 := emit_step out end0 word0 m1 v1;
+                run data table out next word1 left1 end1
+              )
+          )
+      )
+  | data table out pos buf cnt op -> normal data table out pos buf cnt op
+
+let normal :
   bytes -> slice u32 -> mut (slice u8) -> u32 -> u64 -> u32 -> u32 ->
     (u32, u32, u32, u32) / state, diverge :=
   | data table out pos buf cnt op

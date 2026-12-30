@@ -347,6 +347,32 @@ let fuse_root :
     )
   | _ _ _ _ _ _ -> ()
 
+// Each step consumes up to 23 bits. Its low five bits give the total,
+// then the shift, the output advance, the literal count and the distance.
+// For literals, 64 << 15 keeps the dummy distance between 64 and 8255.
+// A zero step leaves the symbol for the normal decoder.
+let steps : mut (slice u32) -> u32 -> () / state, fail bounds, diverge :=
+  | tbl i when i < 1024 -> (
+    let e := tbl[i];
+    let used := e & 15;
+    let length := ((e >> 8) & 15) + 1;
+    let base := (e >> 12) & 0x7fff;
+    match 0 with
+      | _ when tag_lit ≤ e -> (
+        let count := (e >> 28) & 3;
+        tbl[3072 + i] := used | (count << 9) | (count << 13) | 0x200000;
+        tbl[4096 + i] := e >> 4;
+      )
+      | _ when 0x60000000 ≤ e ∧ 8 ≤ base ∧ length ≤ 8 -> (
+        let extra := (e >> 4) & 15;
+        tbl[3072 + i] := (used + extra) | (used << 5) | (length << 9) | (base << 15);
+        tbl[4096 + i] := (unit << extra) - 1;
+      )
+      | _ -> (tbl[3072 + i] := 0;);
+    steps tbl (i + 1)
+  )
+  | _ _ -> ()
+
 let {pub} copy_and_fuse :
   mut (vec u32) -> mut (vec u32) -> u32 -> u32 -> u32 ->
     () / state, fail bounds, diverge :=
@@ -354,5 +380,6 @@ let {pub} copy_and_fuse :
     let nb := vec.len base;
     copy_root (vec.view tbl) (mut base[0..nb]) 0 root;
     let nt := vec.len tbl;
-    fuse_root (vec.view base) (mut tbl[0..nt]) dist_base root bits 0
+    fuse_root (vec.view base) (mut tbl[0..nt]) dist_base root bits 0;
+    steps (mut tbl[0..nt]) 0
   )
