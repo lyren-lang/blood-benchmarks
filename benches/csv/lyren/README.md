@@ -3,7 +3,7 @@
 [`main.lyr`](main.lyr) is a port of the safe reference
 [`rust_naive`](../crates/src/bin/rust_naive.rs), with its
 [shared harness](../common/src/lib.rs), to
-[Lyren](https://github.com/ubugeeei-prod/lyren): the same parser, modes, limits,
+[Lyren](https://github.com/lyren-lang/lyren): the same parser, modes, limits,
 arguments, output and exit statuses.
 
 ## Run

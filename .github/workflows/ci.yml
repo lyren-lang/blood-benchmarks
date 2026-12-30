@@ -72,7 +72,7 @@ env:
 jobs:
   privacy-and-docs:
     name: Privacy, receipts & generated site
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -146,7 +146,7 @@ jobs:
 
   changes:
     name: Detect modified benchmark suites
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       suites: ${{ steps.matrix.outputs.suites }}
@@ -283,7 +283,7 @@ jobs:
     name: Check ${{ matrix.suite }}
     needs: changes
     if: needs.changes.outputs.has_suites == 'true'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
