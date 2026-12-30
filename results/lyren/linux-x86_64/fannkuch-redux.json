@@ -40,7 +40,7 @@
     "decimal.lyr": "ec6cc03e62925ebcd7debfeacd7f70169728fe89cf1864e172681aa1017bfe0c",
     "fannkuch_redux.lyr": "792f03a41e5de7e8bf537bf292bda0cc5af96e519eae3caf8187bafd676570fb",
     "mandelbrot.lyr": "3daf0ce34abeebdd2c07e79a8c15b3ec36042aa25e84fda88904226681f24947",
-    "nbody.lyr": "72a998a5af3d81e161014eef0e6540c00144e7e29f24f59740e85ef94dfac8d4",
+    "nbody.lyr": "20f4b9b627257427c164303f8302e6372e0e8ed6a822ef13c779f578cb47aa9a",
     "spectral_norm.lyr": "89bac81a7218c3942a632b11f63fecca429c39862e1eb6e5090fbe1ec0f67169"
   },
   "scope": "strict-1to1",
@@ -123,7 +123,7 @@
       }
     }
   },
-  "started": "2026-12-30T14:50:47.145362+00:00",
+  "started": "2026-12-30T15:01:02.010359+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -131,34 +131,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 160.91297500000002,
-      "mad_ms": 0.8768815000000245,
-      "minimum_ms": 159.091439,
-      "maximum_ms": 163.848051
+      "median_ms": 168.567547,
+      "mad_ms": 1.6946015000000045,
+      "minimum_ms": 166.379556,
+      "maximum_ms": 170.826849
     },
     "blood-0.0.27": {
-      "median_ms": 156.4417155,
-      "mad_ms": 0.48592299999998545,
-      "minimum_ms": 155.751259,
-      "maximum_ms": 159.266999
+      "median_ms": 163.78580799999997,
+      "mad_ms": 0.7375100000000288,
+      "minimum_ms": 161.386071,
+      "maximum_ms": 165.003604
     },
     "lyren": {
-      "median_ms": 156.3823035,
-      "mad_ms": 0.3092304999999982,
-      "minimum_ms": 155.487183,
-      "maximum_ms": 157.890756
+      "median_ms": 163.768233,
+      "mad_ms": 0.4162304999999975,
+      "minimum_ms": 162.542902,
+      "maximum_ms": 164.625004
     },
     "lyren-baseline": {
-      "median_ms": 185.584359,
-      "mad_ms": 0.5103875000000073,
-      "minimum_ms": 184.360031,
-      "maximum_ms": 186.549592
+      "median_ms": 193.8269655,
+      "mad_ms": 0.3898355000000038,
+      "minimum_ms": 193.29322,
+      "maximum_ms": 195.440412
     },
     "lyren-tuned": {
-      "median_ms": 122.0977,
-      "mad_ms": 0.3067504999999997,
-      "minimum_ms": 121.009673,
-      "maximum_ms": 122.549223
+      "median_ms": 127.2376185,
+      "mad_ms": 0.36947550000000007,
+      "minimum_ms": 126.360868,
+      "maximum_ms": 128.38373
     }
   },
   "runs": 10
