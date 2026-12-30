@@ -17,6 +17,7 @@
     --paper:#10121a; --ink:#eceef6; --muted:#a6afc2; --line:#303446; --panel:#191d29;
     --tint:#2c294d; --accent:#b3abff; --lyren:#a798ff; --blood:#fb8e75; --baseline:#8691aa; --other:#4bc8ba;
   }
+  .rank{color:#10121a}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
@@ -55,6 +56,12 @@ select{max-width:218px}
 .selectors{gap:10px}
 .meta{font-size:13px;line-height:1.5}
 #context{margin-top:14px}
+.tally{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px}
+.tally-title{color:var(--muted);font-weight:600;margin-right:2px}
+.tally-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:12.5px}
+.tally-dot{width:8px;height:8px;border-radius:50%;background:var(--other)}
+.tally-dot.lyren{background:var(--lyren)}
+.tally-dot.blood{background:var(--blood)}
 #reading{border-bottom:1px solid var(--line);padding:9px 0 20px}
 #reading summary{color:var(--accent);cursor:pointer;width:fit-content}
 #reading p{max-width:790px;margin:8px 0 4px}
@@ -67,17 +74,28 @@ select{max-width:218px}
 .case>summary::-webkit-details-marker{display:none}
 .case>summary:hover,.case[open]>summary{background:color-mix(in srgb,var(--tint) 48%,transparent)}
 .name{min-width:0}
+.name-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .name b,.name small{display:block;overflow-wrap:anywhere}
 .name b{font:600 14px/1.45 var(--mono)}
 .name small{font-size:12px;margin-top:5px;color:var(--muted)}
-.measure{gap:14px;min-height:24px;font-size:12.5px}
-.label{flex:0 0 102px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-.measure:first-child .label{color:var(--ink);font-weight:675}
+.win-pill{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.6;letter-spacing:.01em;background:color-mix(in srgb,var(--other) 15%,transparent);color:var(--other);white-space:nowrap}
+.win-pill.lyren{background:color-mix(in srgb,var(--lyren) 16%,transparent);color:var(--lyren)}
+.win-pill.blood{background:color-mix(in srgb,var(--blood) 16%,transparent);color:var(--blood)}
+.measure{gap:14px;min-height:25px;font-size:12.5px;padding:2px 6px;margin:0 -6px;border-radius:6px}
+.measure.winner{background:color-mix(in srgb,var(--other) 10%,transparent)}
+.measure.winner.lyren-row{background:color-mix(in srgb,var(--lyren) 11%,transparent)}
+.measure.winner.blood-row{background:color-mix(in srgb,var(--blood) 11%,transparent)}
+.label{flex:0 0 116px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;display:inline-flex;align-items:center;gap:5px}
+.rank{display:inline-block;padding:0 5px;border-radius:4px;font:700 10.5px/1.55 var(--mono);background:var(--other);color:#fff;flex:0 0 auto}
+.rank.lyren{background:var(--lyren)}
+.rank.blood{background:var(--blood)}
+.measure.winner .label,.measure.winner .time{color:var(--ink);font-weight:700}
 .track{flex:1;min-width:25px}
-.fill{display:block;min-width:1px;height:8px;border-radius:2px;background:var(--other)}
-.lyren{background:var(--lyren)}
-.blood{background:var(--blood)}
-.baseline{background:var(--baseline)}
+.fill{display:block;min-width:1px;height:8px;border-radius:2px;background:var(--other);opacity:.55}
+.measure.winner .fill{height:10px;opacity:1}
+.fill.lyren{background:var(--lyren)}
+.fill.blood{background:var(--blood)}
+.fill.baseline{background:var(--baseline)}
 .time{flex:0 0 101px;text-align:right;font-family:var(--mono)}
 .mad{flex:0 0 82px;text-align:right;font-family:var(--mono);color:var(--muted)}
 .chevron{color:var(--muted);font-size:20px;justify-self:end}
@@ -94,7 +112,7 @@ footer a{white-space:nowrap}
   main{padding-top:30px}
   .case>summary{gap:14px;padding:16px;grid-template-columns:minmax(136px,24%) minmax(0,1fr) 10px}
   .measure{gap:9px;font-size:12px}
-  .label{flex-basis:80px}.time{flex-basis:88px}.mad{flex-basis:70px}
+  .label{flex-basis:94px}.time{flex-basis:88px}.mad{flex-basis:70px}
 }
 @media(max-width:650px){
   .shell{padding:0 15px}
@@ -113,11 +131,11 @@ footer a{white-space:nowrap}
   .chevron{grid-column:2;grid-row:1}
   .series{grid-column:1/-1}
   .name b{font-size:13px}.name small{margin-top:2px}
-  .measure{gap:6px;font-size:11px;min-height:23px}
-  .label{flex-basis:73px}.time{flex-basis:77px}.mad{flex-basis:62px}
+  .measure{gap:6px;font-size:11px;min-height:24px}
+  .label{flex-basis:88px}.time{flex-basis:77px}.mad{flex-basis:62px}
   .extra{margin:0 13px 13px;font-size:12px}
 }
-@media(max-width:380px){.brand span{display:none}.mad{display:none}.label{flex-basis:70px}}
+@media(max-width:380px){.brand span{display:none}.mad{display:none}.label{flex-basis:82px}}
 </style>
 </head>
 <body>
@@ -138,8 +156,9 @@ footer a{white-space:nowrap}
 <div class="selectors"><select aria-label="Suite" id="group"><option value="">All suites</option></select><input type="search" id="search" placeholder="Find a workload" aria-label="Find a workload"></div>
 </div>
 <p class="meta" id="context" aria-live="polite"></p>
+<div class="tally" id="tally" aria-label="Fastest counts"></div>
 <details class="meta" id="reading"><summary>How to read these results</summary>
-<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload. The ± value is the median absolute deviation (MAD). Open a row for the processor, run count, source data and comparison notes.</p>
+<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload. <strong>#1</strong> marks the lowest median among current implementations (excluding the historical baseline); <strong>≈</strong> beside the badge means the runner-up is within their combined MADs. The ± value is the median absolute deviation (MAD). Open a row for the processor, run count, source data and comparison notes.</p>
 <p>An expanded row shows each median divided by the Lyren median. A ratio above 1 means Lyren took less time. ≈ marks medians within their combined deviations. † marks a difference in design. The baseline uses the earlier compiler and ports together. Where it did not build, its bar is absent. <a href="@@REPO@@/tree/benchmarks">Tables and methodology ↗</a></p>
 </details>
 <div id="results"></div>
@@ -175,23 +194,44 @@ function ref(label, value, path) {
 function format(value) {
   return value.toFixed(value < 1 ? 3 : 2);
 }
+function bestOf(row) {
+  const active = row.values.filter(v => v.kind !== 'baseline');
+  if (!active.length) return {best: null, bestMs: Infinity, close: false};
+  const sorted = [...active].sort((a, b) => a.ms - b.ms);
+  const best = sorted[0];
+  const close = sorted.length > 1 && (sorted[1].ms - best.ms) <= (best.mad + sorted[1].mad);
+  return {best, bestMs: best.ms, close};
+}
 function draw(row) {
   const item = el('details','case');
   const line = el('summary'), name = el('span','name'), series = el('span','series');
-  name.append(el('b','',row.name), el('small','',row.scope));
+  const {best, bestMs, close} = bestOf(row);
+  const head = el('span','name-head');
+  head.append(el('b','',row.name));
+  if (best) {
+    const pill = el('span','win-pill ' + best.kind,'#1 ' + best.name + (close ? ' ≈' : ''));
+    pill.title = close ? 'Fastest median (runner-up within combined MAD)' : 'Fastest median';
+    head.append(pill);
+  }
+  name.append(head, el('small','',row.scope));
   const extra = el('div','extra');
   extra.append(el('p','',row.cpu + ' · ' + row.runs + ' timed runs · ' + row.warmups + ' warm-up(s)'));
   const max = Math.max(...row.values.map(v => v.ms));
   for (const value of row.values) {
-    const measure = el('span','measure');
-    const label = el('span','label',value.name + (value.note ? ' †' : ''));
-    label.title = value.name;
+    const isWin = value.kind !== 'baseline' && value.ms === bestMs;
+    const rowCls = isWin ? 'measure winner ' + value.kind + '-row' : 'measure';
+    const measure = el('span', rowCls);
+    const label = el('span','label');
+    if (isWin) label.append(el('span','rank ' + value.kind,'#1'));
+    const text = value.name + (value.note ? ' †' : '');
+    label.append(document.createTextNode(text));
+    label.title = isWin ? '#1 fastest · ' + value.name : value.name;
     const track = el('span','track'), fill = el('span','fill ' + value.kind);
     fill.style.width = (100 * value.ms / max) + '%';
     track.append(fill);
     measure.append(label,track,el('span','time',format(value.ms)+' ms'),el('span','mad','± '+format(value.mad)));
     series.append(measure);
-    const details = [value.name + ' · ' + value.ms.toFixed(3) + ' ± ' + value.mad.toFixed(3) + ' ms'];
+    const details = [(isWin ? '#1 ' : '') + value.name + ' · ' + value.ms.toFixed(3) + ' ± ' + value.mad.toFixed(3) + ' ms'];
     if (value.ratio) details.push(value.ratio + ' the Lyren time');
     if (value.instructions != null) details.push(value.instructions.toLocaleString('en-GB') + ' instructions');
     if (value.note) details.push('† ' + value.note);
@@ -236,6 +276,25 @@ function render() {
     area.append(head,list); results.append(area);
   }
   byId('context').textContent = rows.length + ' of ' + report.rows.length + ' workloads · Median ± MAD in ms · Shorter bars are faster';
+  const tally = byId('tally');
+  tally.replaceChildren();
+  if (rows.length) {
+    const counts = new Map();
+    for (const row of rows) {
+      const {best} = bestOf(row);
+      if (!best) continue;
+      const entry = counts.get(best.name) || {name: best.name, kind: best.kind, n: 0};
+      entry.n += 1;
+      counts.set(best.name, entry);
+    }
+    tally.append(el('span','tally-title','Fastest (#1):'));
+    for (const entry of [...counts.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))) {
+      const pill = el('span','tally-pill');
+      pill.append(el('span','tally-dot ' + entry.kind), document.createTextNode(entry.name + ' ' + entry.n));
+      tally.append(pill);
+    }
+  }
+  tally.hidden = !rows.length;
   byId('none').hidden = rows.length !== 0;
   if (location.protocol === 'https:') {
     url.searchParams.set('os',os);
