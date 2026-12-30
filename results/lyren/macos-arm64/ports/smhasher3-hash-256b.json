@@ -33,7 +33,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "377c7e635e47ae631018167251973190c34ff5e79a3b33a453695ecb1ebb25e8",
-  "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
+  "clbg_driver_sha256": "792f9233b539f3c9d33ed5b9af62f13b1bcb43dde80c9370aec82b047e5883e0",
   "suite": "smhasher3-hash",
   "program": "256b",
   "scope": "idiomatic-safe",
@@ -106,7 +106,7 @@
       ]
     }
   },
-  "started": "2026-12-30T03:33:03.577039+00:00",
+  "started": "2026-12-30T06:37:46.955011+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -114,31 +114,31 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 285.374625,
-      "mad_ms": 1.623125000000016,
-      "minimum_ms": 282.089125,
-      "maximum_ms": 288.973167,
+      "median_ms": 291.9566875,
+      "mad_ms": 1.9607289999999864,
+      "minimum_ms": 289.10875,
+      "maximum_ms": 295.655417,
       "peak_rss_bytes": 1458176
     },
     "lyren-baseline": {
-      "median_ms": 1457.796479,
-      "mad_ms": 2.480624999999918,
-      "minimum_ms": 1453.453291,
-      "maximum_ms": 1464.779417,
+      "median_ms": 1473.1360835,
+      "mad_ms": 1.4954375000000937,
+      "minimum_ms": 1470.778292,
+      "maximum_ms": 1515.226333,
       "peak_rss_bytes": 1441792
     },
     "c": {
-      "median_ms": 132.3696255,
-      "mad_ms": 0.29662550000000465,
-      "minimum_ms": 131.788834,
-      "maximum_ms": 133.450584,
-      "peak_rss_bytes": 1196032
+      "median_ms": 139.85535449999998,
+      "mad_ms": 0.5565834999999879,
+      "minimum_ms": 139.278542,
+      "maximum_ms": 144.561625,
+      "peak_rss_bytes": 1228800
     },
     "blood-0.0.27": {
-      "median_ms": 134.1015,
-      "mad_ms": 2.0612709999999907,
-      "minimum_ms": 131.992583,
-      "maximum_ms": 138.860875,
+      "median_ms": 140.222375,
+      "mad_ms": 0.19595849999998904,
+      "minimum_ms": 139.815292,
+      "maximum_ms": 146.954791,
       "peak_rss_bytes": 1425408
     }
   },

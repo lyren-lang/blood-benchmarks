@@ -23,7 +23,7 @@
       "x64_linux": "209473ffe1557296494cfc9dbf8d183d6290902caa5ad899e13657f5996b2619"
     },
     "macos": "15.7.4",
-    "cpu": "Apple M5 Pro (Virtual)",
+    "cpu": "Apple M5 Max (Virtual)",
     "sdk": "15.5",
     "current": "blood 0.0.27 (#fcb6d629, store vintage #b6a0044a)",
     "blood_source": "635fdfc3b31d20361847ba01d5da6d3fd8193937",
@@ -35,7 +35,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "377c7e635e47ae631018167251973190c34ff5e79a3b33a453695ecb1ebb25e8",
-  "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
+  "clbg_driver_sha256": "792f9233b539f3c9d33ed5b9af62f13b1bcb43dde80c9370aec82b047e5883e0",
   "suite": "toml",
   "program": "parse_manifests_batch_20x",
   "scope": "idiomatic-safe",
@@ -111,13 +111,13 @@
     "go": {
       "bytes": 3133634,
       "stripped_bytes": 3001960,
-      "sha256": "51ce92032627b1dc85815509a2961da6c25e8aaca77e0c0f6706c05ae3e1bd63",
+      "sha256": "ff9dc14164835a985afadcf9acb1ec3302909f4d5778edd445e5f7ef3276ea7c",
       "flags": [
         "build"
       ]
     }
   },
-  "started": "2026-12-30T03:33:35.818607+00:00",
+  "started": "2026-12-30T06:37:09.949323+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -125,39 +125,39 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 10.587000499999998,
-      "mad_ms": 0.24733299999999936,
-      "minimum_ms": 10.20925,
-      "maximum_ms": 12.175333,
+      "median_ms": 10.5775415,
+      "mad_ms": 0.15345800000000054,
+      "minimum_ms": 10.172,
+      "maximum_ms": 11.145625,
       "peak_rss_bytes": 1949696
     },
     "lyren-baseline": {
-      "median_ms": 21.25075,
-      "mad_ms": 0.14287500000000009,
-      "minimum_ms": 20.974542,
-      "maximum_ms": 23.532583,
+      "median_ms": 21.352666999999997,
+      "mad_ms": 0.0849795000000011,
+      "minimum_ms": 21.066541,
+      "maximum_ms": 21.717291,
       "peak_rss_bytes": 2031616
     },
     "rust": {
-      "median_ms": 21.4308755,
-      "mad_ms": 0.15812400000000082,
-      "minimum_ms": 20.793875,
-      "maximum_ms": 21.593166,
+      "median_ms": 21.6287715,
+      "mad_ms": 0.10354249999999965,
+      "minimum_ms": 21.286667,
+      "maximum_ms": 21.948167,
       "peak_rss_bytes": 3784704
     },
     "rust-owned": {
-      "median_ms": 31.589354,
-      "mad_ms": 0.2165625000000002,
-      "minimum_ms": 30.984333,
-      "maximum_ms": 31.81425,
+      "median_ms": 32.1304375,
+      "mad_ms": 0.28287550000000294,
+      "minimum_ms": 31.168042,
+      "maximum_ms": 32.491334,
       "peak_rss_bytes": 4194304
     },
     "go": {
-      "median_ms": 87.925521,
-      "mad_ms": 0.537666999999999,
-      "minimum_ms": 86.878458,
-      "maximum_ms": 88.914625,
-      "peak_rss_bytes": 11927552
+      "median_ms": 89.64654150000001,
+      "mad_ms": 0.8288330000000101,
+      "minimum_ms": 88.372041,
+      "maximum_ms": 95.236083,
+      "peak_rss_bytes": 11714560
     }
   },
   "runs": 10

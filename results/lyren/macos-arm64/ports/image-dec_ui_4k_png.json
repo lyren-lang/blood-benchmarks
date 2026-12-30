@@ -23,7 +23,7 @@
       "x64_linux": "209473ffe1557296494cfc9dbf8d183d6290902caa5ad899e13657f5996b2619"
     },
     "macos": "15.7.4",
-    "cpu": "Apple M5 Pro (Virtual)",
+    "cpu": "Apple M5 Max (Virtual)",
     "sdk": "15.5",
     "current": "blood 0.0.27 (#fcb6d629, store vintage #b6a0044a)",
     "blood_source": "635fdfc3b31d20361847ba01d5da6d3fd8193937",
@@ -35,7 +35,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "377c7e635e47ae631018167251973190c34ff5e79a3b33a453695ecb1ebb25e8",
-  "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
+  "clbg_driver_sha256": "792f9233b539f3c9d33ed5b9af62f13b1bcb43dde80c9370aec82b047e5883e0",
   "suite": "image",
   "program": "dec_ui_4k_png",
   "scope": "idiomatic-safe",
@@ -141,7 +141,7 @@
       ]
     }
   },
-  "started": "2026-12-30T03:33:15.151978+00:00",
+  "started": "2026-12-30T06:36:49.271180+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -149,31 +149,31 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 88.4515625,
-      "mad_ms": 0.8189379999999957,
-      "minimum_ms": 83.291208,
-      "maximum_ms": 89.908792,
+      "median_ms": 84.395208,
+      "mad_ms": 1.1458960000000005,
+      "minimum_ms": 82.896875,
+      "maximum_ms": 91.138458,
       "peak_rss_bytes": 67928064
     },
     "lyren-baseline": {
-      "median_ms": 508.975104,
-      "mad_ms": 2.659270499999991,
-      "minimum_ms": 504.826792,
-      "maximum_ms": 516.7105,
+      "median_ms": 501.559125,
+      "mad_ms": 3.999062500000008,
+      "minimum_ms": 497.511042,
+      "maximum_ms": 514.142375,
       "peak_rss_bytes": 101629952
     },
     "c": {
-      "median_ms": 130.339125,
-      "mad_ms": 0.8579795000000132,
-      "minimum_ms": 128.033208,
-      "maximum_ms": 132.920584,
+      "median_ms": 125.3848335,
+      "mad_ms": 1.2535205000000005,
+      "minimum_ms": 123.767667,
+      "maximum_ms": 129.198209,
       "peak_rss_bytes": 68993024
     },
     "blood-0.0.27": {
-      "median_ms": 59.812166500000004,
-      "mad_ms": 1.536792000000002,
-      "minimum_ms": 57.220291,
-      "maximum_ms": 65.486,
+      "median_ms": 57.315229,
+      "mad_ms": 0.8843955000000001,
+      "minimum_ms": 56.046791,
+      "maximum_ms": 63.727625,
       "peak_rss_bytes": 69206016
     }
   },

@@ -34,7 +34,7 @@
   "publishable": false,
   "blood_cpu": "apple-m1",
   "driver_sha256": "377c7e635e47ae631018167251973190c34ff5e79a3b33a453695ecb1ebb25e8",
-  "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
+  "clbg_driver_sha256": "792f9233b539f3c9d33ed5b9af62f13b1bcb43dde80c9370aec82b047e5883e0",
   "suite": "bvr41",
   "program": "heapsort",
   "scope": "strict-1to1",
@@ -89,7 +89,7 @@
     "rust": {
       "bytes": 677168,
       "stripped_bytes": 527128,
-      "sha256": "58605021398ed21620be56640575f3c32f6c17edef2494c6fec48217a7c5c80e",
+      "sha256": "bc4e499c6a88bb1159d22928e07f686cbc212ed95be38923cda20f9632b586cf",
       "flags": [
         "--edition",
         "2024",
@@ -100,7 +100,7 @@
       ]
     }
   },
-  "started": "2026-12-30T03:33:20.022442+00:00",
+  "started": "2026-12-30T06:36:56.138900+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -108,25 +108,25 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 75.1798335,
-      "mad_ms": 0.46333300000000577,
-      "minimum_ms": 74.337417,
-      "maximum_ms": 82.5055,
+      "median_ms": 76.62885399999999,
+      "mad_ms": 0.4739164999999943,
+      "minimum_ms": 75.781792,
+      "maximum_ms": 77.229417,
       "peak_rss_bytes": 9863168
     },
     "lyren-baseline": {
-      "median_ms": 130.357438,
-      "mad_ms": 0.5263959999999912,
-      "minimum_ms": 129.118042,
-      "maximum_ms": 132.608708,
+      "median_ms": 130.7166465,
+      "mad_ms": 0.5498125000000016,
+      "minimum_ms": 129.9275,
+      "maximum_ms": 131.926875,
       "peak_rss_bytes": 18251776
     },
     "rust": {
-      "median_ms": 53.9878545,
-      "mad_ms": 0.274562999999997,
-      "minimum_ms": 53.62225,
-      "maximum_ms": 54.732625,
-      "peak_rss_bytes": 9977856
+      "median_ms": 55.029771,
+      "mad_ms": 0.7252084999999973,
+      "minimum_ms": 53.735708,
+      "maximum_ms": 60.108125,
+      "peak_rss_bytes": 10027008
     }
   },
   "runs": 10

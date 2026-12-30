@@ -29,7 +29,7 @@
   "publishable": false,
   "blood_cpu": "x86-64-v3",
   "driver_sha256": "377c7e635e47ae631018167251973190c34ff5e79a3b33a453695ecb1ebb25e8",
-  "clbg_driver_sha256": "2d854629071a9f1fbf9d6c4196abecd12b37211f15270a86907b13c9e80f2b81",
+  "clbg_driver_sha256": "792f9233b539f3c9d33ed5b9af62f13b1bcb43dde80c9370aec82b047e5883e0",
   "suite": "float-url",
   "program": "float-parse",
   "scope": "idiomatic-safe-vs-cpp-library",
@@ -86,7 +86,7 @@
     "cpp": {
       "bytes": 42864,
       "stripped_bytes": 39120,
-      "sha256": "63eb4437f4c8d961738706e0796b92ad0b70e1c42ab26e02bad0e7e762b1a0a0",
+      "sha256": "90e84cd46a57f099ade1c1d78369d49a410df662339a85e66443332feb782d8f",
       "flags": [
         "-O3",
         "-march=x86-64-v3",
@@ -95,7 +95,7 @@
       ]
     }
   },
-  "started": "2026-12-30T03:34:00.879025+00:00",
+  "started": "2026-12-30T06:37:30.358337+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -103,28 +103,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 51.1868185,
-      "mad_ms": 0.11119550000000089,
-      "minimum_ms": 50.996598,
-      "maximum_ms": 52.120751
+      "median_ms": 51.732462,
+      "mad_ms": 0.09692449999999653,
+      "minimum_ms": 51.585552,
+      "maximum_ms": 52.234225
     },
     "lyren-baseline": {
-      "median_ms": 109.612499,
-      "mad_ms": 0.18360000000000554,
-      "minimum_ms": 109.341904,
-      "maximum_ms": 110.523036
+      "median_ms": 110.4008585,
+      "mad_ms": 0.20920149999999893,
+      "minimum_ms": 110.073627,
+      "maximum_ms": 111.638104
     },
     "blood-0.0.27": {
-      "median_ms": 22.796383,
-      "mad_ms": 0.08508999999999922,
-      "minimum_ms": 22.572842,
-      "maximum_ms": 23.662345
+      "median_ms": 23.3113085,
+      "mad_ms": 0.04047499999999893,
+      "minimum_ms": 23.173463,
+      "maximum_ms": 23.543865
     },
     "cpp": {
-      "median_ms": 32.300084999999996,
-      "mad_ms": 0.19544049999999658,
-      "minimum_ms": 31.807674,
-      "maximum_ms": 32.905236
+      "median_ms": 32.705415,
+      "mad_ms": 0.0764404999999968,
+      "minimum_ms": 32.493848,
+      "maximum_ms": 32.8664
     }
   },
   "runs": 10
