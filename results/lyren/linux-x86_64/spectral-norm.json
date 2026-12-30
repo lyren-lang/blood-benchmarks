@@ -168,7 +168,7 @@
       }
     }
   },
-  "started": "2026-12-30T13:43:06.381990+00:00",
+  "started": "2026-12-30T14:07:12.913242+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -176,40 +176,40 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 220.62418000000002,
-      "mad_ms": 1.1516800000000273,
-      "minimum_ms": 219.316454,
-      "maximum_ms": 229.708649
+      "median_ms": 212.6027675,
+      "mad_ms": 0.35847099999999443,
+      "minimum_ms": 210.95899,
+      "maximum_ms": 213.20393
     },
     "blood-0.0.27": {
-      "median_ms": 204.6403945,
-      "mad_ms": 0.47634000000000754,
-      "minimum_ms": 203.77076,
-      "maximum_ms": 213.335063
+      "median_ms": 195.538326,
+      "mad_ms": 0.6801005000000089,
+      "minimum_ms": 194.014525,
+      "maximum_ms": 197.53599
     },
     "lyren": {
-      "median_ms": 204.2810045,
-      "mad_ms": 0.5051145000000048,
-      "minimum_ms": 203.22188,
-      "maximum_ms": 212.527592
+      "median_ms": 195.2005705,
+      "mad_ms": 0.4386869999999874,
+      "minimum_ms": 194.099996,
+      "maximum_ms": 196.104654
     },
     "lyren-baseline": {
-      "median_ms": 534.716228,
-      "mad_ms": 0.9301854999999932,
-      "minimum_ms": 532.887432,
-      "maximum_ms": 560.415332
+      "median_ms": 511.149338,
+      "mad_ms": 1.430014,
+      "minimum_ms": 508.449045,
+      "maximum_ms": 514.993897
     },
     "lyren-tuned": {
-      "median_ms": 204.78652,
-      "mad_ms": 0.5038149999999888,
-      "minimum_ms": 204.11811,
-      "maximum_ms": 215.353204
+      "median_ms": 195.15330649999999,
+      "mad_ms": 0.8503469999999993,
+      "minimum_ms": 193.665617,
+      "maximum_ms": 197.172034
     },
     "lyren-simd": {
-      "median_ms": 103.38886550000001,
-      "mad_ms": 0.4753354999999999,
-      "minimum_ms": 102.258205,
-      "maximum_ms": 106.662356
+      "median_ms": 98.699917,
+      "mad_ms": 0.6460725000000025,
+      "minimum_ms": 97.524678,
+      "maximum_ms": 99.884835
     }
   },
   "runs": 10
