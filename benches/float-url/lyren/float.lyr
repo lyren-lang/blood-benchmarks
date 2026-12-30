@@ -1,20 +1,20 @@
 let env.core.(
   arith.(bits, div, mod),
-  array.(slice),
+  array.(slice, vec),
   bool.(bool, false, true),
-  effect.(diverge, fail),
-  failure.(bounds),
-  mem.(ref),
+  effect.(diverge, fail, state),
+  failure.(bounds, oom),
+  mem.(alloc, arena, mut, ref),
   num.(u8, u32, u64),
   option.(none, option, some),
   result.(err, ok),
   text.(bytes, str, string),
 )
 let env.std.(
-  fmt, fs,
+  fs,
   host.(
     argument, denied, directory, exit, failure, io_error, missing, no_text, now, print,
-    print_error, success
+    print_error, success, write_output
   ),
   num, num.f64, parse,
 )
@@ -37,13 +37,16 @@ let usage : string := "usage: float_bench [--parse-only] [--iters N] <file>\n"
 let empty : () -> tally :=
   | () -> tally (count := 0, xor := 0, sum := 0, errs := 0)
 
+let memory := arena 4294967295
+
 let main :=
   | () -> (
     let start := options (parse_only := false, iters := 1, path := none);
     read_options 0 start
   )
 
-let read_options : u32 -> options -> exit / io, fs.read, clock, fail bounds, diverge :=
+let read_options :
+  u32 -> options -> exit / alloc, io, fs.read, clock, state, fail bounds, fail oom, diverge :=
   | at made -> match argument at with
     | none   -> run made
     | some a -> match string.view a with
@@ -70,7 +73,8 @@ let read_options : u32 -> options -> exit / io, fs.read, clock, fail bounds, div
       )
 
 let read_iters :
-  u32 -> ref string -> options -> exit / io, fs.read, clock, fail bounds, diverge :=
+  u32 -> ref string -> options ->
+    exit / alloc, io, fs.read, clock, state, fail bounds, fail oom, diverge :=
   | at v made -> match parse.natural 0xffffffffffffffff (string.view v) with
     | ok 0 -> stop 2 "error: --iters must be >= 1\n"
     | ok n ->
@@ -86,12 +90,15 @@ let stop : u8 -> ref string -> exit / io :=
     failure status
   )
 
-let run : options -> exit / io, fs.read, clock, fail bounds, diverge :=
+let run : options -> exit / alloc, io, fs.read, clock, state, fail bounds, fail oom, diverge :=
   | o -> match o.path with
     | none -> stop 2 usage
-    | some path -> match fs.read_to_string path with
-      | err why -> stop 1 "float_bench: ${path}: ${cause why}\n"
-      | ok data -> report o.parse_only o.iters (string.view data)
+    | some path -> (
+      let data := mut (vec.empty_in memory ());
+      match fs.read_into path data with
+        | err why -> stop 1 "float_bench: ${path}: ${cause why}\n"
+        | ok _    -> report o.parse_only o.iters (vec.view data)
+    )
 
 let cause : io_error -> str :=
   | missing   -> "No such file or directory"
@@ -100,15 +107,14 @@ let cause : io_error -> str :=
   | no_text   -> "Not UTF-8"
   | _         -> "cannot read"
 
-// Only the loop over the loaded text is timed.
-let report : bool -> u64 -> str -> exit / io, clock, fail bounds, diverge :=
+let report : bool -> u64 -> bytes -> exit / alloc, io, clock, state, fail bounds, fail oom, diverge :=
   | parse_only iters data -> (
     let start := reading parse_only;
     let total := repeated iters data (empty ());
     let taken := reading parse_only - start;
     match total.errs with
       | 0 -> (
-        let _ := timing parse_only iters (u64 (str.len data) * iters) total.count taken;
+        let _ := timing parse_only iters (u64 (slice.len data) * iters) total.count taken;
         written total
       )
       | n -> stop 1 "float_bench: ${n} parse errors\n"
@@ -118,7 +124,7 @@ let reading : bool -> u64 / clock :=
   | true  -> now ()
   | false -> 0
 
-let repeated : u64 -> str -> tally -> tally / fail bounds, diverge :=
+let repeated : u64 -> bytes -> tally -> tally / diverge :=
   | left data total -> match left with
     | 0 -> total
     | _ -> (
@@ -132,8 +138,7 @@ let repeated : u64 -> str -> tally -> tally / fail bounds, diverge :=
       repeated (left - 1) data next
     )
 
-// Scan for line feeds eight bytes at a time without per-line tally boxing.
-let word64 : bytes -> u32 -> u64 / fail bounds :=
+let word64 : bytes -> u32 -> u64 :=
   | b at when 7 < slice.len b ∧ at < slice.len b - 7 -> (
     let lo := u32 b[
       at
@@ -151,26 +156,50 @@ let hit_index : u64 -> u32 :=
     u32 ((low * 0x0101010101010101) >> 56) - 1
   )
 
-let find_nl : bytes -> u32 -> u32 -> u32 / fail bounds, diverge :=
+let nl_mask : u64 -> u64 :=
+  | raw_w -> (
+    let w := raw_w ^ 0x0a0a0a0a0a0a0a0a;
+    (w - 0x0101010101010101) & (w ^ 0xffffffffffffffff) & 0x8080808080808080
+  )
+
+let find_nl_slow : bytes -> u32 -> u32 -> u32 / diverge :=
   | b at n when 7 < slice.len b ∧ at < slice.len b - 7 -> (
-    let w := word64 b at ^ 0x0a0a0a0a0a0a0a0a;
-    let h := (w - 0x0101010101010101) & (w ^ 0xffffffffffffffff) & 0x8080808080808080;
+    let h := nl_mask (word64 b at);
     match h with
-      | 0 -> find_nl b (at + 8) n
+      | 0 -> find_nl_slow b (at + 8) n
       | _ -> at + hit_index h
   )
   | b at n when at < n ∧ at < slice.len b -> (
     match b[at] with
       | 10 -> at
-      | _  -> find_nl b (at + 1) n
+      | _  -> find_nl_slow b (at + 1) n
   )
   | _ _ n -> n
 
+let find_nl_fast : bytes -> u32 -> u32 -> u32 / diverge :=
+  | b at n when 23 < slice.len b ∧ at < slice.len b - 23 -> (
+    let h0 := nl_mask (word64 b at);
+    match h0 with
+      | 0 -> (
+        let h1 := nl_mask (word64 b (at + 8));
+        match h1 with
+          | 0 -> (
+            let h2 := nl_mask (word64 b (at + 16));
+            match h2 with
+              | 0 -> find_nl_slow b (at + 24) n
+              | _ -> at + 16 + hit_index h2
+          )
+          | _ -> at + 8 + hit_index h1
+      )
+      | _ -> at + hit_index h0
+  )
+  | b at n -> find_nl_slow b at n
+
 let parse_loop :
-  str -> bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> u64 ->
-    tally / fail bounds, diverge :=
-  | text raw at n cnt xsum wsum errs when at < n -> (
-    let nl   := find_nl raw at n;
+  bytes -> u32 -> u32 -> u64 -> u64 -> u64 -> u64 ->
+    tally / diverge :=
+  | raw at n cnt xsum wsum errs when at < n -> (
+    let nl   := find_nl_fast raw at n;
     let stop := match 0 with
       | _ when at < nl ∧ nl ≤ slice.len raw -> (
         match raw[nl - 1] with
@@ -181,43 +210,81 @@ let parse_loop :
     let next := match nl < n with
       | true  -> nl + 1
       | false -> n;
-    match at < stop with
-      | false -> parse_loop text raw next n cnt xsum wsum errs
-      | true  -> (
-        match str.slice at stop text with
-          | ok line -> (
-            match f64.parse line with
-              | ok v  -> (
-                let word := bits.u64 v;
-                parse_loop text raw next n (cnt + 1) (xsum ^ word) (wsum + word) errs
-              )
-              | err _ -> parse_loop text raw next n cnt xsum wsum (errs + 1)
+    match 0 with
+      | _ when at < stop ∧ stop ≤ slice.len raw -> (
+        match f64.parse_bytes raw[at..stop] with
+          | ok v  -> (
+            let word := bits.u64 v;
+            parse_loop raw next n (cnt + 1) (xsum ^ word) (wsum + word) errs
           )
-          | err _   -> parse_loop text raw next n cnt xsum wsum (errs + 1)
+          | err _ -> parse_loop raw next n cnt xsum wsum (errs + 1)
       )
+      | _ -> parse_loop raw next n cnt xsum wsum errs
   )
-  | _ _ _ _ cnt xsum wsum errs ->
+  | _ _ _ cnt xsum wsum errs ->
     tally (count := cnt, xor := xsum, sum := wsum, errs := errs)
 
-let parse_all : str -> tally / fail bounds, diverge :=
-  | data -> (
-    let raw := str.bytes data;
-    parse_loop data raw 0 (slice.len raw) 0 0 0 0
+let parse_all : bytes -> tally / diverge :=
+  | raw -> parse_loop raw 0 (slice.len raw) 0 0 0 0
+
+let hex_digit : u64 -> u8 :=
+  | n when n < 10 -> u8 (48 + n)
+  | n when n < 16 -> u8 (87 + n)
+  | _             -> 48
+
+let push_hex : u64 -> u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | _ 0 _ -> true
+  | v left out -> (
+    match vec.push (hex_digit (v >> 60)) out with
+      | err _ -> false
+      | ok _  -> push_hex (v << 4) (left - 1) out
   )
 
-let written : tally -> exit / io :=
-  | t -> match print "count=${t.count} xor=${hex t.xor} sum=${hex t.sum}\n" with
-    | ok () -> success
-    | err _ -> stop 1 "float_bench: stdout: cannot write\n"
+let push_str : str -> mut (vec u8) -> bool / alloc, state :=
+  | s out -> match vec.append (str.bytes s) out with
+    | ok _  -> true
+    | err _ -> false
 
-let hex : u64 -> string :=
-  | word ->
-    word
-      |> fmt.based num.hexadecimal
-      |> fmt.zeros 16
+let push_u64_digits : u64 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | 0 _ -> true
+  | n out -> match push_u64_digits (div n 10) out with
+    | false -> false
+    | true  -> match vec.push (u8 (48 + mod n 10)) out with
+      | ok _  -> true
+      | err _ -> false
 
-// The numbers of --parse-only, with three and two places, from whole numbers.
-let timing : bool -> u64 -> u64 -> u64 -> u64 -> () / io :=
+let push_u64 : u64 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | 0 out -> (
+    match vec.push 48 out with
+      | ok _  -> true
+      | err _ -> false
+  )
+  | n out -> push_u64_digits n out
+
+let written : tally -> exit / alloc, io, state, diverge :=
+  | t -> (
+    let out := mut (vec.empty_in memory ());
+    let ok1 := match push_str "count=" out with
+      | false -> false
+      | true  -> match push_u64 t.count out with
+        | false -> false
+        | true  -> match push_str " xor=" out with
+          | false -> false
+          | true  -> match push_hex t.xor 16 out with
+            | false -> false
+            | true  -> match push_str " sum=" out with
+              | false -> false
+              | true  -> match push_hex t.sum 16 out with
+                | false -> false
+                | true  -> push_str "\n" out;
+    match ok1 with
+      | false -> stop 1 "float_bench: stdout: cannot write\n"
+      | true  -> match write_output (vec.view out) with
+        | ok _  -> success
+        | err _ -> stop 1 "float_bench: stdout: cannot write\n"
+  )
+
+let timing : bool -> u64 -> u64 -> u64 -> u64 -> () / io, diverge :=
   | false _ _ _ _ -> ()
   | true iters bytes floats taken -> (
     let per   := thousandths taken floats;
@@ -233,10 +300,15 @@ let thousandths : u64 -> u64 -> u64 :=
     | 0 -> 0
     | _ -> div (n * 1000 + (m >> 1)) m
 
-let placed : u32 -> u64 -> u64 -> string :=
+let zero_pad : u32 -> u64 -> u64 -> string / diverge :=
+  | 0 _ _ -> ""
+  | left unit n when 0 < unit -> (
+    let d := mod (div n unit) 10;
+    "${d}${zero_pad (left - 1) (div unit 10) n}"
+  )
+  | _ _ _ -> ""
+
+let placed : u32 -> u64 -> u64 -> string / diverge :=
   | places unit n -> match unit with
     | 0 -> "${n}"
-    | u -> (
-      let rest := "${mod n u}" |> fmt.zeros places;
-      "${div n u}.${rest}"
-    )
+    | u -> "${div n u}.${zero_pad places (div u 10) (mod n u)}"
