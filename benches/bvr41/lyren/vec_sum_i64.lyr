@@ -9,17 +9,28 @@ let env.core.(
 )
 let env.mix.(mix)
 
-let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
-  | n when n ≤ 4000000 -> (
-    let buf := mut (stack.array u64 4000000);
-    write_chunk2 0 n 0 (mut buf[0..n]);
-    sum4 0 0 0 0 0 buf[0..n]
+let zeros_u64 :
+  u32 -> slice u64 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
+  | n z xs when 4096 ≤ n -> (
+    match vec.append z xs with
+      | ok _  -> zeros_u64 (n - 4096) z xs
+      | err _ -> fail (oom ())
   )
+  | n z xs when 0 < n ∧ n ≤ slice.len z -> (
+    match vec.append z[0..n] xs with
+      | ok _  -> ()
+      | err _ -> fail (oom ())
+  )
+  | _ _ _ -> ()
+
+let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n -> (
     let memory := arena 67108864;
+    let zero   := stack.array u64 4096;
     let words  := mut (vec.empty_in memory ());
-    fill_words n words;
-    sum4 0 0 0 0 0 words[0..vec.len words]
+    zeros_u64 n zero[0..4096] words;
+    write_chunk2 0 n 0 (mut words[0..n]);
+    sum4 0 0 0 0 0 words[0..n]
   )
 
 let first_chunk : u32 -> u32 -> u32 / diverge :=

@@ -13,22 +13,14 @@ let env.std.text
 let {pub} run :
   u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | n when n ≤ 4194304 -> (
-    let buf := mut (stack.array u8 4194304);
-    let _   := gen_chunk 0 n 12345 0 (mut buf[0..n]);
-    match str.from_utf8 buf[0..n] with
+    let memory := arena 16777216;
+    let buf    := mut (vec.empty_in memory ());
+    generate n buf;
+    match str.from_utf8 buf[0..vec.len buf] with
       | ok text -> (
-        let lens := mut (stack.array u32 204800);
-        let count := text.lines (
-          | (i : u32) (line : str) -> (
-            match i < 204800 with
-              | true  -> (
-                lens[i] := str.len line;
-                i + 1
-              )
-              | false -> fail (oom ())
-          )
-        ) 0 text;
-        fold4_u32 0 (u64 count) lens[0..count]
+        let lens  := mut (vec.empty_in memory ());
+        let count := lengths text lens;
+        fold4 0 count lens[0..vec.len lens]
       )
       | err _   -> 0
   )

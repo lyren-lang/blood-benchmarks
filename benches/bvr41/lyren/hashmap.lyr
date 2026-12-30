@@ -8,29 +8,35 @@ let env.core.(
   num.(u32, u64),
   result.(err, ok),
 )
+let env.std.vec
+
+let zeros_u64 :
+  u32 -> slice u64 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
+  | n z xs when 4096 ≤ n -> (
+    match vec.append z xs with
+      | ok _  -> zeros_u64 (n - 4096) z xs
+      | err _ -> fail (oom ())
+  )
+  | n z xs when 0 < n ∧ n ≤ slice.len z -> (
+    match vec.append z[0..n] xs with
+      | ok _  -> ()
+      | err _ -> fail (oom ())
+  )
+  | _ _ _ -> ()
 
 // Interleave (key, value) pairs in one 2,097,152-word table so each probe
 // fetches both fields from the same cache line and TLB entry.
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
-  | n when n ≤ 262144 -> (
-    let inputs := mut (stack.array u64 262144);
-    let table  := mut (stack.array u64 2097152);
-    let _      := draw_chunk 0 n 3 (mut inputs[0..n]);
+  | n -> (
+    let memory := arena 67108864;
+    let zero   := stack.array u64 4096;
+    let inputs := mut (vec.empty_in memory ());
+    let table  := mut (vec.empty_in memory ());
+    zeros_u64 n zero[0..4096] inputs;
+    zeros_u64 2097152 zero[0..4096] table;
+    let _ := draw_chunk 0 n 3 (mut inputs[0..n]);
     fill 0 inputs[0..n] (mut table[0..2097152]);
     match n with
-      | 0     -> 14695981039346656037
-      | count ->
-        probe 0 (2 * n) 0 (
-          rem 7 count
-        ) count 14695981039346656037 inputs[0..count] table[0..2097152]
-  )
-  | n -> (
-    let memory := arena 33554432;
-    let inputs := mut (vec.empty_in memory ());
-    let table  := mut (stack.array u64 2097152);
-    fill_inputs n 3 inputs;
-    fill 0 inputs[0..vec.len inputs] (mut table[0..2097152]);
-    match vec.len inputs with
       | 0     -> 14695981039346656037
       | count ->
         probe 0 (2 * n) 0 (

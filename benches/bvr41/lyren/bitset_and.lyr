@@ -10,23 +10,32 @@ let env.core.(
 let env.mix.(mix)
 let env.std.num.u64.(count_ones)
 
+let zeros_u64 :
+  u32 -> slice u64 -> mut (vec u64) -> () / alloc, fail oom, state, diverge :=
+  | n z xs when 4096 ≤ n -> (
+    match vec.append z xs with
+      | ok _  -> zeros_u64 (n - 4096) z xs
+      | err _ -> fail (oom ())
+  )
+  | n z xs when 0 < n ∧ n ≤ slice.len z -> (
+    match vec.append z[0..n] xs with
+      | ok _  -> ()
+      | err _ -> fail (oom ())
+  )
+  | _ _ _ -> ()
+
 let {pub} run : u32 -> u64 / alloc, fail oom, fail bounds, state, diverge :=
   | bits -> (
-    let words := (bits + 63) >> 6;
-    match words ≤ 156250 with
-      | true  -> (
-        let a := mut (stack.array u64 156250);
-        let b := mut (stack.array u64 156250);
-        fill_chunk 0 words 0 bits (mut a[0..words]) (mut b[0..words]);
-        row a[0..words] b[0..words]
-      )
-      | false -> (
-        let memory := arena 8000000;
-        let a      := mut (vec.empty_in memory ());
-        let b      := mut (vec.empty_in memory ());
-        fill_vecs words bits a b;
-        row a[0..vec.len a] b[0..vec.len b]
-      )
+    let words  := (bits + 63) >> 6;
+    let memory := arena 16000000;
+    let zero   := stack.array u64 4096;
+    let a      := mut (vec.empty_in memory ());
+    let b      := mut (vec.empty_in memory ());
+    zeros_u64 words zero[0..4096] a;
+    zeros_u64 words zero[0..4096] b;
+    fill_chunk 0 words 0 bits (mut a[0..words]) (mut b[0..words]);
+    and_with4 0 (mut a[0..words]) b[0..words];
+    ones4 0 0 0 0 0 a[0..words]
   )
 
 let first_chunk : u32 -> u32 -> u32 / diverge :=
