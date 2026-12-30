@@ -20,6 +20,7 @@ def pairs(standard, compact):
         "controls",
         "reference",
         "scope",
+        "variants",
         "manifest_sha256",
         "source_sha256",
         "driver_sha256",
@@ -59,7 +60,8 @@ def pairs(standard, compact):
         )
     ):
         raise ValueError("Different workloads, outputs or compiler versions")
-    for label in ("lyren", "lyren-candidate"):
+    for label in ("lyren", "lyren-candidate", "lyren-tuned", "lyren-simd",
+                  "lyren-candidate-tuned", "lyren-candidate-simd"):
         if label not in standard["programs"]:
             continue
         left, right = (doc["summary"][label] for doc in (standard, compact))
@@ -92,7 +94,7 @@ def machines(a, b):
 def compare(root, pins):
     roots = (root / "standard", root / "compact")
     for folder in roots:
-        receipts(folder, pins)
+        receipts(folder, pins, comparing=True)
     yield "## Blacksmith runner comparison"
     yield ""
     yield (

@@ -104,13 +104,16 @@ unchanged sources and pins skips measurement.
 
 ## Experimental ports
 
-The default run and the published tables use the original five ports. On a push,
-the two CLBG jobs also verify the alternatives after timing. Their temporary
-receipts stay outside the publication directory. Choose one family per local run.
+The default command runs the five strict ports. A full CI run adds the tuned and
+SIMD ports with `--include-variants`. Each kernel shares its C and Blood binaries,
+controls and alternating rounds across families. The raw samples identify each
+implementation. The report separates the families and shows the historical
+baseline only with the strict ports. A single-family trial can still run alone.
 
 ```sh
 nix run .#verify -- --variant tuned
 nix run .#verify -- --variant simd
+nix run .#verify -- --include-variants
 nix run .#bench -- --variant tuned spectral-norm
 nix run .#bench -- --variant simd --thin nbody
 ```
@@ -119,7 +122,7 @@ The same options work with `lyren-verify` and `lyren-bench` from `package.nix`.
 Each family has its own labels, scope and source hashes. The C and Blood programs
 are unchanged and keep the reference scope. They check output and provide local
 context. Comparing across these scopes cannot establish a win. The historical Lyren
-baseline only has the original ports, so these runs omit it.
+baseline only has the original ports, so separate experimental runs omit it.
 
 | Family | Port | What changes |
 | --- | --- | --- |

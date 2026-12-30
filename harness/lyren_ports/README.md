@@ -143,8 +143,11 @@ and each does its work on one thread. [`gen_lyren.py`](../gen_lyren.py) writes t
 | --- | --- | --- | --- |
 | clbg-kernels | binary-trees | C | takes each node from malloc; the port has the allocator of Lyren |
 | clbg-kernels | binary-trees | Blood | takes each node from the allocator of Blood |
-| clbg-kernels | nbody | C, Blood | keeps an array of five bodies in scalar loops; the port packs body pairs into 128-bit SIMD registers in encounter order |
-| clbg-kernels | spectral-norm | C, Blood | evaluates matrix rows in scalar loops; the port divides pairs of denominators across sixteen rows in 128-bit SIMD lanes while preserving each row's summation order |
+| clbg-kernels · tuned | fannkuch-redux | C, Blood | the tuned port caches the first item and unrolls swaps |
+| clbg-kernels · tuned | mandelbrot | C, Blood | the tuned port advances two pixel orbits together |
+| clbg-kernels · tuned | spectral-norm | C, Blood | the tuned port shares input loads across five rows |
+| clbg-kernels · simd | nbody | C, Blood | uses scalar component arrays while the port pairs bodies in SIMD lanes |
+| clbg-kernels · simd | spectral-norm | C, Blood | evaluates matrix rows in scalar loops; the port divides pairs of denominators across sixteen rows in 128-bit SIMD lanes while preserving each row's summation order |
 | compile-time | nbody | C, Rust, Go, Blood | keeps an array of five bodies in scalar loops; the port packs body pairs into 128-bit SIMD registers in encounter order |
 | smhasher3-hash | all | C, Blood | reads whole words from a buffer that is allocated once; the port puts each word together from bytes and grows its buffer |
 | csv | all | Rust | allocates and frees a String for each field; the port slices unescaped fields zero-copy, reuses one scratch buffer for escaped quotes and folds fields inline |

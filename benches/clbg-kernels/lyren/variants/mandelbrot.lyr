@@ -11,8 +11,6 @@ let env.std.host.(exit, failure, success, write_output)
 let env.std.num.f64
 let env.std.vec
 
-let pixels := arena 67108864
-
 let real : u32 -> f64 :=
   | n -> f64.of_i64 (i64 n)
 
@@ -61,29 +59,29 @@ let orbit_pair :
   | ci _ cr1 _ _ _ _ r1 i1 t1 u1 left -> orbit cr1 ci r1 i1 t1 u1 left 1
 
 let row :
-  u32 -> f64 -> f64 -> u32 -> u8 -> u32 -> mut (slice u8) ->
+  u32 -> f64 -> f64 -> f64 -> u32 -> u8 -> u32 -> mut (slice u8) ->
     () / state, diverge, fail bounds :=
-  | n scale ci x acc pos out when x + 1 < n -> (
+  | n scale ci ci2 x acc pos out when x + 1 < n -> (
     let cr0  := real x * scale - 1.5;
     let cr1  := real (x + 1) * scale - 1.5;
-    let bits := orbit_pair ci cr0 cr1 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 50;
+    let bits := orbit_pair ci cr0 cr1 cr0 ci (cr0 * cr0) ci2 cr1 ci (cr1 * cr1) ci2 49;
     let byte := (acc << 2) | bits;
     match x & 7 with
       | 6 -> (
         out[pos] := byte;
-        row n scale ci (x + 2) 0 (pos + 1) out
+        row n scale ci ci2 (x + 2) 0 (pos + 1) out
       )
-      | _ -> row n scale ci (x + 2) byte pos out
+      | _ -> row n scale ci ci2 (x + 2) byte pos out
   )
-  | n scale ci x acc pos out when x < n -> (
+  | n scale ci ci2 x acc pos out when x < n -> (
     let cr   := real x * scale - 1.5;
-    let byte := (acc << 1) | orbit cr ci 0.0 0.0 0.0 0.0 50 1;
-    row n scale ci (x + 1) byte pos out
+    let byte := (acc << 1) | orbit cr ci cr ci (cr * cr) ci2 49 1;
+    row n scale ci ci2 (x + 1) byte pos out
   )
   // Pairs and any final single pixel leave x mod 8 bits in acc.
   // PBM stores the first pixel high, so pad only a partial byte on the right.
-  | _ _ _ x _ _ _ when x & 7 = 0 -> ()
-  | _ _ _ x acc pos out -> (
+  | _ _ _ _ x _ _ _ when x & 7 = 0 -> ()
+  | _ _ _ _ x acc pos out -> (
     let tail := x & 7;
     out[pos] := acc << ((8 - tail) & 7);
   )
@@ -93,7 +91,7 @@ let rows :
     () / state, diverge, fail bounds :=
   | n scale y stride out when y < n -> (
     let ci := real y * scale - 1.0;
-    row n scale ci 0 0 (y * stride) out;
+    row n scale ci (ci * ci) 0 0 (y * stride) out;
     rows n scale (y + 1) stride out
   )
   | _ _ _ _ _ -> ()
@@ -109,6 +107,7 @@ let main : () -> exit / io, alloc, state, diverge, fail bounds :=
   | () -> match size 4000 16000 with
     | none   -> failure 2
     | some n -> (
+      let pixels := arena 67108864;
       let stride := (n + 7) >> 3;
       let out    := mut (vec.empty_in pixels ());
       let filled := with attempt oom

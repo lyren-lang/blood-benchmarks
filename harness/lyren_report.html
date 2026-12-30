@@ -60,6 +60,7 @@ select{max-width:218px}
 .meta{font-size:13px;line-height:1.5}
 #context{margin-top:14px}
 .tally{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px}
+.tally[hidden]{display:none}
 .tally-title{color:var(--muted);font-weight:600;margin-right:2px}
 .tally-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:12.5px}
 .tally-dot{width:8px;height:8px;border-radius:50%;background:var(--other)}
@@ -169,7 +170,8 @@ footer a{white-space:nowrap}
 <p class="meta" id="context" aria-live="polite"></p>
 <div class="tally" id="tally" aria-label="Fastest counts"></div>
 <details class="meta" id="reading"><summary>How to read these results</summary>
-<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload, and implementations stay in the same order on every row. The fastest current implementation (excluding the historical baseline) gets a colored <strong>★</strong> label pill and a full-height bar; slower implementations are dimmed and show their slowdown multiple relative to #1. <strong>≈</strong> beside a workload badge means the runner-up is within their combined MADs. The ± value is the median absolute deviation (MAD). Open a row for the processor, run count, source data and comparison notes.</p>
+<p>Each bar shows median elapsed time in milliseconds. Shorter is faster. The scale resets for each workload, and implementations stay in the same order on every row. The lowest current median gets a coloured <strong>★</strong> label and a full-height bar. The historical baseline is excluded. Other bars show their time relative to #1. <strong>≈</strong> marks a runner-up within the combined median absolute deviations (MADs). Open a row for the processor, run count, source data and comparison notes.</p>
+<p>CLBG experiments have their own sections. A joint run uses the same C and Blood samples for strict, tuned and SIMD rows. The overall tally excludes experiments. Select a family to see its own tally. These are unlocked observations, without a statistical verdict.</p>
 <p>An expanded row shows each median divided by the Lyren median. A ratio above 1 means Lyren took less time. ≈ marks medians within their combined deviations. † marks a difference in design. The baseline uses the earlier compiler and ports together. Where it did not build, its bar is absent. <a href="@@REPO@@/tree/benchmarks">Tables and methodology ↗</a></p>
 </details>
 <div id="results"></div>
@@ -213,6 +215,7 @@ function bestOf(row) {
   if (!active.length) return {best: null, bestMs: Infinity, close: false};
   const sorted = [...active].sort((a, b) => a.ms - b.ms);
   const best = sorted[0];
+  if (sorted[1]?.ms === best.ms) return {best: {name:'Tie',kind:'tie'}, bestMs:best.ms, close:false};
   const close = sorted.length > 1 && (sorted[1].ms - best.ms) <= (best.mad + sorted[1].mad);
   return {best, bestMs: best.ms, close};
 }
@@ -226,7 +229,7 @@ function ordered(values) {
 function matchesOutcome(row) {
   if (outcome === 'all') return true;
   const {best} = bestOf(row);
-  return !!best && (outcome === 'lyren' ? best.kind === 'lyren' : best.kind !== 'lyren');
+  return !!best && best.kind !== 'tie' && (outcome === 'lyren' ? best.kind === 'lyren' : best.kind !== 'lyren');
 }
 function draw(row) {
   const item = el('details','case');
@@ -307,26 +310,28 @@ function render() {
     entries.forEach(r=>list.append(draw(r)));
     area.append(head,list); results.append(area);
   }
-  byId('context').textContent = rows.length + ' of ' + report.rows.length + ' workloads · Median ± MAD in ms · Shorter bars are faster';
+  byId('context').textContent = rows.length + ' of ' + report.rows.length + ' rows · Median ± MAD in ms · Shorter bars are faster';
   const tally = byId('tally');
   tally.replaceChildren();
-  if (rows.length) {
+  const ranked = rows.filter(r => filter.value || !r.experiment);
+  if (ranked.length) {
     const counts = new Map();
-    for (const row of rows) {
+    for (const row of ranked) {
       const {best} = bestOf(row);
       if (!best) continue;
       const entry = counts.get(best.name) || {name: best.name, kind: best.kind, n: 0};
       entry.n += 1;
       counts.set(best.name, entry);
     }
-    tally.append(el('span','tally-title','Fastest (#1):'));
+    const qualifier = rows.length === ranked.length ? '' : ' · experiments excluded';
+    tally.append(el('span','tally-title','Lowest median · ' + ranked.length + (ranked.length === 1 ? ' row' : ' rows') + qualifier));
     for (const entry of [...counts.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))) {
       const pill = el('span','tally-pill');
       pill.append(el('span','tally-dot ' + entry.kind), document.createTextNode(entry.name + ' ' + entry.n));
       tally.append(pill);
     }
   }
-  tally.hidden = !rows.length;
+  tally.hidden = !ranked.length;
   byId('none').hidden = rows.length !== 0;
   if (location.protocol === 'https:') {
     url.searchParams.set('os',os);

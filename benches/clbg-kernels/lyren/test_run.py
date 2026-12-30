@@ -16,6 +16,34 @@ import run as clbg
 
 
 class Sources(unittest.TestCase):
+    def test_joint_runs_build_each_port_once_and_only_one_baseline(self):
+        opts = SimpleNamespace(lyr="current", compare_lyr="candidate",
+                               previous_ports=None, baseline_lyr="old",
+                               baseline_sources=Path("old"), include_variants=True)
+        for name in clbg.CASES:
+            with self.subTest(kernel=name):
+                builds = list(clbg.implementations(name, opts))
+                labels = [label for label, _, _ in builds]
+                expected = ["lyren", "lyren-candidate", "lyren-baseline"]
+                for family in ("tuned", "simd"):
+                    if name in clbg.VARIANTS[family]:
+                        expected.extend([f"lyren-{family}", f"lyren-candidate-{family}"])
+                self.assertEqual(labels, expected)
+                originals = [p for _, compiler, p in builds if compiler == "current"]
+                self.assertEqual(originals[0], clbg.HERE / clbg.port_name(name))
+                self.assertEqual(len({p.read_bytes() for p in originals}), len(originals))
+                self.assertEqual(originals, [p for _, compiler, p in builds if compiler == "candidate"])
+                self.assertTrue(all(p.parent == clbg.HERE / "variants" for p in originals[1:]))
+
+    def test_one_family_trial_uses_the_matching_previous_port(self):
+        opts = SimpleNamespace(lyr="current", compare_lyr=None, previous_ports=Path("previous"),
+                               baseline_lyr=None, include_variants=False, variant="simd")
+        path = Path("variants/spectral_norm_simd.lyr")
+        self.assertEqual(list(clbg.implementations("spectral-norm", opts)), [
+            ("lyren-simd", "current", clbg.HERE / path),
+            ("lyren-previous-simd", "current", Path("previous/benches/clbg-kernels/lyren") / path),
+        ])
+
     def test_port_comparison_uses_one_driver_and_requires_both_builds(self):
         parser = argparse.ArgumentParser()
         clbg.add_baseline(parser)

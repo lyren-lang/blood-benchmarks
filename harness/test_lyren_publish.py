@@ -10,10 +10,11 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from compare_runners import compare
+import gen_lyren as chart
+from compare_runners import compare, pairs
 from lyren_pins import defaults, select, validate
 from lyren_ports import latest_blood
-from lyren_results import generate
+from lyren_results import CLBG, check_families, generate, workload
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,6 +66,87 @@ def check_release():
     raise AssertionError("accepted a missing source pin")
 
 
+def rejected_family(doc):
+    try:
+        check_families(doc)
+    except ValueError:
+        return
+    raise AssertionError(f"accepted invalid CLBG receipt for {doc['kernel']}")
+
+
+def check_editions():
+    docs = {}
+    for kernel in chart.KERNELS:
+        entry = kernel.replace("-", "_")
+        values = {key: dict(median_ms=n, mad_ms=0)
+                  for n, key in enumerate((chart.BASELINE, "blood", "c", "lyren"), start=1)}
+        variants = {}
+        for family, names in chart.EXPERIMENTS.items():
+            if kernel not in names:
+                continue
+            label = f"lyren-{family}"
+            values[label] = dict(median_ms=3 if family == "tuned" else 1, mad_ms=0)
+            src = "spectral_norm_simd" if (entry, family) == ("spectral_norm", "simd") else entry
+            files = [src, "cli"]
+            if kernel in ("nbody", "spectral-norm"):
+                files.append("decimal")
+            hashes = {f"variants/{file}.lyr": "b" * 64 for file in files}
+            variants[label] = dict(scope=f"experimental-{family}", source_sha256=hashes)
+        row = CLBG[kernel]
+        programs = {"blood-0.0.26" if key == "blood" else key: dict(flags=[], sha256="c" * 64)
+                    for key in values}
+        doc = dict(kernel=kernel, scope=row["tier"], n=row["n"], runs=1, warmup=1,
+                   stdout_sha256=row["stdout_sha256"],
+                   tools=dict(cpu="CPU", clang="clang", current="blood 0.0.26"), programs=programs,
+                   summary=values, variants=variants, source_sha256={entry + ".lyr": "a" * 64})
+        check_families(doc)
+        for key in ("c", "blood-0.0.26", "lyren", *variants):
+            rejected_family(dict(doc, programs={k: v for k, v in programs.items() if k != key}))
+        rejected_family(dict(doc, n=row["n"] + 1))
+        rejected_family(dict(doc, scope="experimental-tuned"))
+        rejected_family(dict(doc, stdout_sha256="0" * 64))
+        rejected_family(dict(doc, tools=dict(doc["tools"], current="blood 0.0.25")))
+        added = {key.replace("lyren", "lyren-candidate"): programs[key]
+                 for key in ("lyren", *variants)}
+        both = dict(doc, programs={**programs, **added},
+                    tools=dict(doc["tools"], candidate="a" * 64),
+                    summary={**values, **dict.fromkeys(added, values["lyren"])})
+        check_families(both)
+        assert {r[0] for r in pairs(both, both)} == {"lyren", *variants, *added}
+        rejected_family(dict(both, tools=doc["tools"]))
+        for key in added:
+            rejected_family(dict(both, programs={k: v for k, v in both["programs"].items()
+                                                if k != key}))
+        docs[kernel] = doc
+    groups = chart.kernel_groups(docs)
+    assert [len(rows) for _, rows in groups] == [5, 3, 2]
+    for title, rows in groups:
+        for suite, name, _, doc in rows:
+            row = workload("test", suite, name, doc)
+            assert row["raw"].endswith("/" + name + ".json")
+            assert row["experiment"] == (not title.endswith("strict"))
+            assert [v["name"] for v in row["values"]].count("Lyren") == 1
+            assert (chart.BASELINE in doc["summary"]) == title.endswith("strict")
+            assert chart.winner_of(doc)[0] == ("lyren" if title.endswith("simd") else "blood")
+    spec = docs["spectral-norm"]
+    assert set(spec["summary"]) == {"lyren", "c", "blood", chart.BASELINE,
+                                    "lyren-simd", "lyren-tuned"}
+    for label in ("cpp", "rust-owned"):
+        for ms, best in ((1, label), (2, "tie")):
+            assert chart.winner_of(dict(summary={"lyren": dict(median_ms=2),
+                                                 label: dict(median_ms=ms)}))[0] == best
+    simd = spec["variants"]["lyren-simd"]
+    for bad in ({}, dict(simd, scope="strict-1to1"), dict(simd, source_sha256={})):
+        rejected_family(dict(spec, variants={**spec["variants"], "lyren-simd": bad}))
+    for name, (_, sha) in chart.PROMOTED.items():
+        doc = docs[name]
+        del doc["variants"]
+        doc["summary"] = {k: v for k, v in doc["summary"].items()
+                          if k in {"c", "blood", "lyren", chart.BASELINE}}
+        doc["source_sha256"][name.replace("-", "_") + ".lyr"] = sha
+    assert [len(rows) for _, rows in chart.kernel_groups(docs)] == [1, 2, 2]
+
+
 def check_comparison(snapshot, root):
     pins = json.loads((snapshot / "pins.json").read_text())
     for size, linux, mac in (("standard", 32, 12), ("compact", 8, 6)):
@@ -76,7 +158,10 @@ def check_comparison(snapshot, root):
             data.update(runner=f"blacksmith-{cpus}vcpu-{os_name}", logical_cpus=cpus)
             path.write_text(json.dumps(data))
     table = "\n".join(compare(root, pins))
-    assert table.count("+0.0%") == len(list((root / "standard/results").rglob("*.json")))
+    assert table.count("+0.0%") == sum(
+        1 + len(json.loads(path.read_text()).get("variants", {}))
+        for path in (root / "standard/results").rglob("*.json")
+    )
     receipt = root / "compact/results/lyren/linux-x86_64/nbody.json"
     data = json.loads(receipt.read_text())
     with ExitStack() as missing:
@@ -220,6 +305,7 @@ def exercise(snapshot, folder):
 
 
 if __name__ == "__main__":
+    check_editions()
     check_release()
     with TemporaryDirectory() as tmp:
         exercise(Path(sys.argv[1]), Path(tmp))

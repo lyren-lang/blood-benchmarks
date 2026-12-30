@@ -31,6 +31,18 @@ RUNNER_README = "harness/lyren_ports/README.md"
 HOSTS = ("linux-x86_64", "macos-arm64")
 KERNELS = ("binary-trees", "fannkuch-redux", "mandelbrot", "spectral-norm", "nbody")
 KERNEL_SUITE = "clbg-kernels"
+EXPERIMENTS = {
+    "tuned": ("fannkuch-redux", "mandelbrot", "spectral-norm"),
+    "simd": ("spectral-norm", "nbody"),
+}
+# Early receipts retained the manifest tier after replacing four scalar entry points.
+# Relabel only those exact sources, without rewriting the archived observations.
+PROMOTED = {
+    "fannkuch-redux": ("tuned", "c0fa8f22389ea3d136901235c855bc8220a7250fdf150d72bbf89f440b7a8c67"),
+    "mandelbrot": ("tuned", "12e28e53207580c3b5c8c0bf7da4997455d1dd6becc1fb932d3da2f5f4f9b959"),
+    "nbody": ("simd", "70fdf6010456335e2ceb8e0242c7911fdcd55c34d341e82df13dcda8172b2e81"),
+    "spectral-norm": ("simd", "a25ae1ac8badc3b223e3d6aa8ac14f0bb6ed78eb7fd6108e3c7cc60a1d55a851"),
+}
 # Each language keeps its colour and its place. Lyren is the reference line. Blood follows
 # its latest release, so the receipts say which one it is.
 BLOOD_LABEL = "blood"
@@ -40,8 +52,8 @@ BLOOD_LABEL = "blood"
 BASELINE = "lyren-baseline"
 RIVALS = (("c", "C", "#338ced"), ("rust", "Rust", "#e76624"), ("go", "Go", "#00a888"),
           (BLOOD_LABEL, "Blood", "#9887ef"))
-# Only float-url has C++. Its numbers are in the tables of the comment, not in the chart.
-TABLE_RIVALS = (*RIVALS, ("cpp", "C++", None))
+# The two extra series have no bar column but still take part in the ranking.
+TABLE_RIVALS = (*RIVALS, ("cpp", "C++", "#50b7f9"), ("rust-owned", "Rust owned", "#f39e5a"))
 GROUPS = (("compile-time", "compile-time"), ("smhasher3-hash", "rapidhash V3"),
           ("csv", "csv, parse mode"), ("bvr41", "bvr41, against the Rust standard library"),
           ("float-url", "float-url, float parsing"), ("image", "image, PNG decoding"), ("toml", "toml, DOM parse"))
@@ -65,8 +77,15 @@ DIFFERS = {
         "c": "takes each node from malloc; the port has the allocator of Lyren",
         BLOOD_LABEL: "takes each node from the allocator of Blood",
     },
-    (KERNEL_SUITE, "nbody"): dict.fromkeys(("c", BLOOD_LABEL), ARRAY_OF_STRUCTS),
-    (KERNEL_SUITE, "spectral-norm"): dict.fromkeys(("c", BLOOD_LABEL), SPECTRAL_SIMD),
+    ("clbg-kernels · tuned", "fannkuch-redux"): dict.fromkeys(
+        ("c", BLOOD_LABEL), "the tuned port caches the first item and unrolls swaps"),
+    ("clbg-kernels · tuned", "mandelbrot"): dict.fromkeys(
+        ("c", BLOOD_LABEL), "the tuned port advances two pixel orbits together"),
+    ("clbg-kernels · tuned", "spectral-norm"): dict.fromkeys(
+        ("c", BLOOD_LABEL), "the tuned port shares input loads across five rows"),
+    ("clbg-kernels · simd", "nbody"): dict.fromkeys(
+        ("c", BLOOD_LABEL), "uses scalar component arrays while the port pairs bodies in SIMD lanes"),
+    ("clbg-kernels · simd", "spectral-norm"): dict.fromkeys(("c", BLOOD_LABEL), SPECTRAL_SIMD),
     ("compile-time", "nbody"): dict.fromkeys(
         ("c", "rust", "go", BLOOD_LABEL), ARRAY_OF_STRUCTS),
     ("smhasher3-hash", "*"): dict.fromkeys(("c", BLOOD_LABEL), WORDS),
@@ -120,7 +139,7 @@ LYREN = ("lyren", "Lyren", "#a798ff")
 # A row has a compact winner pill beside the name and then one column for each rival: the
 # bar, and behind it the value, where neither the baseline nor the line for Lyren reaches.
 NAMES, COLUMN, BAR, ROW = 300, 210, 140, 20
-PILL_X, NAME_X = LEFT + 12, LEFT + 90
+PILL_X, NAME_X = LEFT + 2, LEFT + 106
 # A longer bar is cut and marked, so that one program does not flatten all the others.
 CAP = 4.0
 
@@ -294,18 +313,52 @@ def processors(groups: list[tuple[str, list[Row]]]) -> str:
 Row = tuple[str, str, str, dict[str, Any]]  # suite, name, note on the tier, receipt
 
 
+def kernel_groups(kernels: Docs) -> list[tuple[str, list[Row]]]:
+    """Give each Lyren port its own row with the same reference samples."""
+    groups: dict[str, list[Row]] = {family: [] for family in ("strict", *EXPERIMENTS)}
+    for name in KERNELS:
+        doc = kernels[name]
+        values = doc["summary"]
+        variants = doc.get("variants", {})
+        primary = {key: v for key, v in values.items() if key not in variants}
+        old, digest = PROMOTED.get(name, ("", ""))
+        source = name.replace("-", "_") + ".lyr"
+        if old and doc["source_sha256"].get(source) == digest:
+            if "variants" in doc:
+                raise ValueError(f"{name}: experimental source labelled as strict")
+            primary.pop(BASELINE, None)
+            groups[old].append((KERNEL_SUITE, name, "", dict(
+                doc, scope=f"experimental-{old}", summary=primary)))
+        else:
+            note = doc["scope"].removeprefix("strict-1to1").lstrip("-")
+            groups["strict"].append((KERNEL_SUITE, name, note, dict(doc, summary=primary)))
+        for label, meta in variants.items():
+            family = label.removeprefix("lyren-")
+            other = {k: v for k, v in primary.items() if k != BASELINE}
+            other["lyren"] = values[label]
+            groups[family].append((KERNEL_SUITE, name, "", dict(
+                doc, summary=other, scope=meta["scope"], source_sha256=meta["source_sha256"])))
+    return [(f"{KERNEL_SUITE} · {family}", rows) for family, rows in groups.items() if rows]
+
+
+def group_name(suite: str, doc: dict[str, Any]) -> str:
+    if suite == KERNEL_SUITE and doc["scope"].startswith("experimental-"):
+        return f"{suite} · {doc['scope'].removeprefix('experimental-')}"
+    return suite
+
+
 def winner_of(doc: dict[str, Any]) -> tuple[str, str, str]:
     """The fastest implementation of a row: Lyren or one of its rivals."""
     found = doc["summary"]
-    candidates = [LYREN, *((label, "Blood" if label == BLOOD_LABEL else name, colour)
-                           for label, name, colour in RIVALS if label in found)]
-    return min((item for item in candidates if item[0] in found),
-               key=lambda item: found[item[0]]["median_ms"])
+    candidates = [item for item in (LYREN, *TABLE_RIVALS) if item[0] in found]
+    lowest = min(median(doc, item[0]) for item in candidates)
+    best = [item for item in candidates if median(doc, item[0]) == lowest]
+    return best[0] if len(best) == 1 else ("tie", "Tie", "#e4e4e7")
 
 
 def winner_tally(groups: list[tuple[str, list[Row]]]) -> list[tuple[str, str, int]]:
-    """The #1 wins of a host, most frequent first."""
-    order = [LYREN[0], *(label for label, _, _ in RIVALS)]
+    """Lowest medians on a host, most frequent first."""
+    order = [LYREN[0], *(label for label, _, _ in TABLE_RIVALS), "tie"]
     counts: dict[str, tuple[str, str, int]] = {}
     for _, rows in groups:
         for *_, doc in rows:
@@ -318,9 +371,7 @@ def winner_tally(groups: list[tuple[str, list[Row]]]) -> list[tuple[str, str, in
 
 def row_groups(kernels: Docs, ports: Docs | None) -> list[tuple[str, list[Row]]]:
     """The programs by suite, each suite with its tier: tiers stay apart."""
-    rows = [(KERNEL_SUITE, name, kernels[name]["scope"].removeprefix("strict-1to1")
-             .lstrip("-"), kernels[name]) for name in KERNELS]
-    groups = [(f"{KERNEL_SUITE} · strict-1to1", rows)]
+    groups = kernel_groups(kernels)
     for suite, heading in GROUPS:
         found = [doc for doc in (ports or {}).values() if doc["suite"] == suite]
         if found:
@@ -345,9 +396,11 @@ def panel(heading: str, tools: str, blood: str, groups: list[tuple[str, list[Row
     scale = BAR / domain
     out = [text(LEFT, top, heading, 18, "#f4f4f5", font_weight="600"),
            text(LEFT + NAMES, top, tools, 13, "#a1a1aa")]
-    out.append(text(LEFT, top + 20, "#1 wins", 12, "#a1a1aa"))
-    x = LEFT + 64
-    for name, colour, count in winner_tally(groups):
+    out.append(text(LEFT, top + 20, "Lowest medians (excl. experiments)", 12, "#a1a1aa"))
+    x = LEFT + 222
+    primary = [(title, rows) for title, rows in groups
+               if group_name(rows[0][0], rows[0][3]) == rows[0][0]]
+    for name, colour, count in winner_tally(primary):
         label = f"★ {name} {count}"
         width = pill_width(label)
         out.extend(winner_pill(x, top + 7.5, label, colour))
@@ -374,7 +427,7 @@ def panel(heading: str, tools: str, blood: str, groups: list[tuple[str, list[Row
             if note:
                 out.append(text(LEFT + NAMES - 14, y + 14, note, 11, "#a1a1aa",
                                 text_anchor="end"))
-            marked = differs(suite, name)
+            marked = differs(group_name(suite, doc), name)
             for index, (label, _, colour) in enumerate(RIVALS):
                 x = column(index)
                 if label not in doc["summary"]:
@@ -426,8 +479,8 @@ def draw(hosts: dict[str, Docs], ports: dict[str, Docs] | None) -> str:
                 "#d4d4d8"),
            text(LEFT, 202, "≈ The two medians differ by no more than their spreads "
                 "together: neither leads.", 15, "#d4d4d8"),
-           text(LEFT, 224, "★ Beside a row, it names the fastest implementation (#1); "
-                "each panel header counts them.", 15, "#d4d4d8")]
+           text(LEFT, 224, "★ Lowest median among all current implementations, including "
+                "C++ and Rust owned where measured. See the tables for their times.", 15, "#d4d4d8")]
     top = 268.0
     for host in HOSTS:
         docs = list((hosts[host] if ports is None else ports[host]).values())
@@ -502,7 +555,8 @@ def progress(found: dict[str, list[tuple[str, list[Row]]]]) -> list[str]:
     for host, groups in found.items():
         for _, rows in groups:
             for suite, name, _, doc in rows:
-                programs.setdefault((suite, name), {})[host] = doc
+                if group_name(suite, doc) == suite:
+                    programs.setdefault((suite, name), {})[host] = doc
     docs = [doc for by_host in programs.values() for doc in by_host.values()]
     revision = baseline_of(docs)
     if revision is None:
@@ -579,6 +633,8 @@ def report(root: pathlib.Path, image: str, intro: list[str]) -> str:
     out = [*intro, f"Directional measurements on shared runners without a lock. "
            f"Lyren {lyren_link(first['tools']['lyren'])}. "
            "Times are whole-process medians. Above 1.00×, Lyren takes less time than the rival. "
+           "`#1` names the lowest unrounded median among current implementations, ignoring the "
+           "baseline; shared-runner results are indicative. "
            "Each program works on one thread. The Go runtime may collect garbage on others. "
            "A dash marks a missing implementation or an unsupported build. "
            f"See the [runner guide]({REPOSITORY}/blob/main/{RUNNER_README}).", "",
@@ -593,11 +649,14 @@ def report(root: pathlib.Path, image: str, intro: list[str]) -> str:
                 compilers([row[3] for _, rows in found for row in rows]), "",
                 f"Processors: {processors(found)}.", ""]
         rows = []
-        for kernel in KERNELS:
-            measured.update({(KERNEL_SUITE, kernel), (KERNEL_SUITE, "*")})
-            rows.append([kernel, docs[kernel]["scope"], str(docs[kernel]["runs"]),
-                         *cells(docs[kernel], rivals, differs(KERNEL_SUITE, kernel))])
-        out += table(["Kernel", "Tier", "Rounds", *columns(rivals, blood)], 2, rows)
+        for _, group in kernel_groups(docs):
+            for suite, kernel, _, port in group:
+                key = group_name(suite, port)
+                measured.update({(key, kernel), (key, "*")})
+                rows.append([kernel, port["scope"], f"**{winner_of(port)[1]}**",
+                             str(port["runs"]),
+                             *cells(port, rivals, differs(key, kernel))])
+        out += table(["Kernel", "Tier", "#1", "Rounds", *columns(rivals, blood)], 3, rows)
         if ports is None:
             continue
         docs = ports[host]
@@ -605,10 +664,11 @@ def report(root: pathlib.Path, image: str, intro: list[str]) -> str:
         rows = []
         for d in docs.values():
             measured.update({(d["suite"], d["program"]), (d["suite"], "*")})
-            rows.append([d["suite"], d["program"], d["scope"], str(d["runs"]),
+            rows.append([d["suite"], d["program"], d["scope"], f"**{winner_of(d)[1]}**",
+                         str(d["runs"]),
                          *cells(d, rivals, differs(d["suite"], d["program"]))])
-        out += ["", *table(["Suite", "Program", "Tier", "Rounds", *columns(rivals, blood)], 3,
-                       rows)]
+        out += ["", *table(["Suite", "Program", "Tier", "#1", "Rounds",
+                            *columns(rivals, blood)], 4, rows)]
     against = progress({host: row_groups(hosts[host], None if ports is None else ports[host])
                         for host in HOSTS})
     if against:

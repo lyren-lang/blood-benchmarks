@@ -1,121 +1,67 @@
 let env.cli.(size, emit)
-let env.core.array.(slice, vec)
-let env.core.bool.(false, true)
-let env.core.effect.(attempt, diverge, fail, state)
-let env.core.failure.(bounds, oom)
+let env.core.array.(vec)
+let env.core.bool.(bool, false, true)
+let env.core.effect.(diverge, state)
 let env.core.mem.(alloc, arena, mut)
 let env.core.num.(f64, i64, u8, u32)
 let env.core.option.(none, some)
 let env.core.result.(err, ok)
 let env.std.host.(exit, failure, success, write_output)
 let env.std.num.f64
-let env.std.vec
+
+let pixels := arena 67108864
 
 let real : u32 -> f64 :=
   | n -> f64.of_i64 (i64 n)
 
-let orbit : f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 -> u8 -> u8 / diverge :=
-  | _ _ _ _ tr ti 0 bit -> (
-    match tr + ti ≤ 4.0 with
-      | true  -> bit
-      | false -> 0
-  )
-  | cr ci zr zi tr ti i bit when tr + ti ≤ 4.0 -> (
+let orbit : f64 -> f64 -> f64 -> f64 -> f64 -> f64 -> u32 -> u8 / diverge :=
+  | cr ci zr zi tr ti i when i < 50 ∧ tr + ti ≤ 4.0 -> (
     let next_i := 2.0 * zr * zi + ci;
     let next_r := tr - ti + cr;
-    orbit cr ci next_r next_i (next_r * next_r) (next_i * next_i) (i - 1) bit
+    orbit cr ci next_r next_i (next_r * next_r) (next_i * next_i) (i + 1)
   )
-  | _ _ _ _ _ _ _ _ -> 0
-
-let orbit_pair :
-  f64 -> f64 -> f64 ->
-  f64 -> f64 -> f64 -> f64 ->
-  f64 -> f64 -> f64 -> f64 ->
-  u32 -> u8 / diverge :=
-  | _ _ _ _ _ t0 u0 _ _ t1 u1 0 -> (
-    let high := match t0 + u0 ≤ 4.0 with
-      | true  -> (u8 2)
-      | false -> 0;
-    let low := match t1 + u1 ≤ 4.0 with
-      | true  -> (u8 1)
-      | false -> 0;
-    high | low
-  )
-  | ci cr0 cr1 r0 i0 t0 u0 r1 i1 t1 u1 left when t0 + u0 ≤ 4.0 ∧ t1 + u1 ≤ 4.0 -> (
-    let ni0 := 2.0 * r0 * i0 + ci;
-    let nr0 := t0 - u0 + cr0;
-    let rt0 := nr0 * nr0;
-    let it0 := ni0 * ni0;
-    let ni1 := 2.0 * r1 * i1 + ci;
-    let nr1 := t1 - u1 + cr1;
-    let rt1 := nr1 * nr1;
-    let it1 := ni1 * ni1;
-    orbit_pair ci cr0 cr1 nr0 ni0 rt0 it0 nr1 ni1 rt1 it1 (left - 1)
-  )
-  // An escaped lane contributes zero. The scalar orbit keeps the other
-  // lane's bit position and returns zero too if both have escaped.
-  | ci cr0 _ r0 i0 t0 u0 _ _ _ _ left when t0 + u0 ≤ 4.0 ->
-    orbit cr0 ci r0 i0 t0 u0 left 2
-  | ci _ cr1 _ _ _ _ r1 i1 t1 u1 left -> orbit cr1 ci r1 i1 t1 u1 left 1
+  | _ _ _ _ tr ti _ when tr + ti ≤ 4.0 -> 1
+  | _ _ _ _ _ _ _ -> 0
 
 let row :
-  u32 -> f64 -> f64 -> f64 -> u32 -> u8 -> u32 -> mut (slice u8) ->
-    () / state, diverge, fail bounds :=
-  | n scale ci ci2 x acc pos out when x + 1 < n -> (
-    let cr0  := real x * scale - 1.5;
-    let cr1  := real (x + 1) * scale - 1.5;
-    let bits := orbit_pair ci cr0 cr1 cr0 ci (cr0 * cr0) ci2 cr1 ci (cr1 * cr1) ci2 49;
-    let byte := (acc << 2) | bits;
-    match x & 7 with
-      | 6 -> (
-        out[pos] := byte;
-        row n scale ci ci2 (x + 2) 0 (pos + 1) out
+  u32 -> f64 -> f64 -> u32 -> u8 -> u8 -> mut (vec u8) ->
+    bool / alloc, state, diverge :=
+  | n inv_n ci x acc bits out when x < n -> (
+    let cr   := real x * inv_n - 1.5;
+    let byte := (acc << 1) | orbit cr ci 0.0 0.0 0.0 0.0 0;
+    match bits + 1 with
+      | 8     -> (
+        match vec.push byte out with
+          | err _ -> false
+          | ok _  -> row n inv_n ci (x + 1) 0 0 out
       )
-      | _ -> row n scale ci ci2 (x + 2) byte pos out
+      | count -> row n inv_n ci (x + 1) byte count out
   )
-  | n scale ci ci2 x acc pos out when x < n -> (
-    let cr   := real x * scale - 1.5;
-    let byte := (acc << 1) | orbit cr ci cr ci (cr * cr) ci2 49 1;
-    row n scale ci ci2 (x + 1) byte pos out
-  )
-  // Pairs and any final single pixel leave x mod 8 bits in acc.
-  // PBM stores the first pixel high, so pad only a partial byte on the right.
-  | _ _ _ _ x _ _ _ when x & 7 = 0 -> ()
-  | _ _ _ _ x acc pos out -> (
-    let tail := x & 7;
-    out[pos] := acc << ((8 - tail) & 7);
-  )
+  | _ _ _ _ _ 0 _ -> true
+  | _ _ _ _ acc bits out -> match vec.push (acc << ((8 - bits) & 7)) out with
+    | err _ -> false
+    | ok _  -> true
 
-let rows :
-  u32 -> f64 -> u32 -> u32 -> mut (slice u8) ->
-    () / state, diverge, fail bounds :=
-  | n scale y stride out when y < n -> (
-    let ci := real y * scale - 1.0;
-    row n scale ci (ci * ci) 0 0 (y * stride) out;
-    rows n scale (y + 1) stride out
+let rows : u32 -> f64 -> u32 -> mut (vec u8) -> bool / alloc, state, diverge :=
+  | n inv_n y out when y < n -> (
+    let ci := real y * inv_n - 1.0;
+    match row n inv_n ci 0 0 0 out with
+      | false -> false
+      | true  -> rows n inv_n (y + 1) out
   )
-  | _ _ _ _ _ -> ()
+  | _ _ _ _ -> true
 
-let write_bitmap : u32 -> mut (vec u8) -> exit / io, state :=
-  | n out -> match emit "P4\n${n} ${n}\n" with
-    | failure code -> failure code
-    | success -> match write_output (vec.view out) with
-      | err _ -> failure 1
-      | ok _  -> success
-
-let main : () -> exit / io, alloc, state, diverge, fail bounds :=
+let main : () -> exit / io, alloc, state, diverge :=
   | () -> match size 4000 16000 with
     | none   -> failure 2
     | some n -> (
-      let pixels := arena 67108864;
-      let stride := (n + 7) >> 3;
-      let out    := mut (vec.empty_in pixels ());
-      let filled := with attempt oom
-        vec.fill (u8 0) (n * stride) out;
-      match filled with
-        | err _ -> failure 1
-        | ok _  -> (
-          rows n (2.0 / real n) 0 stride (mut out[0..vec.len out]);
-          write_bitmap n out
-        )
+      let out   := mut (vec.empty_in pixels ());
+      let inv_n := 2.0 / real n;
+      match rows n inv_n 0 out with
+        | false -> failure 1
+        | true  -> match emit "P4\n${n} ${n}\n" with
+          | failure code -> failure code
+          | success -> match write_output (vec.view out) with
+            | err _ -> failure 1
+            | ok _  -> success
     )

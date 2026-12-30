@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sys
 from statistics import median
+import tomllib
 
 import gen_lyren as chart
 from validate_receipts import load_strict, _reject_constant
@@ -19,11 +20,13 @@ from lyren_pins import validate
 TEMPLATE = Path(__file__).with_name("lyren_report.html")
 PRIVATE = re.compile(Path(__file__).with_name("private-metadata.txt").read_text().strip())
 SYSTEMS = {"linux-x86_64": ("Linux", "x86_64"), "macos-arm64": ("Darwin", "arm64")}
+MANIFEST = chart.ROOT / "benches/clbg-kernels/bench.toml"
+CLBG = {row["name"]: row for row in tomllib.loads(MANIFEST.read_text())["kernel"]}
 # Requiring the same files on both hosts alone would accept a missing job on both.
 CASES = {"compile-time": 4, "smhasher3-hash": 4, "csv": 5, "bvr41": 8,
          "float-url": 1, "image": 2, "toml": 4}
 NAMES = {"lyren": "Lyren", **{key: name for key, name, _ in chart.TABLE_RIVALS},
-         "rust-owned": "Rust owned", chart.BASELINE: "Baseline"}
+         chart.BASELINE: "Baseline"}
 
 
 def check_public(path, text):
@@ -69,16 +72,53 @@ def check_samples(path, doc):
             raise ValueError(f"{path}: {label} summary differs from the samples")
 
 
-def receipts(root, pins):
+def check_families(doc):
+    name = doc["kernel"]
+    row = CLBG.get(name)
+    if (not row or doc["scope"] != row["tier"] or doc["n"] != row["n"]
+            or doc["stdout_sha256"] != row["stdout_sha256"]):
+        raise ValueError(f"{name}: wrong CLBG workload, tier or output")
+    expected = {"lyren-" + family for family, kernels in chart.EXPERIMENTS.items()
+                if "variants" in doc and name in kernels}
+    release = chart.blood_of(doc["tools"]).split()[1]
+    required = {"c", f"blood-{release}", "lyren", *expected}
+    if "candidate" in doc["tools"]:
+        required.add("lyren-candidate")
+        required.update(k.replace("lyren-", "lyren-candidate-") for k in expected)
+    variants = doc.get("variants", {})
+    if set(doc["programs"]) - {chart.BASELINE} != required or set(variants) != expected:
+        raise ValueError(f"{name}: inconsistent CLBG families")
+    for label, meta in variants.items():
+        family = label.removeprefix("lyren-")
+        entry = "spectral_norm_simd" if (name, family) == ("spectral-norm", "simd") else name.replace("-", "_")
+        paths = {f"variants/{entry}.lyr", "variants/cli.lyr"}
+        if name in ("nbody", "spectral-norm"):
+            paths.add("variants/decimal.lyr")
+        hashes = meta.get("source_sha256", {})
+        if (meta.get("scope") != f"experimental-{family}" or set(hashes) != paths
+                or any(not re.fullmatch("[0-9a-f]{64}", sha) for sha in hashes.values())
+                or hashes[f"variants/{entry}.lyr"] == doc["source_sha256"][name.replace("-", "_") + ".lyr"]):
+            raise ValueError(f"{name}: inconsistent {family} source or scope")
+
+
+def receipts(root, pins, *, comparing=False):
     base = root / "results" / "lyren"
     seen = set()
     baselines = set()
+    candidates = set()
+    editions = set()
     for host, system in SYSTEMS.items():
         found = Counter()
         kernels = set()
         for path in sorted((base / host).rglob("*.json")):
             doc = public_record(path, load_strict(path))
             tools = doc["tools"]
+            candidate = tools.get("candidate")
+            if ((candidate is not None) != ("lyren-candidate" in doc["programs"])
+                    or ("candidate" in tools and (not comparing or not re.fullmatch(
+                        r"(?:[0-9a-f]{40}|[0-9a-f]{64})", candidate or "")))):
+                raise ValueError(f"{path}: unexpected candidate compiler")
+            candidates.add(candidate)
             if (doc["mode"] != "bench" or doc["locked"] is not False
                     or doc["publishable"] is not False or (doc["system"], doc["machine"]) != system
                     or tools["lyren"] != pins["measured"]["lyren"]
@@ -92,6 +132,8 @@ def receipts(root, pins):
                     raise ValueError(f"{path}: unexpected port")
                 found[doc["suite"]] += 1
             elif path.parent == base / host and path.stem == doc.get("kernel"):
+                check_families(doc)
+                editions.add("variants" in doc)
                 kernels.add(path.stem)
             else:
                 raise ValueError(f"{path}: unexpected receipt")
@@ -103,8 +145,12 @@ def receipts(root, pins):
             raise ValueError(f"{host}: expected {chart.KERNELS}, got {sorted(kernels)}")
         if found != CASES:
             raise ValueError(f"{host}: expected {CASES}, got {dict(found)}")
+    if len(editions) != 1:
+        raise ValueError("the jobs measured different CLBG families")
     if len(baselines) != 1:
         raise ValueError("the jobs used different baselines")
+    if len(candidates) != 1:
+        raise ValueError("the jobs used different candidate compilers")
     if {path for path in base.rglob("*") if path.is_file()} != seen:
         raise ValueError(f"{base}: unexpected files")
     return baselines.pop()
@@ -113,7 +159,8 @@ def receipts(root, pins):
 def workload(host, suite, name, doc):
     kernel = suite == chart.KERNEL_SUITE
     filename = name if kernel else f"ports/{suite}-{name}"
-    notes = chart.differs(suite, name)
+    group = chart.group_name(suite, doc)
+    notes = chart.differs(group, name)
     values = []
     for key in NAMES:
         if key not in doc["summary"]:
@@ -132,7 +179,8 @@ def workload(host, suite, name, doc):
     cpu = doc["tools"]["cpu"]
     if doc.get("runner"):
         cpu += f" · {doc['runner']} · {doc['logical_cpus']} visible CPUs"
-    return dict(group=suite, name=name, scope=scope, runs=doc["runs"], warmups=doc["warmup"],
+    return dict(group=group, experiment=group != suite, name=name, scope=scope,
+                runs=doc["runs"], warmups=doc["warmup"],
                 cpu=cpu, values=values, note=chart.compilers([doc]),
                 raw=f"results/lyren/{host}/{filename}.json")
 

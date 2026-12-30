@@ -107,9 +107,44 @@ let two : f64 -> f64 -> pair :=
   | x y -> simd.shuffle (0, 1) (simd.splat 1 x) (simd.splat 1 y)
 
 // A holds the Sun and Jupiter. B holds Saturn and Uranus. Neptune packs x
-// and y together. Its z stays scalar. Pass the state around the loop so the
-// compiler can keep it in registers until the final energy calculation.
-let advance : mut system -> u32 -> f64 -> () / state, diverge :=
+// and y together. Its z stays scalar. Keep the hot loop pure (no mut system)
+// and compute the final energy directly from registers when the countdown ends.
+let finish_energy :
+  pair -> pair -> pair ->
+  pair -> pair -> pair -> pair -> pair -> pair -> pair -> f64 ->
+  pair -> f64 -> pair -> pair -> pair -> pair -> pair -> pair ->
+    f64 / diverge :=
+  | m_a m_b m_neptune ax ay az bx by bz nxy nz nvxy nvz avx avy avz bvx bvy bvz -> (
+    let s := system (
+      x := [
+        simd.lane 0 ax, simd.lane 1 ax, simd.lane 0 bx, simd.lane 1 bx, simd.lane 0 nxy
+      ],
+      y := [
+        simd.lane 0 ay, simd.lane 1 ay, simd.lane 0 by, simd.lane 1 by, simd.lane 1 nxy
+      ],
+      z := [
+        simd.lane 0 az, simd.lane 1 az, simd.lane 0 bz, simd.lane 1 bz, nz
+      ],
+      vx := [
+        simd.lane 0 avx, simd.lane 1 avx, simd.lane 0 bvx, simd.lane 1 bvx,
+        simd.lane 0 nvxy
+      ],
+      vy := [
+        simd.lane 0 avy, simd.lane 1 avy, simd.lane 0 bvy, simd.lane 1 bvy,
+        simd.lane 1 nvxy
+      ],
+      vz := [
+        simd.lane 0 avz, simd.lane 1 avz, simd.lane 0 bvz, simd.lane 1 bvz, nvz
+      ],
+      mass := [
+        simd.lane 0 m_a, simd.lane 1 m_a, simd.lane 0 m_b, simd.lane 1 m_b,
+        simd.lane 0 m_neptune
+      ]
+    );
+    energy s 0 0
+  )
+
+let advance_energy : ref system -> u32 -> f64 -> f64 / diverge :=
   | s steps dt -> (
     let m_neptune := simd.splat 2 s.mass[4];
     let m_a := two s.mass[0] s.mass[1];
@@ -117,8 +152,6 @@ let advance : mut system -> u32 -> f64 -> () / state, diverge :=
     // Opposite signs let both lanes subtract a change from the same displacement.
     let signed_a := two s.mass[1] (-0.0 - s.mass[0]);
     let signed_b := two s.mass[3] (-0.0 - s.mass[2]);
-    let m_saturn := simd.splat 2 s.mass[2];
-    let m_uranus := simd.splat 2 s.mass[3];
     let ax := two s.x[0] s.x[1];
     let ay := two s.y[0] s.y[1];
     let az := two s.z[0] s.z[1];
@@ -135,53 +168,23 @@ let advance : mut system -> u32 -> f64 -> () / state, diverge :=
     let bvx := two s.vx[2] s.vx[3];
     let bvy := two s.vy[2] s.vy[3];
     let bvz := two s.vz[2] s.vz[3];
-    steps_left s steps m_neptune m_a m_b
-      signed_a signed_b m_saturn m_uranus (simd.splat 2 dt)
+    steps_left steps m_neptune m_a m_b signed_a signed_b (simd.splat 2 dt)
       ax ay az bx by bz nxy nz
       nvxy nvz avx avy avz bvx bvy bvz
   )
 
 let steps_left :
-  mut system -> u32 ->
-  pair -> pair -> pair -> pair -> pair -> pair -> pair -> pair ->
+  u32 ->
+  pair -> pair -> pair -> pair -> pair -> pair ->
   pair -> pair -> pair -> pair -> pair -> pair -> pair -> f64 ->
   pair -> f64 -> pair -> pair -> pair -> pair -> pair -> pair ->
-    () / state, diverge :=
-  | s 0 _ _ _ _ _ _ _ _
+    f64 / diverge :=
+  | 0 m_neptune m_a m_b _ _ _
     ax ay az bx by bz nxy nz
-    nvxy nvz avx avy avz bvx bvy bvz -> (
-    s.x[4] := simd.lane 0 nxy;
-    s.x[0] := simd.lane 0 ax;
-    s.x[1] := simd.lane 1 ax;
-    s.x[2] := simd.lane 0 bx;
-    s.x[3] := simd.lane 1 bx;
-    s.y[4] := simd.lane 1 nxy;
-    s.y[0] := simd.lane 0 ay;
-    s.y[1] := simd.lane 1 ay;
-    s.y[2] := simd.lane 0 by;
-    s.y[3] := simd.lane 1 by;
-    s.z[4] := nz;
-    s.z[0] := simd.lane 0 az;
-    s.z[1] := simd.lane 1 az;
-    s.z[2] := simd.lane 0 bz;
-    s.z[3] := simd.lane 1 bz;
-    s.vx[4] := simd.lane 0 nvxy;
-    s.vx[0] := simd.lane 0 avx;
-    s.vx[1] := simd.lane 1 avx;
-    s.vx[2] := simd.lane 0 bvx;
-    s.vx[3] := simd.lane 1 bvx;
-    s.vy[4] := simd.lane 1 nvxy;
-    s.vy[0] := simd.lane 0 avy;
-    s.vy[1] := simd.lane 1 avy;
-    s.vy[2] := simd.lane 0 bvy;
-    s.vy[3] := simd.lane 1 bvy;
-    s.vz[4] := nvz;
-    s.vz[0] := simd.lane 0 avz;
-    s.vz[1] := simd.lane 1 avz;
-    s.vz[2] := simd.lane 0 bvz;
-    s.vz[3] := simd.lane 1 bvz;
-  )
-  | s left m_neptune m_a m_b signed_a signed_b m_saturn m_uranus step
+    nvxy nvz avx avy avz bvx bvy bvz ->
+    finish_energy m_a m_b m_neptune
+      ax ay az bx by bz nxy nz nvxy nvz avx avy avz bvx bvy bvz
+  | left m_neptune m_a m_b signed_a signed_b step
     ax ay az bx by bz nxy nz
     nvxy nvz avx avy avz bvx bvy bvz -> (
     // Both separations use the old positions. Start both square roots before
@@ -206,7 +209,7 @@ let steps_left :
 
     // Both members of A meet Saturn and then Uranus.
     let a_on_sat := m_a * scale_sat;
-    let sat_on_a := m_saturn * scale_sat;
+    let sat_on_a := simd.shuffle (0, 0) m_b m_b * scale_sat;
     let sat_dvx := dx_sat * a_on_sat;
     let avx_2 := avx_1 - dx_sat * sat_on_a;
     let sat_dvy := dy_sat * a_on_sat;
@@ -220,7 +223,7 @@ let steps_left :
     let r2_ura := dx_ura * dx_ura + dy_ura * dy_ura + dz_ura * dz_ura;
     let scale_ura := step / (r2_ura * simd.sqrt r2_ura);
     let a_on_ura := m_a * scale_ura;
-    let ura_on_a := m_uranus * scale_ura;
+    let ura_on_a := simd.shuffle (1, 1) m_b m_b * scale_ura;
     let ura_dvx := dx_ura * a_on_ura;
     let avx_3 := avx_2 - dx_ura * ura_on_a;
     let bvx_1 := bvx + simd.shuffle (0, 2) sat_dvx ura_dvx;
@@ -289,8 +292,7 @@ let steps_left :
     let next_by := by + step * bvy_4;
     let next_bz := bz + step * bvz_4;
 
-    steps_left s (left - 1) m_neptune m_a m_b
-      signed_a signed_b m_saturn m_uranus step
+    steps_left (left - 1) m_neptune m_a m_b signed_a signed_b step
       next_ax next_ay next_az next_bx next_by next_bz next_nxy next_nz
       nvxy_4 nvz_4 avx_4 avy_4 avz_4 bvx_4 bvy_4 bvz_4
   )
@@ -302,7 +304,6 @@ let main :=
       let s := mut (initial ());
       offset s 0 0 0 0;
       let before := energy s 0 0;
-      advance s n 0.01;
-      let after := energy s 0 0;
+      let after  := advance_energy s n 0.01;
       emit "${nine before}\n${nine after}\n"
     )

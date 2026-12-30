@@ -206,6 +206,7 @@ jobs:
           CANDIDATE: ${{ inputs.candidate }}
           RUNS: ${{ inputs.runs || '10' }}
           GROUP: ${{ matrix.group == 'trial' && inputs.trial || matrix.group }}
+          ALL_FAMILIES: ${{ matrix.group == 'clbg' }}
           BASE: ${{ inputs.previous_ports }}
         run: |
           extra=()
@@ -225,6 +226,7 @@ jobs:
             clbg|tuned|simd)
               app=bench
               out="$PWD/results-ci"
+              if [[ $ALL_FAMILIES == true ]]; then extra+=(--include-variants); fi
               if [[ $GROUP != clbg ]]; then extra+=(--variant "$GROUP"); fi ;;
             sieve) extra+=(--sieve-trial compile-time) ;;
             compile-bvr41) extra+=(compile-time bvr41) ;;
@@ -233,12 +235,6 @@ jobs:
             *) extra+=("$GROUP") ;;
           esac
           nix run ".#$app" -- --runs "$RUNS" --output "$out" "${extra[@]}"
-      - name: Verify the experimental CLBG ports separately
-        if: github.event_name == 'push' && matrix.group == 'clbg'
-        run: |
-          for family in tuned simd; do
-            nix run .#verify -- --variant "$family" --output "$RUNNER_TEMP/$family"
-          done
       - name: Summarise
         if: always()
         run: |

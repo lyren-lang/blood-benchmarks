@@ -137,6 +137,27 @@ def port_hashes(folder, kernel, variant="strict"):
     return {str(p.relative_to(HERE)): digest(p.read_bytes()) for p in paths}
 
 
+def families(name, opts):
+    if opts.include_variants:
+        return [family for family, cases in VARIANTS.items() if name in cases]
+    return [opts.variant]
+
+
+def ports(family):
+    return HERE if family == "strict" else HERE / "variants"
+
+
+def implementations(name, opts):
+    for family in families(name, opts):
+        source = ports(family) / port_name(name, family)
+        relative = Path("benches/clbg-kernels/lyren") / source.relative_to(HERE)
+        for driver_label, driver in lyren_drivers(opts).items():
+            if family != "strict" and driver_label == "lyren-baseline":
+                continue
+            label = driver_label if family == "strict" else f"{driver_label}-{family}"
+            yield label, driver, lyren_source(driver_label, opts, source, relative)
+
+
 def build(row, opts, work):
     name = row["name"]
     package = work / name
@@ -163,12 +184,7 @@ def build(row, opts, work):
     if opts.thin:
         command([*release, "--lto=thin", "-o", target(f"thin-{BLOOD_PIN}")], cwd=package)
 
-    source = opts.ports / port_name(name, opts.variant)
-    relative = Path("benches/clbg-kernels/lyren") / source.relative_to(HERE)
-    for label, driver in lyren_drivers(opts).items():
-        of = lyren_source(label, opts, source, relative)
-        if opts.variant != "strict":
-            label = f"{label}-{opts.variant}"
+    for label, driver, of in implementations(name, opts):
         path = work / f"{name}-{label}"
 
         def built(driver=driver, path=path, of=of):
@@ -449,8 +465,11 @@ def main():
     parser.add_argument("--compare-lyr", type=Path, help="additional local Lyren driver")
     parser.add_argument("--compare-revision", help="revision or patch label for that driver")
     add_baseline(parser)
-    parser.add_argument("--variant", choices=VARIANTS, default="strict",
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--variant", choices=VARIANTS, default="strict",
                         help="run only this family of Lyren ports against the references")
+    choice.add_argument("--include-variants", action="store_true",
+                        help="measure every available family in the same rounds")
     parser.add_argument("--thin", action="store_true", help="add separate ThinLTO rows")
     parser.add_argument("--runs", type=positive, default=10, help="most measured rounds")
     parser.add_argument("--budget", type=positive, default=15,
@@ -469,11 +488,9 @@ def main():
     names = opts.kernels or list(available)
     if not set(names).issubset(available) or len(set(names)) != len(names):
         parser.error(f"choose distinct {opts.variant} kernels from " + ", ".join(available))
-    opts.ports = HERE
     if opts.variant != "strict":
         # The baseline revision only has the original scalar ports.
         opts.baseline_lyr = None
-        opts.ports = HERE / "variants"
     path = os.environ["PATH"]
     runner = runner_info()
     rows = manifest()
@@ -501,13 +518,15 @@ def main():
         for name in names:
             row = rows[name]
             programs, flags = build(row, opts, work)
-            expected = verify(row, programs, available)
+            selected = families(name, opts)
+            controls = list(dict.fromkeys(n for family in selected for n in VARIANTS[family][name]))
+            expected = verify(row, programs, {name: controls})
             details = dict(
                 context, kernel=name, n=row["n"],
-                source_sha256=port_hashes(opts.ports, name, opts.variant),
+                source_sha256=port_hashes(ports(opts.variant), name, opts.variant),
                 scope=row["tier"] if opts.variant == "strict" else f"experimental-{opts.variant}",
                 stdout_sha256=digest(expected), stdout_bytes=len(expected),
-                controls=available[name] + ["+01"], scrub_n=row["scrub_n"],
+                controls=controls + ["+01"], scrub_n=row["scrub_n"],
                 reference_sha256={key: digest((SUITE / row[key]).read_bytes())
                                   for key in ("source_blood", "source_c")},
                 programs={label: describe(exe, label, program_flags(label, flags))
@@ -515,6 +534,12 @@ def main():
             )
             if opts.variant != "strict":
                 details["reference_scope"] = row["tier"]
+            if opts.include_variants:
+                details["variants"] = {
+                    f"lyren-{family}": dict(scope=f"experimental-{family}",
+                                            source_sha256=port_hashes(ports(family), name, family))
+                    for family in selected if family != "strict"
+                }
             if opts.keep_binaries:
                 dest = folder / "bin"
                 dest.mkdir(exist_ok=True)
