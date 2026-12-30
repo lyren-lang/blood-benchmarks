@@ -23,7 +23,7 @@
       "x64_linux": "209473ffe1557296494cfc9dbf8d183d6290902caa5ad899e13657f5996b2619"
     },
     "macos": "15.7.4",
-    "cpu": "Apple M5 Max (Virtual)",
+    "cpu": "Apple M5 Pro (Virtual)",
     "sdk": "15.5",
     "current": "blood 0.0.27 (#fcb6d629, store vintage #b6a0044a)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
@@ -98,7 +98,7 @@
     "rust": {
       "bytes": 531280,
       "stripped_bytes": 407352,
-      "sha256": "20dadbff4fb681a7554b48381881801c938dbb6f68aaf534f0f1b18456a766ce",
+      "sha256": "f2969db816889182c9b7d7d686d9f27d8f99d36acfd1190ae4dfa064bdb81f47",
       "flags": [
         "--edition=2021",
         "-C",
@@ -110,7 +110,7 @@
       ]
     }
   },
-  "started": "2026-12-30T08:19:46.403192+00:00",
+  "started": "2026-12-30T08:49:26.088452+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -118,25 +118,25 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 45.6313335,
-      "mad_ms": 1.3865835000000004,
-      "minimum_ms": 43.08275,
-      "maximum_ms": 47.508083,
-      "peak_rss_bytes": 51691520
+      "median_ms": 44.7242085,
+      "mad_ms": 0.6809590000000014,
+      "minimum_ms": 43.533,
+      "maximum_ms": 48.253541,
+      "peak_rss_bytes": 51675136
     },
     "lyren-baseline": {
-      "median_ms": 294.30225,
-      "mad_ms": 2.697895999999986,
-      "minimum_ms": 287.149,
-      "maximum_ms": 302.335333,
-      "peak_rss_bytes": 118915072
+      "median_ms": 292.4860415,
+      "mad_ms": 3.3617920000000083,
+      "minimum_ms": 286.285042,
+      "maximum_ms": 301.537334,
+      "peak_rss_bytes": 118898688
     },
     "rust": {
-      "median_ms": 172.0233745,
-      "mad_ms": 0.6425425000000047,
-      "minimum_ms": 169.342,
-      "maximum_ms": 174.34725,
-      "peak_rss_bytes": 51838976
+      "median_ms": 172.314708,
+      "mad_ms": 2.3545620000000014,
+      "minimum_ms": 169.150708,
+      "maximum_ms": 179.8075,
+      "peak_rss_bytes": 51822592
     }
   },
   "runs": 10

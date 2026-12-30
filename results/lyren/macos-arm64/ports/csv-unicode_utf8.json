@@ -23,7 +23,7 @@
       "x64_linux": "209473ffe1557296494cfc9dbf8d183d6290902caa5ad899e13657f5996b2619"
     },
     "macos": "15.7.4",
-    "cpu": "Apple M5 Max (Virtual)",
+    "cpu": "Apple M5 Pro (Virtual)",
     "sdk": "15.5",
     "current": "blood 0.0.27 (#fcb6d629, store vintage #b6a0044a)",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (built from a source tarball)"
@@ -98,7 +98,7 @@
     "rust": {
       "bytes": 531280,
       "stripped_bytes": 407352,
-      "sha256": "20dadbff4fb681a7554b48381881801c938dbb6f68aaf534f0f1b18456a766ce",
+      "sha256": "f2969db816889182c9b7d7d686d9f27d8f99d36acfd1190ae4dfa064bdb81f47",
       "flags": [
         "--edition=2021",
         "-C",
@@ -110,7 +110,7 @@
       ]
     }
   },
-  "started": "2026-12-30T08:20:06.137296+00:00",
+  "started": "2026-12-30T08:49:46.004407+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -118,25 +118,25 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 74.5297085,
-      "mad_ms": 0.8280624999999944,
-      "minimum_ms": 73.234459,
-      "maximum_ms": 76.21625,
-      "peak_rss_bytes": 51691520
+      "median_ms": 77.7675835,
+      "mad_ms": 0.9955624999999984,
+      "minimum_ms": 75.874,
+      "maximum_ms": 79.016791,
+      "peak_rss_bytes": 51675136
     },
     "lyren-baseline": {
-      "median_ms": 333.1441045,
-      "mad_ms": 1.6367289999999741,
-      "minimum_ms": 331.012416,
-      "maximum_ms": 337.455167,
-      "peak_rss_bytes": 118915072
+      "median_ms": 337.3008965,
+      "mad_ms": 1.543144999999953,
+      "minimum_ms": 333.095417,
+      "maximum_ms": 344.57325,
+      "peak_rss_bytes": 118898688
     },
     "rust": {
-      "median_ms": 198.9554165,
-      "mad_ms": 1.2868119999999976,
-      "minimum_ms": 195.148542,
-      "maximum_ms": 203.83,
-      "peak_rss_bytes": 51838976
+      "median_ms": 206.49014599999998,
+      "mad_ms": 4.222603999999976,
+      "minimum_ms": 197.615084,
+      "maximum_ms": 213.0955,
+      "peak_rss_bytes": 51822592
     }
   },
   "runs": 10
