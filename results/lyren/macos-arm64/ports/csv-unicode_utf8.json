@@ -7,12 +7,12 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "4544fcb36023b439b398d3370b682d7e0bfaccff9948657b930813ada8b54325",
+    "lyren": "893a624db6a71f6f5d44baaac2c15b95cb7bbba38508d66ffb9dd69766cb3361",
     "lyren_sha256": {
-      "lyr": "f629d5f17335b1d89a628487fe17707c40dbe1dad64f80ebd85c239e4066d1ed",
-      "next_coda": "73aa39525d996968cf04dadb92ee01d5353f2fb2eeaf60e77fb8e4e9768e8513",
-      "aarch64_macos": "18c9a350fe10c18781d7f80142585e079265f5fee8b4d03eb94c16c15a49e9a6",
-      "x64_linux": "9dd19cc49f6f985e4d334e163616ed5495868a2b19de38a8c3d6d72de142da22"
+      "lyr": "5c59a234099fc85fecc590a0efb84920584915fd44241a82d347247c171565a5",
+      "next_coda": "158faf671ceaa49719b396402f216ecf9418d45c92090ee10aa230ae59130757",
+      "aarch64_macos": "12a544e22543cef9afd2cbeb57ab32b1d9cc751e99673f2091448fc6e6c65734",
+      "x64_linux": "e811edea680fd164014dc5553ddf3d931ab539b44902a1c1934b6a77e9e61d93"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -78,7 +78,7 @@
     "lyren": {
       "bytes": 67112,
       "stripped_bytes": 67128,
-      "sha256": "4c2715f1349761345ea3b01505c77d10353ce0f2bb49a1e8ea50bf39e58623e1",
+      "sha256": "0f1a469222fb1bfee668b0ce25e5d589c0e24242a1097a4984b02d78b9e078db",
       "flags": [
         "build",
         "--dialect",
@@ -98,7 +98,7 @@
     "rust": {
       "bytes": 531280,
       "stripped_bytes": 407352,
-      "sha256": "baeffda1e68d8cfc0823ab9010e91e9f8ef404e174bbb1d028711a867d58cf80",
+      "sha256": "d056838e4c619ff3afbb11089d9c75836519321eb36cbbd4eee01727bda4f547",
       "flags": [
         "--edition=2021",
         "-C",
@@ -110,7 +110,7 @@
       ]
     }
   },
-  "started": "2026-12-30T16:13:36.154633+00:00",
+  "started": "2026-12-30T17:03:24.242343+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -118,24 +118,24 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 74.64435399999999,
-      "mad_ms": 0.6816459999999935,
-      "minimum_ms": 73.303375,
-      "maximum_ms": 77.763458,
+      "median_ms": 73.7888545,
+      "mad_ms": 0.40747899999999504,
+      "minimum_ms": 72.959709,
+      "maximum_ms": 74.558875,
       "peak_rss_bytes": 51691520
     },
     "lyren-baseline": {
-      "median_ms": 332.26425,
-      "mad_ms": 4.386729500000001,
-      "minimum_ms": 325.747041,
-      "maximum_ms": 356.447875,
+      "median_ms": 330.7854165,
+      "mad_ms": 1.0605620000000044,
+      "minimum_ms": 327.976541,
+      "maximum_ms": 339.816375,
       "peak_rss_bytes": 118915072
     },
     "rust": {
-      "median_ms": 200.39264550000001,
-      "mad_ms": 2.303478999999996,
-      "minimum_ms": 195.100833,
-      "maximum_ms": 204.053084,
+      "median_ms": 200.648333,
+      "mad_ms": 1.7951869999999985,
+      "minimum_ms": 197.741833,
+      "maximum_ms": 207.146917,
       "peak_rss_bytes": 51838976
     }
   },

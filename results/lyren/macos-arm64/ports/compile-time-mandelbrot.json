@@ -7,12 +7,12 @@
   "tools": {
     "python": "3.14.11",
     "clang": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
-    "lyren": "4544fcb36023b439b398d3370b682d7e0bfaccff9948657b930813ada8b54325",
+    "lyren": "893a624db6a71f6f5d44baaac2c15b95cb7bbba38508d66ffb9dd69766cb3361",
     "lyren_sha256": {
-      "lyr": "f629d5f17335b1d89a628487fe17707c40dbe1dad64f80ebd85c239e4066d1ed",
-      "next_coda": "73aa39525d996968cf04dadb92ee01d5353f2fb2eeaf60e77fb8e4e9768e8513",
-      "aarch64_macos": "18c9a350fe10c18781d7f80142585e079265f5fee8b4d03eb94c16c15a49e9a6",
-      "x64_linux": "9dd19cc49f6f985e4d334e163616ed5495868a2b19de38a8c3d6d72de142da22"
+      "lyr": "5c59a234099fc85fecc590a0efb84920584915fd44241a82d347247c171565a5",
+      "next_coda": "158faf671ceaa49719b396402f216ecf9418d45c92090ee10aa230ae59130757",
+      "aarch64_macos": "12a544e22543cef9afd2cbeb57ab32b1d9cc751e99673f2091448fc6e6c65734",
+      "x64_linux": "e811edea680fd164014dc5553ddf3d931ab539b44902a1c1934b6a77e9e61d93"
     },
     "baseline_ports": "45c6d148ec107ebdd9b960652b2db3476541c5be",
     "baseline": "8cdedab86c07403fdaad1c46fcb8751d06404d9e6a34662f2e179aae6dc74b4d",
@@ -56,7 +56,7 @@
     "lyren": {
       "bytes": 33896,
       "stripped_bytes": 33928,
-      "sha256": "58ea73c55f49827df553e33a460a051a7f947e45be94fbb61dfc86e324ebfdcb",
+      "sha256": "954495c9c48a0cbbdb3179c6d0719568c64367c1d0c3813165d64dfb12216c18",
       "flags": [
         "build",
         "--dialect",
@@ -98,7 +98,7 @@
     "go": {
       "bytes": 2429746,
       "stripped_bytes": 2330816,
-      "sha256": "ce1f54c7b3341f4167bf967b96309e9d9044e8f5b3a014e79f5ee15196649fb5",
+      "sha256": "30862b89d3b0c63aa73a86dfdabbd21475736a5250e6ffb4887abf5cbf602b47",
       "flags": [
         "build",
         "-gcflags=-d=fmahash=n"
@@ -114,7 +114,7 @@
       ]
     }
   },
-  "started": "2026-12-30T16:14:41.529388+00:00",
+  "started": "2026-12-30T17:06:16.531339+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,45 +122,45 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 88.74335450000001,
-      "mad_ms": 0.13054149999999254,
-      "minimum_ms": 88.441125,
-      "maximum_ms": 89.101709,
+      "median_ms": 87.6231875,
+      "mad_ms": 0.17779149999999788,
+      "minimum_ms": 87.311458,
+      "maximum_ms": 88.1205,
       "peak_rss_bytes": 1277952
     },
     "lyren-baseline": {
-      "median_ms": 123.4322705,
-      "mad_ms": 0.08927150000000239,
-      "minimum_ms": 122.826958,
-      "maximum_ms": 130.547667,
+      "median_ms": 121.88439600000001,
+      "mad_ms": 0.4140625,
+      "minimum_ms": 121.115291,
+      "maximum_ms": 126.001792,
       "peak_rss_bytes": 1409024
     },
     "c": {
-      "median_ms": 161.14166649999999,
-      "mad_ms": 0.38237500000002456,
-      "minimum_ms": 160.551791,
-      "maximum_ms": 168.549,
+      "median_ms": 157.358042,
+      "mad_ms": 0.32602100000001144,
+      "minimum_ms": 156.832792,
+      "maximum_ms": 163.072875,
       "peak_rss_bytes": 1196032
     },
     "rust": {
-      "median_ms": 134.1366665,
-      "mad_ms": 0.13354150000000686,
-      "minimum_ms": 133.5655,
-      "maximum_ms": 141.620875,
+      "median_ms": 131.18870850000002,
+      "mad_ms": 0.3737704999999778,
+      "minimum_ms": 129.793625,
+      "maximum_ms": 131.606583,
       "peak_rss_bytes": 1409024
     },
     "go": {
-      "median_ms": 165.271542,
-      "mad_ms": 0.4938540000000131,
-      "minimum_ms": 164.774959,
-      "maximum_ms": 171.172625,
-      "peak_rss_bytes": 3719168
+      "median_ms": 162.5437505,
+      "mad_ms": 1.4623339999999843,
+      "minimum_ms": 160.650417,
+      "maximum_ms": 166.79125,
+      "peak_rss_bytes": 3817472
     },
     "blood-0.0.27": {
-      "median_ms": 134.328104,
-      "mad_ms": 0.43616700000001174,
-      "minimum_ms": 133.8515,
-      "maximum_ms": 134.977583,
+      "median_ms": 131.38327099999998,
+      "mad_ms": 0.21895800000001486,
+      "minimum_ms": 130.26125,
+      "maximum_ms": 134.2455,
       "peak_rss_bytes": 1359872
     }
   },
