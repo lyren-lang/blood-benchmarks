@@ -40,7 +40,7 @@
     "decimal.lyr": "ec6cc03e62925ebcd7debfeacd7f70169728fe89cf1864e172681aa1017bfe0c",
     "fannkuch_redux.lyr": "792f03a41e5de7e8bf537bf292bda0cc5af96e519eae3caf8187bafd676570fb",
     "mandelbrot.lyr": "3daf0ce34abeebdd2c07e79a8c15b3ec36042aa25e84fda88904226681f24947",
-    "nbody.lyr": "fb2082c1df8963caa454e4b48951e957e20d8f9d3c70afd47a9c1edb583e4954",
+    "nbody.lyr": "72a998a5af3d81e161014eef0e6540c00144e7e29f24f59740e85ef94dfac8d4",
     "spectral_norm.lyr": "d458c3a0bd38077342ca4f421f9e29216b40896cc2d25c9bab8fe05facc5b9ab"
   },
   "scope": "strict-1to1-per-node-alloc",
@@ -104,7 +104,7 @@
     }
   },
   "variants": {},
-  "started": "2026-12-30T09:19:58.732585+00:00",
+  "started": "2026-12-30T12:37:27.778495+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -112,28 +112,28 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 172.2120265,
-      "mad_ms": 0.6949670000000054,
-      "minimum_ms": 170.66857,
-      "maximum_ms": 174.18294
+      "median_ms": 154.42026049999998,
+      "mad_ms": 2.6770549999999815,
+      "minimum_ms": 151.607983,
+      "maximum_ms": 160.711343
     },
     "blood-0.0.27": {
-      "median_ms": 80.049777,
-      "mad_ms": 0.4737404999999981,
-      "minimum_ms": 79.339895,
-      "maximum_ms": 80.637143
+      "median_ms": 74.251045,
+      "mad_ms": 0.2935249999999954,
+      "minimum_ms": 72.884321,
+      "maximum_ms": 76.507929
     },
     "lyren": {
-      "median_ms": 78.250955,
-      "mad_ms": 0.20862900000000195,
-      "minimum_ms": 77.335568,
-      "maximum_ms": 79.259335
+      "median_ms": 72.0569445,
+      "mad_ms": 0.23018249999999796,
+      "minimum_ms": 71.534721,
+      "maximum_ms": 72.895312
     },
     "lyren-baseline": {
-      "median_ms": 96.21708050000001,
-      "mad_ms": 0.11012549999999521,
-      "minimum_ms": 95.986566,
-      "maximum_ms": 97.218398
+      "median_ms": 88.195603,
+      "mad_ms": 0.2715535000000031,
+      "minimum_ms": 87.646291,
+      "maximum_ms": 88.710497
     }
   },
   "runs": 10

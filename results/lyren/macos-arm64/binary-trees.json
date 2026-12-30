@@ -44,7 +44,7 @@
     "decimal.lyr": "ec6cc03e62925ebcd7debfeacd7f70169728fe89cf1864e172681aa1017bfe0c",
     "fannkuch_redux.lyr": "792f03a41e5de7e8bf537bf292bda0cc5af96e519eae3caf8187bafd676570fb",
     "mandelbrot.lyr": "3daf0ce34abeebdd2c07e79a8c15b3ec36042aa25e84fda88904226681f24947",
-    "nbody.lyr": "fb2082c1df8963caa454e4b48951e957e20d8f9d3c70afd47a9c1edb583e4954",
+    "nbody.lyr": "72a998a5af3d81e161014eef0e6540c00144e7e29f24f59740e85ef94dfac8d4",
     "spectral_norm.lyr": "d458c3a0bd38077342ca4f421f9e29216b40896cc2d25c9bab8fe05facc5b9ab"
   },
   "scope": "strict-1to1-per-node-alloc",
@@ -108,7 +108,7 @@
     }
   },
   "variants": {},
-  "started": "2026-12-30T09:20:35.224048+00:00",
+  "started": "2026-12-30T12:38:07.803001+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -116,31 +116,31 @@
   "order": "alternating forward/reverse",
   "summary": {
     "c": {
-      "median_ms": 146.415771,
-      "mad_ms": 5.821562999999998,
-      "minimum_ms": 138.274875,
-      "maximum_ms": 161.913958,
+      "median_ms": 141.228896,
+      "mad_ms": 1.5590834999999856,
+      "minimum_ms": 136.995,
+      "maximum_ms": 156.489833,
       "peak_rss_bytes": 7454720
     },
     "blood-0.0.27": {
-      "median_ms": 71.3325,
-      "mad_ms": 0.8198125000000047,
-      "minimum_ms": 70.009667,
-      "maximum_ms": 84.071541,
+      "median_ms": 70.582041,
+      "mad_ms": 1.2734795000000005,
+      "minimum_ms": 68.360875,
+      "maximum_ms": 77.378833,
       "peak_rss_bytes": 5832704
     },
     "lyren": {
-      "median_ms": 86.917521,
-      "mad_ms": 0.548250000000003,
-      "minimum_ms": 85.662792,
-      "maximum_ms": 98.582583,
+      "median_ms": 86.4736045,
+      "mad_ms": 0.4330619999999996,
+      "minimum_ms": 85.89525,
+      "maximum_ms": 99.01925,
       "peak_rss_bytes": 5619712
     },
     "lyren-baseline": {
-      "median_ms": 110.36239599999999,
-      "mad_ms": 0.8842499999999873,
-      "minimum_ms": 109.170917,
-      "maximum_ms": 116.426541,
+      "median_ms": 111.04193749999999,
+      "mad_ms": 2.4412294999999986,
+      "minimum_ms": 108.081,
+      "maximum_ms": 122.776958,
       "peak_rss_bytes": 5619712
     }
   },
