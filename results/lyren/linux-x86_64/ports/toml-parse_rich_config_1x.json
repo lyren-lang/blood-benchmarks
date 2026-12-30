@@ -107,14 +107,14 @@
     "go": {
       "bytes": 3204201,
       "stripped_bytes": 2106040,
-      "sha256": "0e437344d6b957175db0649de0ba16918616e778aee8ceafe0c7277e6f2f0022",
+      "sha256": "725a7b839fe3992fd91ccc78edb7baea1e43ecfb506f086200c086a789340ee8",
       "flags": [
         "GOAMD64=v3",
         "build"
       ]
     }
   },
-  "started": "2026-12-30T06:50:08.461767+00:00",
+  "started": "2026-12-30T08:18:21.899321+00:00",
   "max_runs": 10,
   "budget_s": 15,
   "warmup": 1,
@@ -122,34 +122,34 @@
   "order": "alternating forward/reverse",
   "summary": {
     "lyren": {
-      "median_ms": 19.042802000000002,
-      "mad_ms": 0.10365099999999927,
-      "minimum_ms": 18.608208,
-      "maximum_ms": 19.439475
+      "median_ms": 18.2478775,
+      "mad_ms": 0.27351350000000174,
+      "minimum_ms": 17.860341,
+      "maximum_ms": 18.986423
     },
     "lyren-baseline": {
-      "median_ms": 37.561381499999996,
-      "mad_ms": 0.1637665000000048,
-      "minimum_ms": 36.283354,
-      "maximum_ms": 38.138942
+      "median_ms": 35.283251,
+      "mad_ms": 0.3064649999999993,
+      "minimum_ms": 34.773756,
+      "maximum_ms": 36.933135
     },
     "rust": {
-      "median_ms": 60.6801945,
-      "mad_ms": 0.7550285000000017,
-      "minimum_ms": 59.736334,
-      "maximum_ms": 61.884184
+      "median_ms": 56.367989,
+      "mad_ms": 0.30596900000000105,
+      "minimum_ms": 55.60066,
+      "maximum_ms": 58.846668
     },
     "rust-owned": {
-      "median_ms": 80.19528650000001,
-      "mad_ms": 1.6632379999999998,
-      "minimum_ms": 76.181806,
-      "maximum_ms": 82.634943
+      "median_ms": 73.795058,
+      "mad_ms": 1.706817000000001,
+      "minimum_ms": 69.604376,
+      "maximum_ms": 79.198983
     },
     "go": {
-      "median_ms": 214.38061,
-      "mad_ms": 1.4899780000000078,
-      "minimum_ms": 207.456406,
-      "maximum_ms": 216.434337
+      "median_ms": 191.07869599999998,
+      "mad_ms": 2.5561244999999815,
+      "minimum_ms": 184.005288,
+      "maximum_ms": 198.610504
     }
   },
   "runs": 10
