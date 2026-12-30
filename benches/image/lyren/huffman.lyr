@@ -363,9 +363,12 @@ let steps : mut (slice u32) -> u32 -> () / state, fail bounds, diverge :=
         tbl[3072 + i] := used | (count << 9) | (count << 13) | 0x200000;
         tbl[4096 + i] := e >> 4;
       )
-      | _ when 0x60000000 ≤ e ∧ 8 ≤ base ∧ length ≤ 8 -> (
+      | _ when 0x60000000 ≤ e ∧ 8 ≤ base ∧ length ≤ 15 -> (
         let extra := (e >> 4) & 15;
-        tbl[3072 + i] := (used + extra) | (used << 5) | (length << 9) | (base << 15);
+        let meta := (used + extra) | (used << 5) | (length << 9) | (base << 15);
+        tbl[3072 + i] := match 8 < length with
+          | true  -> (0x40000000 | meta)
+          | false -> meta;
         tbl[4096 + i] := (unit << extra) - 1;
       )
       | _ -> (tbl[3072 + i] := 0;);
