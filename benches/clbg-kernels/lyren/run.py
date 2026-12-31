@@ -105,7 +105,7 @@ def runner_info():
     label = os.environ.get("BENCHMARK_RUNNER")
     if not label:
         return {}
-    hosts = {"ubuntu-24.04": ("Linux", "x86_64"), "macos-15": ("Darwin", "arm64")}
+    hosts = {"ubuntu-24.04": ("Linux", "x86_64"), "macos-26": ("Darwin", "arm64")}
     if hosts.get(label) != (platform.system(), platform.machine()):
         raise ValueError("invalid benchmark runner label")
     return {"runner": label, "logical_cpus": os.cpu_count()}

@@ -116,7 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-26]
         # A program and all its rivals stay in one job, since every job may get another
         # processor. The groups take about the same time.
         group: ${{ fromJSON(inputs.trial && inputs.trial != 'all' && '["trial"]' || '["clbg","compile-bvr41","hash-csv-float","toml-image"]') }}

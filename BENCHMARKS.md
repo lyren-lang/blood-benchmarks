@@ -16,7 +16,7 @@ Candidate, single-suite, pull request and non-main branch runs leave the publish
 measurements untouched. Normal runs of the pinned tools on `main` publish only
 after verification succeeds.
 
-The matrix uses `ubuntu-24.04` (Linux x86-64) and `macos-15` (Apple silicon).
+The matrix uses `ubuntu-24.04` (Linux x86-64) and `macos-26` (Apple silicon).
 Each receipt records its runner label, CPU model and visible logical CPU count.
 Compare implementations within one job. Host load, processors and builds can
 vary between jobs. Historical receipts retain their original runner labels.

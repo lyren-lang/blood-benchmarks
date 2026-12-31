@@ -20,7 +20,7 @@ from lyren_pins import validate
 TEMPLATE = Path(__file__).with_name("lyren_report.html")
 PRIVATE = re.compile(Path(__file__).with_name("private-metadata.txt").read_text().strip())
 SYSTEMS = {"linux-x86_64": ("Linux", "x86_64"), "macos-arm64": ("Darwin", "arm64")}
-HOSTED = {"linux-x86_64": "ubuntu-24.04", "macos-arm64": "macos-15"}
+HOSTED = {"linux-x86_64": "ubuntu-24.04", "macos-arm64": "macos-26"}
 MANIFEST = chart.ROOT / "benches/clbg-kernels/bench.toml"
 CLBG = {row["name"]: row for row in tomllib.loads(MANIFEST.read_text())["kernel"]}
 # Requiring the same files on both hosts alone would accept a missing job on both.

@@ -75,7 +75,7 @@ class Sources(unittest.TestCase):
 
     def test_runner_metadata(self):
         for label, system, machine in (("ubuntu-24.04", "Linux", "x86_64"),
-                                       ("macos-15", "Darwin", "arm64")):
+                                       ("macos-26", "Darwin", "arm64")):
             with (self.subTest(label=label), patch.dict(os.environ, BENCHMARK_RUNNER=label),
                   patch("platform.system", return_value=system),
                   patch("platform.machine", return_value=machine), patch("os.cpu_count", return_value=4)):
