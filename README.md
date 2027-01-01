@@ -2,7 +2,7 @@
 
 Reproducible benchmark suite comparing **Blood** against Rust, C, C++, Go, and Rattle across classic language leaderboards, libraries, and CLI tools — including honest losses and noise disclosures.
 
-- New runs use [Blood v0.0.26](.blood-version). The original Blood scoreboard uses [v0.0.17 receipts](results/v0.0.17/).
+- New runs use [Blood v0.0.30](.blood-version). The original Blood scoreboard uses [v0.0.17 receipts](results/v0.0.17/).
 - **Compiler optimization:** As of Blood `v0.0.15` (`#7875`), plain `blood --release` defaults to LLVM `-O3` (matching `rustc --release` / `clang -O3`; `v0.0.13`–`v0.0.14` defaulted to `-O1` via `#4735`), while `blood --release --lto=thin` adds ThinLTO at `-O3`.
 - **Fairness contract:** [METHODOLOGY.md](METHODOLOGY.md).
 - **Interactive showcase:** [`site/index.html`](site/index.html) (dark mode, zero external dependencies).
@@ -183,7 +183,7 @@ blood-benchmarks/
 
 ## Quickstart: Verify & Reproduce
 
-> **Toolchain note:** [`.blood-version`](.blood-version) is pinned to `0.0.26` — the [`anomalyco/blood` `v0.0.26`](https://github.com/anomalyco/blood/releases/tag/v0.0.26) public release tarball. Step 1 works immediately on any machine with Python 3.11+ and `jq`; Steps 2–3 require the Blood toolchain (and `BLOOD_SRC` for repository-backed suites).
+> **Toolchain note:** [`.blood-version`](.blood-version) is pinned to `0.0.30` — the [`anomalyco/blood` `v0.0.30`](https://github.com/anomalyco/blood/releases/tag/v0.0.30) public release tarball. Step 1 works immediately on any machine with Python 3.11+ and `jq`; Steps 2–3 require the Blood toolchain (and `BLOOD_SRC` for repository-backed suites).
 
 ### 1. Verify committed receipts, charts, and site (Python 3.11+ and jq)
 
